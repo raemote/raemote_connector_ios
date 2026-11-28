@@ -78,10 +78,10 @@ final class AppIconStore {
         var data: Data
     }
 
-    private var descriptors: [WebAppSessionKey: Descriptor] = [:]
-    private var memory: [WebAppSessionKey: Entry] = [:]
-    private var failures: [WebAppSessionKey: Failure] = [:]
-    private var inFlight: [WebAppSessionKey: Task<Void, Never>] = [:]
+    private var descriptors: [AppKey: Descriptor] = [:]
+    private var memory: [AppKey: Entry] = [:]
+    private var failures: [AppKey: Failure] = [:]
+    private var inFlight: [AppKey: Task<Void, Never>] = [:]
 
     private let directory: URL?
     private let ttl: TimeInterval
@@ -107,7 +107,7 @@ final class AppIconStore {
     /// cached image so it is re-fetched.
     func register(nodeId: String, apps: [AppInfo]) {
         for app in apps {
-            let key = WebAppSessionKey(nodeId: nodeId, app: app.name)
+            let key = AppKey(nodeId: nodeId, app: app.name)
             let descriptor = Descriptor(path: app.icon, port: app.port)
             guard descriptors[key] != descriptor else { continue }
             descriptors[key] = descriptor
@@ -118,14 +118,14 @@ final class AppIconStore {
 
     /// The icon path registered for an app, if any.
     func iconPath(nodeId: String, app: String) -> String? {
-        descriptors[WebAppSessionKey(nodeId: nodeId, app: app)]?.path
+        descriptors[AppKey(nodeId: nodeId, app: app)]?.path
     }
 
     /// A stable string describing where an app's icon lives. A view uses it as
     /// its task identity, so a catalog refresh that supplies (or moves) the
     /// icon path refetches instead of silently keeping a stale result.
     func descriptorID(nodeId: String, app: String) -> String {
-        let descriptor = descriptor(for: WebAppSessionKey(nodeId: nodeId, app: app))
+        let descriptor = descriptor(for: AppKey(nodeId: nodeId, app: app))
         return "\(descriptor.path ?? "-")|\(descriptor.port)"
     }
 
@@ -135,7 +135,7 @@ final class AppIconStore {
     /// location. Memory only: never touches the disk, so it is safe to call
     /// during a view update.
     func cached(nodeId: String, app: String) -> UIImage? {
-        let key = WebAppSessionKey(nodeId: nodeId, app: app)
+        let key = AppKey(nodeId: nodeId, app: app)
         guard let entry = memory[key] else { return nil }
         guard entry.descriptor == descriptor(for: key) else { return nil }
         guard clock().timeIntervalSince(entry.fetchedAt) < ttl else { return nil }
@@ -151,7 +151,7 @@ final class AppIconStore {
         app: String,
         fetch: @escaping (String?) async throws -> Data
     ) async -> UIImage? {
-        let key = WebAppSessionKey(nodeId: nodeId, app: app)
+        let key = AppKey(nodeId: nodeId, app: app)
         let descriptor = descriptor(for: key)
 
         if let image = cached(nodeId: nodeId, app: app) { return image }
@@ -190,7 +190,7 @@ final class AppIconStore {
     // MARK: - Mutation
 
     private func recordSuccess(
-        key: WebAppSessionKey,
+        key: AppKey,
         descriptor: Descriptor,
         image: UIImage,
         data: Data
@@ -215,7 +215,7 @@ final class AppIconStore {
         }
     }
 
-    private func recordFailure(key: WebAppSessionKey, descriptor: Descriptor) {
+    private func recordFailure(key: AppKey, descriptor: Descriptor) {
         failures[key] = Failure(
             descriptor: descriptor,
             retryAt: clock().addingTimeInterval(failureBackoff)
@@ -224,7 +224,7 @@ final class AppIconStore {
 
     /// Forget one app's icon (also used by tests).
     func remove(nodeId: String, app: String) {
-        let key = WebAppSessionKey(nodeId: nodeId, app: app)
+        let key = AppKey(nodeId: nodeId, app: app)
         memory[key] = nil
         failures[key] = nil
         descriptors[key] = nil
@@ -245,11 +245,11 @@ final class AppIconStore {
 
     // MARK: - Helpers
 
-    private func descriptor(for key: WebAppSessionKey) -> Descriptor {
+    private func descriptor(for key: AppKey) -> Descriptor {
         descriptors[key] ?? Descriptor(path: nil, port: 0)
     }
 
-    private func loadFromDisk(key: WebAppSessionKey, descriptor: Descriptor) async -> UIImage? {
+    private func loadFromDisk(key: AppKey, descriptor: Descriptor) async -> UIImage? {
         guard let url = diskURL(for: key) else { return nil }
         let entry: DiskEntry? = await Task.detached(priority: .utility) {
             guard let data = try? Data(contentsOf: url) else { return nil }
@@ -267,7 +267,7 @@ final class AppIconStore {
 
     /// One file per key, named by a stable digest of the identity string (the
     /// node id and app name may contain characters a filename cannot).
-    private func diskURL(for key: WebAppSessionKey) -> URL? {
+    private func diskURL(for key: AppKey) -> URL? {
         guard let directory else { return nil }
         let digest = SHA256.hash(data: Data(key.id.utf8))
         let name = digest.map { String(format: "%02x", $0) }.joined()

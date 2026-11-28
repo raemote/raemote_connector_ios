@@ -4,13 +4,12 @@ struct ServerDetailView: View {
     let server: Server
     let irohService: IrohService
     let monitor: IrohConnectionMonitor
-    let sessionManager: WebAppSessionManager
     let onAppsUpdated: ([AppInfo]) -> Void
     let onAliasChange: (String) -> Void
     let onReportedName: (String) -> Void
     /// The user tapped an app; the root list owns the navigation stack, so it
-    /// presents the app (creating/activating its session).
-    let onOpenApp: (WebAppSessionKey) -> Void
+    /// presents the app (which gates on the connection first).
+    let onOpenApp: (AppKey) -> Void
 
     @State private var apps: [AppInfo]
     /// Optional launch paths (e.g. `/?token=…`) keyed by the server's name for
@@ -59,16 +58,14 @@ struct ServerDetailView: View {
         server: Server,
         irohService: IrohService,
         monitor: IrohConnectionMonitor,
-        sessionManager: WebAppSessionManager,
         onAppsUpdated: @escaping ([AppInfo]) -> Void,
         onAliasChange: @escaping (String) -> Void,
         onReportedName: @escaping (String) -> Void,
-        onOpenApp: @escaping (WebAppSessionKey) -> Void
+        onOpenApp: @escaping (AppKey) -> Void
     ) {
         self.server = server
         self.irohService = irohService
         self.monitor = monitor
-        self.sessionManager = sessionManager
         self.onAppsUpdated = onAppsUpdated
         self.onAliasChange = onAliasChange
         self.onReportedName = onReportedName
@@ -369,23 +366,55 @@ struct ServerDetailView: View {
         monitor.state(for: server.nodeId)
     }
 
-    /// The quiet connection line: a dot and one word — plus the reason, only
-    /// when there is one — with a retry button that appears only when
-    /// disconnected. The *text block* is the long-press target for Connection
-    /// Logs, deliberately separate from the button so tap and long-press can
-    /// never fight over the same area.
+    /// The quiet connection line — a dot and one word — except while the
+    /// client is actually connecting, when it becomes a live narration: a
+    /// rotating phrase, an elapsed clock that counts up, and a hint once the
+    /// wait stops being ordinary. That is the whole point of the section: a
+    /// connection to a laptop across the internet takes seconds in which
+    /// nothing visible happens, and one frozen "Connecting…" is what makes
+    /// that wait feel like a hang.
+    ///
+    /// `TimelineView` (not a timer) drives the motion: the copy is a pure
+    /// function of `(stage, elapsed)`, so a tick just re-evaluates it and the
+    /// line advances on its own. The whole row keeps the connection-logs
+    /// long-press, and the retry button appears only when it can help.
     @ViewBuilder
     private var statusLine: some View {
-        HStack(spacing: 8) {
+        TimelineView(.periodic(from: .now, by: 0.5)) { timeline in
+            statusLineContent(now: timeline.date)
+        }
+    }
+
+    private func statusLineContent(now: Date) -> some View {
+        let progress = monitor.progress(for: server.nodeId)
+        let elapsed = progress?.elapsed(now: now) ?? 0
+        let line = progress.map { ConnectionCopy.line(for: $0.stage, elapsed: elapsed) }
+        return HStack(spacing: 8) {
             HStack(spacing: 8) {
                 Circle()
                     .fill(statusColor)
                     .frame(width: 9, height: 9)
+                    .opacity(statusDotOpacity(elapsed: elapsed, connecting: progress != nil))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(statusText)
-                        .font(.subheadline)
-                    if case .disconnected(let reason) = connectionState,
-                       let reason, !reason.isEmpty {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(line ?? statusText)
+                            .font(.subheadline)
+                            .lineLimit(1)
+                            .contentTransition(.opacity)
+                            .animation(.easeInOut(duration: 0.35), value: line)
+                        if progress != nil, elapsed >= 1 {
+                            Text(ConnectionCopy.elapsedText(elapsed))
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                    if let hint = ConnectionCopy.hint(elapsed: elapsed) {
+                        Text(hint)
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                            .lineLimit(3)
+                    } else if case .disconnected(let reason) = connectionState,
+                              let reason, !reason.isEmpty {
                         Text(reason)
                             .font(.caption)
                             .lineLimit(2)
@@ -404,7 +433,10 @@ struct ServerDetailView: View {
 
             Spacer(minLength: 8)
 
-            if case .disconnected = connectionState {
+            // A wait that has gone on a while gets an escape hatch: retrying
+            // mid-dial joins the attempt already in flight (the service dedupes
+            // it), so the button is safe to press and visibly does something.
+            if shouldShowRetry(elapsed: elapsed) {
                 Button {
                     Task { await irohService.validateConnection(nodeId: server.nodeId) }
                 } label: {
@@ -413,9 +445,26 @@ struct ServerDetailView: View {
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.circle)
                 .controlSize(.small)
-                .accessibilityLabel("Reconnect")
+                .accessibilityLabel(progress == nil ? "Reconnect" : "Try again now")
             }
         }
+    }
+
+    /// Reconnect when disconnected; offer a nudge only once connecting has
+    /// clearly overrun its usual few seconds.
+    private func shouldShowRetry(elapsed: TimeInterval) -> Bool {
+        switch connectionState {
+        case .disconnected: return true
+        case .connecting: return elapsed >= 10
+        case .connected, .unknown: return false
+        }
+    }
+
+    /// A slow breath (≈1.3 s per cycle) while connecting, steady otherwise: the
+    /// dot reads as alive without blinking at the user.
+    private func statusDotOpacity(elapsed: TimeInterval, connecting: Bool) -> Double {
+        guard connecting else { return 1 }
+        return 0.45 + 0.55 * (0.5 + 0.5 * sin(elapsed * 2 * .pi / 1.3))
     }
 
     private var statusColor: Color {
@@ -452,21 +501,19 @@ struct ServerDetailView: View {
         return "Give this server a name you'll recognize. Leave empty to use its own name."
     }
 
-    /// One app, one line: the circular icon, the name, and — only when they
-    /// apply — a green running dot and the launch-URL link. No port, no
-    /// chevron: the row *is* the affordance, and a plain list stays scannable
-    /// however many apps the server runs.
+    /// One app, one line: the circular icon, the name, and — when it applies —
+    /// the launch-URL link. No port, no chevron: the row *is* the affordance,
+    /// and a plain list stays scannable however many apps the server runs.
+    ///
+    /// Nothing here reports live state: an app is only alive while its screen is
+    /// open, so "running" is not a fact this list could know or offer to close.
     private func appRow(_ app: AppInfo) -> some View {
-        let running = sessionManager.isRunning(nodeId: server.nodeId, app: app.name)
         let hasLaunch = launchPaths[app.name] != nil
         return Button {
-            onOpenApp(WebAppSessionKey(nodeId: server.nodeId, app: app.name))
+            onOpenApp(AppKey(nodeId: server.nodeId, app: app.name))
         } label: {
             HStack(spacing: 12) {
                 AppIconView(nodeId: server.nodeId, app: app.name, service: irohService, size: 32)
-                    .overlay(alignment: .topTrailing) {
-                        if running { runningDot }
-                    }
                 Text(app.name)
                     .font(.body)
                     .lineLimit(1)
@@ -481,7 +528,7 @@ struct ServerDetailView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(running ? "\(app.name), running" : app.name)
+        .accessibilityLabel(app.name)
         .accessibilityHint(hasLaunch ? "Opens with a launch URL" : "")
         .contextMenu {
             Button("Launch URL…", systemImage: "link") {
@@ -494,29 +541,9 @@ struct ServerDetailView: View {
                     launchPaths[app.name] = nil
                 }
             }
-            if running {
-                Button("Close Running App", role: .destructive) {
-                    sessionManager.close(nodeId: server.nodeId, app: app.name)
-                }
-            }
         }
     }
 
-    /// Green running dot on the icon's corner. A hairline halo in the system
-    /// background keeps it legible over a bright favicon.
-    private var runningDot: some View {
-        Circle()
-            .fill(.green)
-            .frame(width: 11, height: 11)
-            .overlay(
-                Circle().strokeBorder(
-                    Color(uiColor: .systemBackground),
-                    lineWidth: 2
-                )
-            )
-            .offset(x: 3, y: -3)
-            .accessibilityHidden(true)
-    }
 }
 
 #Preview("Server detail") {
@@ -537,7 +564,6 @@ struct ServerDetailView: View {
             server: server,
             irohService: service,
             monitor: IrohConnectionMonitor(),
-            sessionManager: WebAppSessionManager(service: service),
             onAppsUpdated: { _ in },
             onAliasChange: { _ in },
             onReportedName: { _ in },

@@ -1,19 +1,18 @@
 import SwiftUI
 
 /// The **Recent** tab: every app the user has opened, most recent first, one
-/// line each. A running app carries a green dot on its icon; a stopped one is
-/// still here — that is the point of the tab — and tapping it launches a fresh
-/// session.
+/// line each.
 ///
-/// This used to be a horizontal strip of capsule chips squeezed above the
-/// server list. With a tab of its own it can be a plain list, which is what a
-/// long history deserves: one line per app, and no sideways scrolling.
+/// This is deliberately just *history* — the same idea as a browser's history
+/// list. There is no live state behind a row: no running app to close, no green
+/// dot, no session to remember. Tapping a row simply opens the app again (which
+/// shows the server's connection gate first if it isn't connected yet), and the
+/// list is unbounded because history costs nothing but a longer scroll.
 struct RecentAppsView: View {
     let entries: [RecentAppStore.Entry]
     let servers: [Server]
-    let sessionManager: WebAppSessionManager
     let irohService: IrohService
-    let onOpen: (WebAppSessionKey) -> Void
+    let onOpen: (AppKey) -> Void
 
     private let iconSize: CGFloat = 32
 
@@ -34,31 +33,15 @@ struct RecentAppsView: View {
     }
 
     /// One line: icon, app name, and the server it lives on as a quiet
-    /// trailing label (two apps can share a name across servers).
+    /// trailing label (two servers can run an app with the same name).
     private func row(_ entry: RecentAppStore.Entry) -> some View {
         let key = entry.key
-        let running = sessionManager.isRunning(key)
         let serverName = servers.first { $0.nodeId == key.nodeId }?.displayName
         return Button {
             onOpen(key)
         } label: {
             HStack(spacing: 10) {
                 AppIconView(nodeId: key.nodeId, app: key.app, service: irohService, size: iconSize)
-                    .overlay(alignment: .topTrailing) {
-                        if running {
-                            Circle()
-                                .fill(.green)
-                                .frame(width: 10, height: 10)
-                                .overlay(
-                                    Circle().strokeBorder(
-                                        Color(uiColor: .secondarySystemGroupedBackground),
-                                        lineWidth: 2
-                                    )
-                                )
-                                .offset(x: 2, y: -2)
-                                .accessibilityHidden(true)
-                        }
-                    }
                 Text(key.app)
                     .font(.body)
                     .lineLimit(1)
@@ -73,16 +56,10 @@ struct RecentAppsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(running ? "\(key.app), running" : key.app)
+        .accessibilityLabel(key.app)
         .accessibilityHint(serverName.map { "on \($0)" } ?? "")
         .contextMenu {
-            if running {
-                Button("Close App", role: .destructive) {
-                    // Stop the app; the recent entry stays (no green dot).
-                    sessionManager.close(key)
-                }
-            }
-            Button("Remove from Recents", role: .destructive) {
+            Button("Forget This Entry", role: .destructive) {
                 RecentAppStore.shared.remove(key)
             }
         }
@@ -91,9 +68,6 @@ struct RecentAppsView: View {
 
 #Preview {
     let service = IrohService(monitor: IrohConnectionMonitor())
-    let manager = WebAppSessionManager(service: service)
-    // One running (green dot), the rest stopped.
-    _ = manager.open(nodeId: "server-a", app: "jellyfin")
     return RecentAppsView(
         entries: [
             .init(nodeId: "server-a", app: "jellyfin", lastUsed: .now),
@@ -105,7 +79,6 @@ struct RecentAppsView: View {
             Server(nodeId: "server-a", name: "Mac mini"),
             Server(nodeId: "server-b", name: "Raspberry Pi"),
         ],
-        sessionManager: manager,
         irohService: service,
         onOpen: { _ in }
     )

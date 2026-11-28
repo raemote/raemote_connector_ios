@@ -43,4 +43,15 @@ enum ProxyPortStore {
         map[entry] = Int(port)
         defaults.set(map, forKey: storageKey)
     }
+
+    /// Forget every remembered port for one server — called when the server
+    /// itself is removed, so a re-pairing starts from clean origin state.
+    static func forget(nodeId: String, defaults: UserDefaults = .standard) {
+        guard var map = defaults.dictionary(forKey: storageKey) as? [String: Int] else { return }
+        let prefix = "\(nodeId)/"
+        let before = map.count
+        map = map.filter { !$0.key.hasPrefix(prefix) }
+        guard map.count != before else { return }
+        defaults.set(map, forKey: storageKey)
+    }
 }

@@ -1,23 +1,22 @@
 import Foundation
 import Observation
 
-/// Remembers the web apps the user has opened, so the list can offer a
-/// "Recent" row that outlives a stopped app (and an app relaunch).
+/// Remembers the web apps the user has opened — a plain history list, like a
+/// browser's.
 ///
-/// This is deliberately separate from `WebAppSessionManager`: a session is a
-/// *live* app (proxy up, gone once closed), while a recent is just the
-/// fact that you used it. Stopping an app — or restarting the whole daemon —
-/// leaves its entry here; only opening it again moves it to the front.
+/// There is no live state behind an entry: an app exists only while its screen
+/// is open, so a recent is just the fact that you used it. Restarting the app
+/// (or the whole daemon) leaves every entry here; only opening an app moves it
+/// to the front.
 ///
 /// Entries are keyed by **server node id + app name** (the NodeId-isolation
 /// rule): two servers running an identically-named app are two distinct
 /// recents, never one.
 ///
-/// The history is deliberately **unbounded**: the row scrolls, so a long
-/// history costs a longer scroll and nothing else. What is capped is *memory*,
-/// not memory-of-use — `WebAppSessionManager` keeps only the five most
-/// recently used apps live, so an evicted app keeps its tile here and is one
-/// tap from being warm again. Manual removal is always available.
+/// The history is deliberately **unbounded**: the list scrolls, so a long
+/// history costs a longer scroll and nothing else. Nothing else remembers the
+/// app either — a screen owns its proxy and dies with it — so there is nothing
+/// to evict. Manual removal is always available.
 @MainActor
 @Observable
 final class RecentAppStore {
@@ -29,7 +28,7 @@ final class RecentAppStore {
         let app: String
         let lastUsed: Date
 
-        var key: WebAppSessionKey { WebAppSessionKey(nodeId: nodeId, app: app) }
+        var key: AppKey { AppKey(nodeId: nodeId, app: app) }
         var id: String { key.id }
     }
 
@@ -46,14 +45,14 @@ final class RecentAppStore {
     }
 
     /// Note that the user just used `key`; it moves to the front.
-    func record(_ key: WebAppSessionKey, at date: Date = .now) {
+    func record(_ key: AppKey, at date: Date = .now) {
         entries.removeAll { $0.key == key }
         entries.insert(Entry(nodeId: key.nodeId, app: key.app, lastUsed: date), at: 0)
         save()
     }
 
     /// Forget one app (it may still be running).
-    func remove(_ key: WebAppSessionKey) {
+    func remove(_ key: AppKey) {
         guard entries.contains(where: { $0.key == key }) else { return }
         entries.removeAll { $0.key == key }
         save()

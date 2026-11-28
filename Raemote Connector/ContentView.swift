@@ -2,12 +2,12 @@ import SwiftUI
 
 /// A destination in the root navigation stack.
 ///
-/// `.app` is a single host screen whose *content* follows
-/// `sessionManager.activeKey`, not a per-app route: opening an app that is
-/// already hosting only swaps the active session, so the stack never churns.
+/// `.app` carries the app it shows (`AppKey`), so a pushed screen knows exactly
+/// which server and app it belongs to without consulting any manager, and two
+/// identically-named apps on different servers are different destinations.
 enum Route: Hashable {
     case server(Server)
-    case app
+    case app(AppKey)
 }
 
 /// The root's two tabs: apps the user has used, and the servers they live on.
@@ -29,9 +29,6 @@ struct ContentView: View {
     @State private var inputError: String?
     @State private var connectionMonitor: IrohConnectionMonitor
     @State private var irohService: IrohService
-    /// Registry of simultaneously running web apps (cap 5, LRU eviction);
-    /// sessions keep running when the user navigates away from them.
-    @State private var sessionManager: WebAppSessionManager
     @State private var path: [Route] = []
     /// Which root tab is showing. Starts on **Recent** when there is history,
     /// on **Paired** otherwise (a first-run user has servers to find, not
@@ -39,6 +36,18 @@ struct ContentView: View {
     @State private var selectedTab: RootTab = .recent
     @State private var didChooseInitialTab = false
     @State private var pendingDeepLink: DeepLink?
+    /// An app tapped while its server was not connected (see
+    /// `requestOpenPrompt`). Presented as an alert; the tap never pushes the
+    /// app host on a connection that isn't there.
+    @State private var pendingAppOpen: PendingAppOpen?
+    /// The connect-and-open attempt the user asked for from that alert. While
+    /// it runs the screen narrates it (`appOpenProgressOverlay`), so a wait
+    /// started by a tap always looks like work in progress.
+    @State private var appOpenAttempt: AppOpenAttempt?
+    @State private var appOpenTask: Task<Void, Never>?
+    /// The attempt failed: say so, with the server's own reason when there is
+    /// one, rather than leaving the user with a dismissed alert.
+    @State private var appOpenFailure: String?
     /// Set once after the first successful pairing, to show the network tip.
     @State private var firstPairingName: String?
     /// Throttles the foreground catalog refresh.
@@ -53,7 +62,6 @@ struct ContentView: View {
         let service = IrohService(monitor: monitor)
         _connectionMonitor = State(initialValue: monitor)
         _irohService = State(initialValue: service)
-        _sessionManager = State(initialValue: WebAppSessionManager(service: service))
     }
 
     var body: some View {
@@ -66,7 +74,6 @@ struct ContentView: View {
                     RecentAppsView(
                         entries: RecentAppStore.shared.entries,
                         servers: servers,
-                        sessionManager: sessionManager,
                         irohService: irohService,
                         onOpen: { openApp($0) }
                     )
@@ -142,6 +149,21 @@ struct ContentView: View {
             } message: {
                 Text("This will connect to the server whose identity ends in …\(pendingPairing?.nodeId.suffix(8) ?? ""). Only continue if you scanned the QR from your own machine or got its link directly.")
             }
+            .alert(appOpenTitle, isPresented: .constant(pendingAppOpen != nil)) {
+                Button(pendingAppOpen?.isConnecting == true ? "Wait & Open" : "Connect & Open") {
+                    connectAndOpenPendingApp()
+                }
+                Button("Not Now", role: .cancel) { pendingAppOpen = nil }
+            } message: {
+                Text(appOpenMessage)
+            }
+            .alert("Couldn’t connect", isPresented: .constant(appOpenFailure != nil)) {
+                Button("OK") { appOpenFailure = nil }
+            } message: {
+                if let appOpenFailure {
+                    Text(appOpenFailure)
+                }
+            }
             .sheet(isPresented: $showManualSetup) {
                 manualSetupSheet
             }
@@ -157,6 +179,11 @@ struct ContentView: View {
             .overlay {
                 if isBinding {
                     bindingProgressOverlay
+                }
+            }
+            .overlay {
+                if let appOpenAttempt {
+                    appOpenProgressOverlay(appOpenAttempt)
                 }
             }
             .task {
@@ -224,15 +251,14 @@ struct ContentView: View {
                 server: server,
                 irohService: irohService,
                 monitor: connectionMonitor,
-                sessionManager: sessionManager,
                 onAppsUpdated: { updateServerApps(nodeId: server.nodeId, apps: $0) },
                 onAliasChange: { updateServerAlias(nodeId: server.nodeId, alias: $0) },
                 onReportedName: { updateServerReportedName(nodeId: server.nodeId, reportedName: $0) },
                 onOpenApp: { openApp($0) }
             )
-        case .app:
+        case .app(let key):
             AppHostView(
-                sessionManager: sessionManager,
+                key: key,
                 irohService: irohService,
                 monitor: connectionMonitor
             )
@@ -396,28 +422,175 @@ struct ContentView: View {
 
     // MARK: - Presenting apps
 
-    /// Open an app: ensure its session exists, make it the active one, and push
-    /// the single app host. Called from the server detail and the Recent row.
+    /// Open an app — but only once its server is actually connected.
+    ///
+    /// Pushing the app host before the connection is up mounts a Safari view on
+    /// a tunnel that does not exist yet: the user gets an open-ended
+    /// "connecting" screen for a page that could not possibly load, and the
+    /// only way out is backing out of it. So a tap on a server that is still
+    /// connecting — or simply not connected — explains itself instead, and
+    /// offers to do the connecting. Called from the server detail and the
+    /// Recent row; deep links are deliberately exempt (an explicit
+    /// `raemote://open` intent lands on the narrating connection gate, which
+    /// still never shows a page before the tunnel is there).
+    ///
     /// (While the host is already on top — e.g. a deep link — this just swaps
     /// the active session; `pathAfterOpen` leaves the path alone.)
-    private func openApp(_ key: WebAppSessionKey) {
+    private func openApp(_ key: AppKey) {
+        guard case .connected = connectionMonitor.state(for: key.nodeId) else {
+            requestOpenPrompt(key)
+            return
+        }
         present(key)
-        path = Self.pathAfterOpen(from: path)
+        path = Self.pathAfterOpen(from: path, opening: key)
     }
 
-    /// Make `key` the live, presented session (opening it if needed) and note it
-    /// as recent. The caller owns the navigation path.
-    private func present(_ key: WebAppSessionKey) {
+    /// Record the app as recently used and push its host. The caller owns the
+    /// navigation path.
+    private func present(_ key: AppKey) {
         RecentAppStore.shared.record(key)
-        _ = sessionManager.open(nodeId: key.nodeId, app: key.app)
-        sessionManager.activate(key)
     }
 
-    /// Push exactly one app host, however deep the stack already is. Presenting
-    /// an app twice would be a duplicate destination, so the top is left alone
-    /// when it is already the host.
-    static func pathAfterOpen(from current: [Route]) -> [Route] {
-        current.last == .app ? current : current + [.app]
+    /// Push exactly one app host, however deep the stack already is. Opening the
+    /// app that is already on top changes nothing (it is the same destination),
+    /// and opening another app while one is hosted replaces it rather than
+    /// stacking a second host behind it.
+    static func pathAfterOpen(from current: [Route], opening key: AppKey) -> [Route] {
+        if case .app = current.last { return current }
+        return current + [.app(key)]
+    }
+
+    // MARK: - Opening an app on a server that is not connected
+
+    /// Explain why nothing opened, and let the user start the wait from here.
+    private func requestOpenPrompt(_ key: AppKey) {
+        let isConnecting: Bool
+        if case .connecting = connectionMonitor.state(for: key.nodeId) {
+            isConnecting = true
+        } else {
+            isConnecting = false
+        }
+        pendingAppOpen = PendingAppOpen(
+            key: key,
+            appName: key.app,
+            serverName: serverDisplayName(key.nodeId),
+            isConnecting: isConnecting
+        )
+    }
+
+    private func serverDisplayName(_ nodeId: String) -> String {
+        servers.first { $0.nodeId == nodeId }?.displayName ?? "your server"
+    }
+
+    private var appOpenTitle: String {
+        guard let pending = pendingAppOpen else { return "" }
+        return pending.isConnecting
+            ? "\(pending.appName) is almost there"
+            : "\(pending.appName) isn’t connected yet"
+    }
+
+    private var appOpenMessage: String {
+        guard let pending = pendingAppOpen else { return "" }
+        if pending.isConnecting {
+            return "Raemote is still working out a path to \(pending.serverName) — that is the slow part, and it is already on it. Opening the app now would only show a page waiting for a connection that isn’t there yet.\n\nIt usually takes a few seconds. This can keep working in the background either way."
+        }
+        return "Raemote isn’t connected to \(pending.serverName) right now, so there is nothing to load yet.\n\nConnect & Open dials the server and opens the app as soon as it answers."
+    }
+
+    /// Do what the alert offered: dial (or join the dial already in flight),
+    /// then open the app if the server answers.
+    private func connectAndOpenPendingApp() {
+        guard let pending = pendingAppOpen else { return }
+        pendingAppOpen = nil
+        appOpenTask?.cancel()
+        appOpenAttempt = AppOpenAttempt(nodeId: pending.key.nodeId, appName: pending.appName)
+        appOpenTask = Task {
+            await irohService.validateConnection(nodeId: pending.key.nodeId)
+            guard !Task.isCancelled else { return }
+            appOpenAttempt = nil
+            appOpenTask = nil
+            let state = connectionMonitor.state(for: pending.key.nodeId)
+            guard case .connected = state else {
+                appOpenFailure = Self.failureMessage(for: state, serverName: pending.serverName)
+                return
+            }
+            openApp(pending.key)
+        }
+    }
+
+    private func cancelAppOpen() {
+        appOpenTask?.cancel()
+        appOpenTask = nil
+        appOpenAttempt = nil
+    }
+
+    /// What a failed connect-and-open says. Pure, so the wording is testable and
+    /// stays honest: the server's own reason is passed through when there is
+    /// one, instead of a generic "something went wrong".
+    static func failureMessage(for state: IrohConnectionState, serverName: String) -> String {
+        var message = "Raemote couldn’t reach \(serverName)."
+        if case .disconnected(let reason) = state, let reason, !reason.isEmpty {
+            message += "\n\n\(reason)"
+        }
+        return message + "\n\nMake sure the computer is awake and online, then try again."
+    }
+
+    /// A wait the user started by tapping an app, made visible: what the client
+    /// is doing, how long it has been doing it, and a way out. The copy comes
+    /// from `ConnectionCopy` — the same narration the server detail screen
+    /// uses — so the two surfaces never tell different stories.
+    private func appOpenProgressOverlay(_ attempt: AppOpenAttempt) -> some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { timeline in
+            let progress = connectionMonitor.progress(for: attempt.nodeId)
+            let elapsed = progress?.elapsed(now: timeline.date) ?? 0
+            let line = ConnectionCopy.line(for: progress?.stage ?? .knocking, elapsed: elapsed)
+            VStack(spacing: 10) {
+                ProgressView()
+                Text("Opening \(attempt.appName)")
+                    .font(.headline)
+                Text(line)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .contentTransition(.opacity)
+                    .animation(.easeInOut(duration: 0.35), value: line)
+                Text(ConnectionCopy.elapsedText(elapsed))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.tertiary)
+                if let hint = ConnectionCopy.hint(elapsed: elapsed) {
+                    Text(hint)
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .multilineTextAlignment(.center)
+                }
+                Button("Cancel") { cancelAppOpen() }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .padding(.top, 2)
+            }
+            .padding(22)
+            .frame(maxWidth: 320)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.black.opacity(0.18))
+    }
+
+    /// An app the user asked to open while its server was unreachable.
+    private struct PendingAppOpen: Identifiable {
+        let key: AppKey
+        let appName: String
+        let serverName: String
+        /// The server was already dialing when the tap arrived — which changes
+        /// both the wording and the button the alert offers.
+        let isConnecting: Bool
+        var id: String { "\(key.nodeId)/\(key.app)" }
+    }
+
+    /// A connect-and-open in flight, driven from the alert above.
+    private struct AppOpenAttempt: Equatable {
+        let nodeId: String
+        let appName: String
     }
 
     private func serverRow(_ server: Server) -> some View {
@@ -460,10 +633,11 @@ struct ContentView: View {
         servers.remove(atOffsets: offsets)
         saveServers()
         // Sessions of a deleted server would keep dialing a node the user no
-        // longer has a list entry for: close them too, and forget its recents.
+        // longer has a list entry for. Forgetting its recents is what cleanup
+        // now means — an app screen owns its own proxy and dies with it.
         for server in removed {
-            sessionManager.closeRunningSessions(nodeId: server.nodeId)
             RecentAppStore.shared.removeAll(nodeId: server.nodeId)
+            ProxyPortStore.forget(nodeId: server.nodeId)
         }
     }
 
@@ -509,8 +683,9 @@ struct ContentView: View {
         var newPath: [Route] = [.server(server)]
         if let appName = link.appName,
            let app = server.apps.first(where: { $0.name == appName }) {
-            present(WebAppSessionKey(nodeId: nodeId, app: app.name))
-            newPath.append(.app)
+            let key = AppKey(nodeId: nodeId, app: app.name)
+            RecentAppStore.shared.record(key)
+            newPath.append(.app(key))
         }
         pendingDeepLink = nil
         path = newPath

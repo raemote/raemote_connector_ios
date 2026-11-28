@@ -71,13 +71,13 @@ struct IrohServiceTests {
         // single-connection guard is expressed now as identity of the key:
         // two servers with the same app name are distinct sessions, and no
         // session key ever collapses across nodes.
-        let a1 = WebAppSessionKey(nodeId: "server-a", app: "jellyfin")
-        let b1 = WebAppSessionKey(nodeId: "server-b", app: "jellyfin")
+        let a1 = AppKey(nodeId: "server-a", app: "jellyfin")
+        let b1 = AppKey(nodeId: "server-b", app: "jellyfin")
         #expect(a1 != b1, "same app name on two servers must be two sessions")
         #expect(a1.id != b1.id)
-        #expect(a1 == WebAppSessionKey(nodeId: "server-a", app: "jellyfin"))
-        #expect(WebAppSessionKey(nodeId: "server-a", app: "jellyfin")
-            != WebAppSessionKey(nodeId: "server-a", app: "pihole"))
+        #expect(a1 == AppKey(nodeId: "server-a", app: "jellyfin"))
+        #expect(AppKey(nodeId: "server-a", app: "jellyfin")
+            != AppKey(nodeId: "server-a", app: "pihole"))
     }
 
     // MARK: - Connection freshness

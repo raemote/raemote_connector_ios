@@ -37,7 +37,10 @@ enum IrohError: LocalizedError {
 }
 
 /// High-level reachability of the serve connection, surfaced in the UI.
-enum IrohConnectionState: Equatable, Sendable {
+// `nonisolated`: the app defaults to MainActor isolation, and `IrohService` (a
+// plain actor) compares these values — a main-actor-isolated `Equatable`
+// conformance cannot be used there.
+nonisolated enum IrohConnectionState: Equatable, Sendable {
     case unknown
     case connecting
     case connected
@@ -57,9 +60,21 @@ enum IrohConnectionState: Equatable, Sendable {
 @Observable
 final class IrohConnectionMonitor {
     private(set) var states: [String: IrohConnectionState] = [:]
+    /// Live narration of each node's attempt in flight, cleared once the
+    /// connection is up (or nothing is known). Kept on `disconnected` so a
+    /// retry a couple of seconds later continues the same wait instead of
+    /// restarting its clock — that is what `lastTouched` decides.
+    private var inFlight: [String: ConnectionProgress] = [:]
+    /// When each node's connection machinery last reported anything.
+    private var lastTouched: [String: Date] = [:]
     /// Where state transitions are recorded (injectable so tests never share
     /// the app-wide buffer).
     private let log: ConnectionLog
+
+    /// A retry this soon after the previous attempt is the *same* wait (a
+    /// failed dial followed by another try), so the elapsed clock and the
+    /// rotating copy keep going instead of snapping back to zero.
+    static let retryWindow: TimeInterval = 30
 
     init(log: ConnectionLog? = nil) {
         // `nil` in the default argument (default args evaluate outside the
@@ -72,21 +87,65 @@ final class IrohConnectionMonitor {
         states[nodeId] ?? .unknown
     }
 
+    /// The attempt in flight for `nodeId` — stage and start time — or `nil`
+    /// when that server is not connecting. Guarded on the state, so a stage can
+    /// never describe a connection that is already up or already failed.
+    func progress(for nodeId: String) -> ConnectionProgress? {
+        guard case .connecting = state(for: nodeId) else { return nil }
+        return inFlight[nodeId]
+    }
+
     /// Record `state` for `nodeId`. An actual *change* is appended to the
     /// connection log as a transition; a no-op write is not.
-    func setState(_ state: IrohConnectionState, for nodeId: String) {
+    func setState(_ state: IrohConnectionState, for nodeId: String, now: Date = .now) {
         let previous = states[nodeId] ?? .unknown
         guard previous != state else { return }
         states[nodeId] = state
+        switch state {
+        case .connecting:
+            let touched = lastTouched[nodeId]
+            let retriedSoon: Bool
+            if inFlight[nodeId] != nil, let touched {
+                retriedSoon = now.timeIntervalSince(touched) < Self.retryWindow
+            } else {
+                retriedSoon = false
+            }
+            if !retriedSoon {
+                // A genuinely new attempt starts its own clock, back at the
+                // first stage; the service moves it on from there.
+                inFlight[nodeId] = ConnectionProgress(stage: .waking, startedAt: now)
+            }
+            lastTouched[nodeId] = now
+        case .disconnected:
+            // The attempt's record stays: if the service tries again within
+            // `retryWindow`, this is still the same wait.
+            lastTouched[nodeId] = now
+        case .connected, .unknown:
+            inFlight[nodeId] = nil
+            lastTouched[nodeId] = nil
+        }
         log.append(
             "state: \(Self.describe(previous)) → \(Self.describe(state))",
             nodeId: nodeId
         )
     }
 
+    /// Move the in-flight attempt to `stage`. Ignored unless that node really
+    /// is connecting, so a late report can't overwrite a finished attempt.
+    func setStage(_ stage: ConnectionProgress.Stage, for nodeId: String, now: Date = .now) {
+        guard case .connecting = state(for: nodeId), var attempt = inFlight[nodeId] else { return }
+        guard attempt.stage != stage else { return }
+        attempt.stage = stage
+        inFlight[nodeId] = attempt
+        lastTouched[nodeId] = now
+        log.append("stage: \(Self.describe(stage))", nodeId: nodeId)
+    }
+
     /// Forget every server's state (the endpoint was torn down).
     func reset() {
         states.removeAll()
+        inFlight.removeAll()
+        lastTouched.removeAll()
     }
 
     private static func describe(_ state: IrohConnectionState) -> String {
@@ -95,6 +154,14 @@ final class IrohConnectionMonitor {
         case .connecting: "connecting"
         case .connected: "connected"
         case .disconnected(let reason): reason.map { "disconnected(\($0))" } ?? "disconnected"
+        }
+    }
+
+    private static func describe(_ stage: ConnectionProgress.Stage) -> String {
+        switch stage {
+        case .waking: "waking"
+        case .knocking: "knocking"
+        case .greeted: "greeted"
         }
     }
 }
@@ -252,9 +319,10 @@ actor IrohService {
             let remoteId = try EndpointId.fromString(s: serverNodeId)
             let remoteAddr = EndpointAddr(id: remoteId, relayUrl: nil, addresses: [])
 
-            // 1. Auth: connect over bind ALPN, send token, read response, close.
+            // Auth: connect over bind ALPN, send token, read response, close.
             //    No timeout here: a slow first connection is common, and the UI
             //    offers a Cancel Pairing button after a while instead.
+            await setStage(.knocking, for: serverNodeId)
             log("pairing: connecting over bind ALPN…", nodeId: serverNodeId)
             let bindConn = try await withoutTimeout {
                 try await ep.connect(addr: remoteAddr, alpn: Self.bindAlpn)
@@ -303,14 +371,18 @@ actor IrohService {
     ///
     /// Running web apps keep their own connection per node; `focus` marks the
     /// node the UI is presenting (default HTTP target + path sampling).
-    func ensureConnection(nodeId: String, focus: Bool = true) async throws {
+    func ensureConnection(
+        nodeId: String,
+        focus: Bool = true,
+        markConnected: Bool = true
+    ) async throws {
         if focus { await setFocus(nodeId) }
         if reliableConnection(nodeId) != nil {
-            if focus { await setState(.connected, for: nodeId) }
+            if focus, markConnected { await setState(.connected, for: nodeId) }
             return
         }
         _ = try await connectAndAdopt(nodeId: nodeId, timeout: Self.connectTimeout)
-        if focus { await setState(.connected, for: nodeId) }
+        if focus, markConnected { await setState(.connected, for: nodeId) }
     }
 
     /// Marks which server the UI is presenting, so the parameterless
@@ -327,6 +399,13 @@ actor IrohService {
     /// indicator could sit on a stale state with no reason shown.
     func validateConnection(nodeId: String) async {
         await setFocus(nodeId)
+        // Say what is happening even when nothing needs dialing: the screen
+        // should never sit on a stale "Disconnected" while the probe below is
+        // in flight. (A no-op when already connected, so a live connection's
+        // status never flickers back to "Connecting…".)
+        if await currentState(nodeId) != .connected {
+            await setState(.connecting, for: nodeId)
+        }
         // Drop a connection whose close reason is known, or that has been idle
         // past the trust window (it may belong to a server process that has
         // since restarted). `ensureConnection` then dials fresh.
@@ -340,7 +419,11 @@ actor IrohService {
             retire(nodeId, matching: cached.conn, reason: "stale")
         }
         do {
-            try await ensureConnection(nodeId: nodeId)
+            // `markConnected: false`: a dial only proves the connection was
+            // accepted, and the probe below is what proves the server answers.
+            // Leaving the state in `.connecting` is what lets the "saying
+            // hello" stage be visible while a wedged server times out.
+            try await ensureConnection(nodeId: nodeId, markConnected: false)
         } catch {
             log("revalidate: connect failed: \(error.localizedDescription)", nodeId: nodeId)
             await setState(.disconnected(error.localizedDescription), for: nodeId)
@@ -348,6 +431,9 @@ actor IrohService {
         }
         // Confirm it is actually usable. A short deadline means a dead
         // connection is detected in seconds, not the full request timeout.
+        if await currentState(nodeId) == .connecting {
+            await setStage(.greeted, for: nodeId)
+        }
         let probeStart = Date()
         do {
             _ = try await httpRequest(
@@ -367,8 +453,8 @@ actor IrohService {
     }
 
     /// When `nodeId`'s connection was last retired or replaced. A caller that
-    /// holds state built on the old connection — a warm web page, above all —
-    /// uses this to tell whether that state is stale.
+    /// holds state built on a previous connection — a Safari page whose tunnels
+    /// rode it, above all — uses this to tell whether that state is stale.
     func lastReplacedAt(nodeId: String) -> Date? {
         lastReplaced[nodeId]
     }
@@ -441,6 +527,11 @@ actor IrohService {
         if let inflight = connecting[nodeId], !inflight.isCancelled {
             return try await inflight.value
         }
+        // A dial is really starting now (not a cached reuse): say so, and name
+        // the step it starts in. Binding the endpoint comes first when this
+        // device has no endpoint yet.
+        await setState(.connecting, for: nodeId)
+        await setStage(endpoint == nil ? .waking : .knocking, for: nodeId)
         let dialStart = Date()
         log(
             "dialing \(nodeId.prefix(8)) (timeout: \(timeout.map { "\(Int($0))s" } ?? "none"))",
@@ -448,6 +539,7 @@ actor IrohService {
         )
         let task = Task {
             let ep = try await ensureEndpoint()
+            await setStage(.knocking, for: nodeId)
             let remoteId = try EndpointId.fromString(s: nodeId)
             let conn = try await Self.rawConnect(remoteId: remoteId, timeout: timeout, endpoint: ep)
             return try self.finishAdopt(conn, nodeId: nodeId)
@@ -468,6 +560,9 @@ actor IrohService {
                 throw error
             }
             log("dial failed: \(error.localizedDescription)", nodeId: nodeId)
+            // The attempt is over: without this, a failed background dial would
+            // leave the UI narrating a connect that is no longer happening.
+            await setState(.disconnected(error.localizedDescription), for: nodeId)
             await noteConnectFailure(nodeId)
             throw error
         }
@@ -566,6 +661,20 @@ actor IrohService {
         await MainActor.run {
             monitor.setState(state, for: nodeId)
         }
+    }
+
+    /// Move the visible attempt forward a stage (ignored by the monitor unless
+    /// that node really is connecting).
+    private func setStage(_ stage: ConnectionProgress.Stage, for nodeId: String) async {
+        let monitor = self.monitor
+        await MainActor.run {
+            monitor.setStage(stage, for: nodeId)
+        }
+    }
+
+    private func currentState(_ nodeId: String) async -> IrohConnectionState {
+        let monitor = self.monitor
+        return await MainActor.run { monitor.state(for: nodeId) }
     }
 
     // MARK: - HTTP over iroh

@@ -11,8 +11,8 @@ struct RecentAppStoreTests {
         return (RecentAppStore(defaults: defaults), defaults, suite)
     }
 
-    private func key(_ node: String, _ app: String) -> WebAppSessionKey {
-        WebAppSessionKey(nodeId: node, app: app)
+    private func key(_ node: String, _ app: String) -> AppKey {
+        AppKey(nodeId: node, app: app)
     }
 
     @Test func recordsMostRecentFirst() {
@@ -33,22 +33,19 @@ struct RecentAppStoreTests {
         #expect(store.entries.count == 2)
     }
 
-    @Test func stoppingTheAppDoesNotRemoveTheRecent() {
-        // The whole point: the session (live app) and the recent (memory) are
-        // separate. Closing the session must leave the entry — without its
-        // green dot, which comes from `sessionManager.isRunning`.
+    /// A recent is history, not live state: nothing about opening an app twice
+    /// creates a second row, and nothing about the app being gone removes it.
+    @Test func reopeningMovesTheEntryToTheFrontWithoutDuplicating() {
         let (store, _, _) = freshStore()
-        let manager = WebAppSessionManager(service: IrohService(monitor: IrohConnectionMonitor()))
-        let key = key("server-a", "jellyfin")
+        let jellyfin = key("server-a", "jellyfin")
+        let grafana = key("server-a", "grafana")
 
-        store.record(key)
-        _ = manager.open(nodeId: key.nodeId, app: key.app)
-        #expect(manager.isRunning(key))
+        store.record(jellyfin, at: Date(timeIntervalSince1970: 100))
+        store.record(grafana, at: Date(timeIntervalSince1970: 200))
+        store.record(jellyfin, at: Date(timeIntervalSince1970: 300))
 
-        manager.close(key)
-
-        #expect(!manager.isRunning(key))
-        #expect(store.entries.map(\.app) == ["jellyfin"])
+        #expect(store.entries.map(\.app) == ["jellyfin", "grafana"])
+        #expect(store.entries.count == 2)
     }
 
     @Test func sameAppNameOnTwoServersStaysIsolated() {
@@ -63,10 +60,9 @@ struct RecentAppStoreTests {
         #expect(store.entries.map(\.nodeId) == ["server-b"])
     }
 
-    /// The history is deliberately unbounded: the row scrolls, so a long
-    /// history costs a longer scroll and nothing else. Memory is what is
-    /// capped — `WebAppSessionManager` keeps only the five most recently used
-    /// apps live — and an app evicted from memory keeps its tile here.
+    /// The history is deliberately unbounded: the list scrolls, so a long
+    /// history costs a longer scroll and nothing else — there is no live state
+    /// that could be capped or evicted.
     @Test func keepsEveryEntryNoMatterHowLongTheHistory() {
         let (store, _, _) = freshStore()
         let count = 100

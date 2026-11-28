@@ -1,184 +1,120 @@
 import SafariServices
 import SwiftUI
 
-/// The single presented-app screen.
+/// One app, one screen, one Safari view.
 ///
-/// The app on screen is `sessionManager.activeKey` — **not** the navigation
-/// route. Its page lives in the session's warm tab controller
-/// (`WebAppTabRack`), mounted here for as long as the screen is up: switching
-/// apps swaps the visible tab instantly with state preserved, and **Done**
-/// (or the edge-swipe) pops the screen while every tab keeps running — Safari
-/// owns its chrome (back/forward/reload/share), this screen only supplies
-/// what Safari can't: waiting for a live iroh connection, starting the
-/// proxy, and treating Done as "leave the app".
+/// The app on screen is the navigation route (`AppKey`) — there is no session
+/// manager and no warm tab: leaving the screen tears everything down, and
+/// opening the app again starts a fresh `SFSafariViewController` over a fresh
+/// loopback proxy. That is the whole point of the simple version: nothing
+/// outlives the screen, so nothing can go stale behind it.
 ///
-/// Safari is shown only once the page can actually load
-/// (`AppPagePresentation`): before that — and while a load is stuck because
-/// the connection dropped — the connection gate owns the screen, so there is
-/// never a blank browser view sitting on a dead tunnel. The gate always offers
-/// a way out, and the edge-swipe is re-enabled for the loaded case, so leaving
-/// never depends on a page having rendered.
+/// What the screen still owns is everything Safari can't do:
+/// * wait for a live iroh connection to this app's server,
+/// * start the loopback proxy and hand Safari a URL that can actually load,
+/// * treat Safari's **Done** as "leave the app".
+///
+/// Safari is only mounted once its page can load. Before that — and whenever
+/// the connection drops under it — the connection gate owns the screen, so
+/// there is never a blank browser parked on a dead tunnel. The gate narrates
+/// the wait (see `ConnectionCopy`) and always offers a way out.
 struct AppHostView: View {
-    let sessionManager: WebAppSessionManager
+    let key: AppKey
     let irohService: IrohService
     let monitor: IrohConnectionMonitor
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
 
-    /// Why the loopback proxy could not start, when it could not.
+    /// The proxy serving this screen, alive exactly as long as it is.
+    @State private var proxy: LocalProxyServer?
+    /// The URL Safari shows. `nil` while the gate owns the screen.
+    @State private var proxyURL: URL?
+    /// Why the proxy could not start, when it could not.
     @State private var proxyError: String?
 
-    /// When each app's page was last confirmed to be riding the live
-    /// connection, keyed by the app (NodeId isolation: one app's page can never
-    /// vouch for another's). If the connection is replaced after this — a
-    /// suspension, a server restart, a network change — that page is stale even
-    /// though it still draws, and is rebuilt (see `revalidateAndRecover`).
-    @State private var pageValidatedAt: [WebAppSessionKey: Date] = [:]
+    /// Bumped to build a **new** Safari controller for the same origin — used
+    /// when the connection was replaced under a live page, whose page is then
+    /// stale (its tunnels rode the old connection, and Safari's own reload
+    /// button cannot repair that).
+    @State private var pageGeneration = 0
 
     var body: some View {
-        Group {
-            if let key = sessionManager.activeKey,
-               let session = sessionManager.session(for: key) {
-                content(key: key, session: session)
+        ZStack {
+            if let proxyURL, isConnected {
+                SafariView(url: proxyURL, onFinish: { dismiss() })
+                    .id(pageGeneration)
             } else {
-                // The presented app is gone — closed from a list, its server
-                // removed, or its session dropped. Leave instead of resurrecting
-                // it (the view never opens sessions itself). Its tab was
-                // destroyed along with the session.
-                Color.clear
-                    .onAppear { dismiss() }
-            }
-        }
-    }
-
-    private func content(key: WebAppSessionKey, session: WebAppSession) -> some View {
-        let presentation = pagePresentation(key: key, session: session)
-        let showing = presentation == .showing
-        // Explicit `return`: multi-statement bodies can't infer an opaque type.
-        return ZStack {
-            // One identity for the whole screen (no `.id(key)`): switching the
-            // active key only re-mounts the rack with a different visible tab,
-            // which is what makes a switch instant and state-preserving. The
-            // mount creates the tab from `activeURL` once the page can actually
-            // load (and self-heals a memory-evicted page on re-present).
-            RackMountView(
-                rack: sessionManager.rack,
-                activeKey: showing ? key : nil,
-                activeURL: showing ? session.proxyURL : nil,
-                // Done on the active tab: leave the screen; the session (and
-                // every warm tab) keeps running.
-                onFinish: { dismiss() }
-            )
-            // While we are still waiting, the rack shows **nothing**: no blank
-            // Safari view to stare at, no load parked on a tunnel with no server
-            // behind it, and no page that swallows the edge-swipe. Warm tabs
-            // keep running off-screen and reappear the moment they can.
-            if !showing {
-                connectionGate(key: key, session: session, presentation: presentation)
+                gate
             }
         }
         // Our navigation chrome would only compete with Safari's own bar.
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
         // SwiftUI sizes content to stay inside the safe area by default, so
-        // without this the rack only ever gets safe-area-reduced bounds and
-        // the window's background shows through as white borders (home
-        // indicator in portrait, notch insets in landscape). SFVC still
-        // respects safe areas internally — its toolbar keeps clearing the
-        // status bar/notch — because UIKit propagates them down the chain.
+        // without this Safari only ever gets safe-area-reduced bounds and the
+        // window's background shows through as white borders (home indicator in
+        // portrait, notch insets in landscape). SFVC still respects safe areas
+        // internally because UIKit propagates them down the containment chain.
         .ignoresSafeArea()
-        .task(id: key) {
-            // Re-runs per active key (the screen's identity does not change):
-            // switching apps must activate + connect for the *new* app, not
-            // resume the previous one's wait. Also runs on every re-appearance —
-            // the proxy may already be running.
+        .task {
             proxyError = nil
-            sessionManager.activate(key)
-            await connectThenStart(key: key, session: session)
+            await connectThenStart()
         }
         .onChange(of: scenePhase) { _, phase in
-            // Returning to the foreground is the moment a suspended app's
-            // connection (and Safari's web process) turns out to be gone.
+            // Returning to the foreground is when a suspended app's connection
+            // turns out to be gone.
             guard phase == .active else { return }
-            Task { await revalidateAndRecover(key: key, session: session) }
+            Task { await revalidate() }
         }
-        .onChange(of: connectionState(for: key)) { _, newState in
-            guard case .connected = newState else { return }
-            if session.proxyURL == nil {
-                Task { await startProxy(key: key, session: session) }
+        .onChange(of: connectionState) { _, state in
+            // A page that outlived a connection drop is dead weight: rebuild it
+            // over the proxy (same origin, same cookies/site data) instead of
+            // leaving a screen that can neither refresh nor navigate.
+            guard case .connected = state else { return }
+            if proxyURL != nil {
+                pageGeneration += 1
             } else {
-                // The connection came back under a live page, whose tunnels
-                // rode the old one. Same repair as a foreground return.
-                Task { await revalidateAndRecover(key: key, session: session) }
+                Task { await startProxy() }
             }
         }
-        // No teardown on disappear: background sessions (and their warm tabs)
-        // keep running. Stopping an app is only a list action (swipe / menu).
+        .onDisappear {
+            // Nothing survives the screen: end the listener and every live
+            // tunnel with it.
+            proxy?.stop()
+            proxy = nil
+            proxyURL = nil
+        }
     }
 
-    // MARK: - Connection gate
+    // MARK: - Gate
 
-    /// Safari or the gate? Safari owns the screen only when its page is
-    /// actually reachable — see `AppPagePresentation`.
-    private func pagePresentation(key: WebAppSessionKey, session: WebAppSession) -> AppPagePresentation {
-        AppPagePresentation.resolve(
-            proxyUp: session.proxyURL != nil,
-            connectionUp: isConnected(key),
-            loadState: sessionManager.rack.loadState(for: key)
-        )
-    }
-
-    private func isConnected(_ key: WebAppSessionKey) -> Bool {
-        if case .connected = connectionState(for: key) { return true }
-        return false
-    }
-
-    @ViewBuilder
-    private func connectionGate(
-        key: WebAppSessionKey,
-        session: WebAppSession,
-        presentation: AppPagePresentation
-    ) -> some View {
+    /// The screen while Safari cannot be shown: either nothing is up yet, or
+    /// the connection went away under the page.
+    private var gate: some View {
         VStack(spacing: 12) {
-            if presentation != .failed {
-                ProgressView()
-                    .controlSize(.large)
-            }
-            Text(presentation == .failed ? "This app didn’t load" : "Connecting to server…")
-                .font(.headline)
             if let proxyError {
-                Text(proxyError)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 40)
-            } else if presentation == .failed {
-                Text("The page could not be loaded from the server. Your other apps and logins are untouched.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 40)
-            } else if case .disconnected(let reason) = connectionState(for: key),
-                      let reason, !reason.isEmpty {
-                Text(reason)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 40)
+                VStack(spacing: 8) {
+                    Text("This app couldn’t start")
+                        .font(.headline)
+                    Text(proxyError)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 40)
+                }
+            } else {
+                waitingContent
             }
+            // The gate is the screen's way out even if a gesture is ever
+            // swallowed — waiting is the moment the user most wants to leave.
             HStack(spacing: 12) {
-                // The gate is the screen's way out even if a gesture is ever
-                // swallowed — waiting is the moment the user most wants to leave.
                 Button("Back") { dismiss() }
                     .buttonStyle(.bordered)
-                if proxyError != nil || presentation == .failed {
+                if proxyError != nil {
                     Button("Try Again") {
-                        if presentation == .failed {
-                            sessionManager.rack.retryLoad(for: key)
-                        } else {
-                            Task { await connectThenStart(key: key, session: session) }
-                        }
+                        proxyError = nil
+                        Task { await connectThenStart() }
                     }
                     .buttonStyle(.borderedProminent)
                 }
@@ -187,75 +123,104 @@ struct AppHostView: View {
         }
     }
 
-    /// This session's server connection state. Keyed by node id, so the host
-    /// never acts on (or shows) another server's connection state.
-    private func connectionState(for key: WebAppSessionKey) -> IrohConnectionState {
+    /// A gate that only says "Connecting to server…" for half a minute is
+    /// indistinguishable from a hang, and this screen exists precisely for
+    /// seconds when nothing can be shown yet. So the wait narrates itself: the
+    /// phrase keeps changing, the clock keeps counting, and after a while it
+    /// says what is most likely taking so long. `TimelineView` drives it — the
+    /// copy is a pure function of `(stage, elapsed)` (`ConnectionCopy`), so no
+    /// timer has to be owned here.
+    private var waitingContent: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { timeline in
+            let progress = monitor.progress(for: key.nodeId)
+            let elapsed = progress?.elapsed(now: timeline.date) ?? 0
+            let line = ConnectionCopy.line(for: progress?.stage ?? .knocking, elapsed: elapsed)
+            VStack(spacing: 10) {
+                ProgressView()
+                    .controlSize(.large)
+                Text(line)
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                    .contentTransition(.opacity)
+                    .animation(.easeInOut(duration: 0.35), value: line)
+                Text(ConnectionCopy.elapsedText(elapsed))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.tertiary)
+                if case .disconnected(let reason) = connectionState,
+                   let reason, !reason.isEmpty {
+                    Text(reason)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 40)
+                } else if let hint = ConnectionCopy.hint(elapsed: elapsed) {
+                    Text(hint)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 40)
+                }
+            }
+        }
+    }
+
+    // MARK: - Connection
+
+    /// This app's server connection state. Keyed by node id, so the screen never
+    /// acts on (or shows) another server's connection state.
+    private var connectionState: IrohConnectionState {
         monitor.state(for: key.nodeId)
     }
 
+    private var isConnected: Bool {
+        if case .connected = connectionState { return true }
+        return false
+    }
+
     /// Wait for a live connection, then bring up the loopback proxy. Retries
-    /// until connected (or the task is cancelled by a key switch / the screen
-    /// going away). Re-presenting a running app skips the wait: the proxy is
-    /// already up, and `revalidateAndRecover` repairs the page if the
-    /// connection was replaced while it was off screen.
-    private func connectThenStart(key: WebAppSessionKey, session: WebAppSession) async {
-        if session.proxyURL != nil {
-            await revalidateAndRecover(key: key, session: session)
-            return
-        }
-        while !Task.isCancelled {
+    /// until connected, so the screen keeps trying for as long as the user is
+    /// willing to wait.
+    private func connectThenStart() async {
+        while !Task.isCancelled && !isConnected {
             await irohService.validateConnection(nodeId: key.nodeId)
-            if case .connected = connectionState(for: key) { break }
+            if isConnected { break }
             try? await Task.sleep(for: .seconds(2))
         }
         guard !Task.isCancelled else { return }
-        await startProxy(key: key, session: session)
+        await startProxy()
     }
 
-    /// Reconnect, and repair a page that outlived its connection.
-    ///
-    /// A backgrounded app loses its serve connection (QUIC idle timeout, or the
-    /// server noticing the peer is gone). Safari's view keeps drawing — and
-    /// after a long enough suspension its web process may be gone too, in which
-    /// case the page's own reload does nothing at all. Either way the page is
-    /// stale: its tunnels rode the connection that no longer exists, so
-    /// switching to it shows a screen that can neither refresh nor navigate.
-    ///
-    /// Rebuilding over the (still warm) loopback proxy fixes both: same origin,
-    /// same cookies and site data, a live page on the re-established
-    /// connection. Only a connection that was actually replaced since the page
-    /// was last confirmed live triggers it, so a quick app switch keeps its
-    /// page state.
-    private func revalidateAndRecover(
-        key: WebAppSessionKey,
-        session: WebAppSession
-    ) async {
+    /// Reconnect on returning to the foreground. A reconnect flips the
+    /// connection state, which the `onChange` above turns into a fresh page.
+    private func revalidate() async {
         await irohService.validateConnection(nodeId: key.nodeId)
-        guard case .connected = connectionState(for: key),
-              sessionManager.isRunning(key),
-              let url = session.proxyURL else { return }
-        if let replacedAt = await irohService.lastReplacedAt(nodeId: key.nodeId),
-           replacedAt > pageValidatedAt[key] ?? .distantPast {
-            ConnectionLog.shared.append(
-                "page rebuilt: the connection was replaced after it loaded",
-                nodeId: key.nodeId
-            )
-            sessionManager.rack.reload(for: key, url: url)
-        }
-        pageValidatedAt[key] = .now
     }
 
-    private func startProxy(key: WebAppSessionKey, session: WebAppSession) async {
-        guard session.proxyURL == nil else { return }
-        guard case .connected = connectionState(for: key) else { return }
+    private func startProxy() async {
+        guard proxyURL == nil, isConnected else { return }
         do {
-            // A stored launch path (e.g. `/?token=…`) applies on first start;
-            // later activations reuse the same origin.
-            let launchPath = AppLaunchStore.path(nodeId: key.nodeId, app: key.app)
-            _ = try await sessionManager.ensureProxy(for: session, launchPath: launchPath)
+            let server = LocalProxyServer(
+                nodeId: key.nodeId,
+                appName: key.app,
+                service: irohService,
+                preferredPort: ProxyPortStore.preferredPort(nodeId: key.nodeId, app: key.app)
+            )
+            let port = try await server.start()
+            // Remember the port so the origin (and Safari's site data for it)
+            // survives relaunches.
+            ProxyPortStore.remember(port, nodeId: key.nodeId, app: key.app)
+            // A stored launch path (e.g. `/?token=…`) applies every time, since
+            // there is no warm session to reuse.
+            let path = AppLaunchStore.path(nodeId: key.nodeId, app: key.app) ?? "/"
+            guard let base = URL(string: "http://127.0.0.1:\(port)\(path)") else {
+                throw IrohError.connectionFailed("bad proxy URL for \(key.app)")
+            }
+            proxy = server
             proxyError = nil
-            pageValidatedAt[key] = .now
+            proxyURL = ProxyAuth.authorizedURL(base)
         } catch {
+            proxy?.stop()
+            proxy = nil
             proxyError = error.localizedDescription
         }
     }
