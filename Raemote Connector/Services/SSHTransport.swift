@@ -158,7 +158,7 @@ final class SSHTransport: @unchecked Sendable {
                 onStatus(.connected)
             }
             promise.futureResult.whenFailure { error in
-                onStatus(.failed(error.localizedDescription))
+                onStatus(.failed(sshErrorDescription(error)))
             }
         }
 
@@ -368,7 +368,7 @@ private final class TransportErrorHandler: ChannelInboundHandler {
     }
 
     func errorCaught(context: ChannelHandlerContext, error: Error) {
-        onError(error.localizedDescription)
+        onError(sshErrorDescription(error))
         context.close(promise: nil)
     }
 }
@@ -392,7 +392,14 @@ private final class SessionChannelHandler: ChannelInboundHandler {
     }
 
     func errorCaught(context: ChannelHandlerContext, error: Error) {
-        onError(error.localizedDescription)
+        onError(sshErrorDescription(error))
         context.close(promise: nil)
     }
+}
+
+/// `localizedDescription` erases a Swift error to "(NIOSSH.NIOSSHError error 1.)".
+/// NIOSSHError conforms to CustomStringConvertible and includes its type and
+/// diagnostics in `description`, which is what actually explains the failure.
+private func sshErrorDescription(_ error: Error) -> String {
+    String(describing: error)
 }
