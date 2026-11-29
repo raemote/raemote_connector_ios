@@ -61,6 +61,10 @@ final class SSHSession {
     var onResize: ((Int, Int) -> Void)?
 
     private var transport: SSHTransport?
+    /// A specific auth/transport error must survive the stream teardown that
+    /// follows it; otherwise the generic "server closed the connection" would
+    /// replace the one message that explains what actually went wrong.
+    private var failureReason: String?
     private let onFinished: (SSHSessionKey) -> Void
 
     init(
@@ -117,10 +121,18 @@ final class SSHSession {
                         switch status {
                         case .connected:
                             self.state = .connected
+                            ConnectionLog.shared.append("SSH shell connected as \(self.username)", nodeId: self.key.nodeId)
                         case .failed(let reason):
+                            self.failureReason = reason
                             self.state = .failed(reason)
+                            ConnectionLog.shared.append("SSH failed: \(reason)", nodeId: self.key.nodeId)
                         case .closed(let reason):
-                            self.state = .closed(reason)
+                            if let failure = self.failureReason {
+                                self.state = .failed(failure)
+                            } else {
+                                self.state = .closed(reason)
+                            }
+                            ConnectionLog.shared.append("SSH closed: \(reason)", nodeId: self.key.nodeId)
                         }
                     }
                 }

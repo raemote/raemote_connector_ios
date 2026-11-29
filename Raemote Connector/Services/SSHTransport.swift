@@ -318,7 +318,10 @@ private final class PasswordAuthenticator: NIOSSHClientUserAuthenticationDelegat
         nextChallengePromise: EventLoopPromise<NIOSSHUserAuthenticationOffer?>
     ) {
         guard !didOffer, availableMethods.contains(.password) else {
-            let message = SSHClientError.authenticationFailed.errorDescription ?? "Login failed"
+            let offered = Self.describe(availableMethods)
+            let message = didOffer
+                ? "sshd rejected the password for this username."
+                : "sshd did not offer password authentication (offered: \(offered)). iOS v1 can log in with a password only."
             onFailure(message)
             nextChallengePromise.fail(SSHClientError.authenticationFailed)
             return
@@ -331,6 +334,17 @@ private final class PasswordAuthenticator: NIOSSHClientUserAuthenticationDelegat
                 offer: .password(.init(password: password))
             )
         )
+    }
+
+    /// NIOSSH ignores methods it doesn't implement (e.g. keyboard-interactive),
+    /// so include the raw bits in diagnostics instead of guessing.
+    private static func describe(_ methods: NIOSSHAvailableUserAuthenticationMethods) -> String {
+        var names: [String] = []
+        if methods.contains(.password) { names.append("password") }
+        if methods.contains(.publicKey) { names.append("publickey") }
+        if methods.contains(.hostBased) { names.append("hostbased") }
+        if names.isEmpty { return "none (raw=\(methods.rawValue))" }
+        return names.joined(separator: ", ")
     }
 }
 
