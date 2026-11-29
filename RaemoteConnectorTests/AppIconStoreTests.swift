@@ -28,6 +28,16 @@ struct AppIconStoreTests {
         return url
     }
 
+    /// Polls for the detached JSON write with a generous deadline; a fixed
+    /// sleep is not enough when the simulator is busy with other tests.
+    private func waitForDiskWrite(in directory: URL) async {
+        for _ in 0..<200 {
+            let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+            if files.contains(where: { $0.pathExtension == "json" }) { return }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
     private func makePNG() -> Data {
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: 2, height: 2))
         return renderer.pngData { context in
@@ -231,8 +241,10 @@ struct AppIconStoreTests {
         let first = AppIconStore(directory: directory)
         first.register(nodeId: "n", apps: [app("app", icon: "/i.png")])
         #expect(await first.icon(nodeId: "n", app: "app") { _ in png } != nil)
-        // Let the detached disk write land.
-        try? await Task.sleep(for: .milliseconds(100))
+        // The write is detached so it does not block the UI; wait for the file
+        // to actually appear rather than guessing a fixed sleep (which flakes
+        // under a loaded simulator).
+        await waitForDiskWrite(in: directory)
 
         // A fresh store (as after a relaunch) finds it on disk, no network.
         let second = AppIconStore(directory: directory)

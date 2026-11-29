@@ -17,19 +17,25 @@ cp Config/Local.xcconfig.example Config/Local.xcconfig   # your bundle id + Appl
 open "Raemote Connector.xcodeproj"
 ```
 
-Xcode 27 or newer (the app targets iOS 27). The `iroh-ffi` package is fetched
-from GitHub on the first build, and **no keys, tokens or certificates are
-needed** — [BUILDING.md](BUILDING.md) covers the two values you supply, plus the
-command-line build and test.
+Xcode 27 or newer (deployment target iOS 18.6). The `iroh-ffi`, `libghostty-spm`
+and `swift-nio-ssh` packages are fetched from GitHub on the first build, and
+**no keys, tokens or certificates are needed** — [BUILDING.md](BUILDING.md)
+covers the two values you supply, plus the command-line build and test.
 
 ## What it does
 
 - Keeps a persistent device identity in the Keychain; pairs once, by QR code or
   link.
 - Opens each app in `SFSafariViewController` through an in-app loopback proxy
-  with a stable per-app origin, so logins and site data survive relaunches.
-  Open apps stay warm as background tabs — switching between them is instant
-  and keeps the page's state, and leaving one (Done) keeps it running.
+  with a stable per-app origin, so logins and site data survive relaunches. An
+  app lives only while its screen is open — Done (or Back) closes it, and the
+  Recent tab is history, not live tabs.
+- When the server enables SSH (`raemote config set ssh.enabled true`), a
+  dedicated **SSH Shell** button opens a terminal over the same iroh tunnel.
+  Password login is supported in this version; the terminal is Ghostty via
+  libghostty-spm. A session keeps running while you switch tabs inside the
+  app (its surface is hidden, not destroyed); leaving the app or killing it
+  ends sessions. Recent SSH destinations are listed on the Recent tab.
 - Shows connection status, and can invite another
   device to the same server — choosing up front whether they get exactly
   this device's access or only the apps you pick.
@@ -50,4 +56,7 @@ one command.
 ## Docs and license
 
 [BUILDING.md](BUILDING.md) · [SECURITY.md](SECURITY.md) · [PRIVACY.md](PRIVACY.md)
-· AGPL-3.0-or-later — see [LICENSE](LICENSE).
+· AGPL-3.0-or-later — see [LICENSE](LICENSE). Bundled third-party license texts
+are listed in
+[ThirdPartyLicenses/THIRD_PARTY_LICENSES.md](Raemote%20Connector/ThirdPartyLicenses/THIRD_PARTY_LICENSES.md)
+and readable in the app under About → Third-party licenses.

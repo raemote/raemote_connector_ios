@@ -48,6 +48,11 @@ struct AboutView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
 
+                    NavigationLink("Third-party licenses") {
+                        ThirdPartyLicensesView()
+                    }
+                    .font(.footnote)
+
                     if let url = URL(string: "https://github.com/raemote/raemote_cli") {
                         Link("Setup guide and documentation", destination: url)
                             .font(.footnote)

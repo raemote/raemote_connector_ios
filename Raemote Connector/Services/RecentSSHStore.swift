@@ -1,0 +1,60 @@
+import Foundation
+
+/// The Recent tab's SSH history: *destinations*, not live sessions.
+///
+/// A session belongs to one app launch (its iroh connection dies with the
+/// process), so what is worth remembering is "I connected as alice to this
+/// server". Tapping a row starts a fresh session with the same username and
+/// asks for the password again — nothing secret is written to disk.
+@MainActor
+@Observable
+final class RecentSSHStore {
+    static let shared = RecentSSHStore()
+
+    struct Entry: Codable, Identifiable, Hashable, Sendable {
+        let nodeId: String
+        let username: String
+        let lastUsed: Date
+
+        var id: String { "\(nodeId)/\(username)" }
+    }
+
+    private(set) var entries: [Entry] = []
+
+    private let defaults: UserDefaults
+    private let storageKey = "recentSSH"
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        if let data = defaults.data(forKey: storageKey),
+           let decoded = try? JSONDecoder().decode([Entry].self, from: data) {
+            entries = decoded.sorted { $0.lastUsed > $1.lastUsed }
+        }
+    }
+
+    func username(for nodeId: String) -> String? {
+        entries.first { $0.nodeId == nodeId }?.username
+    }
+
+    func record(nodeId: String, username: String) {
+        let entry = Entry(nodeId: nodeId, username: username, lastUsed: .now)
+        entries.removeAll { $0.id == entry.id }
+        entries.insert(entry, at: 0)
+        save()
+    }
+
+    func remove(_ entry: Entry) {
+        entries.removeAll { $0.id == entry.id }
+        save()
+    }
+
+    func removeAll(nodeId: String) {
+        entries.removeAll { $0.nodeId == nodeId }
+        save()
+    }
+
+    private func save() {
+        guard let data = try? JSONEncoder().encode(entries) else { return }
+        defaults.set(data, forKey: storageKey)
+    }
+}

@@ -1,23 +1,33 @@
 import SwiftUI
 
-/// The **Recent** tab: every app the user has opened, most recent first, one
-/// line each.
+/// The **Recent** tab: apps and SSH destinations the user has opened, most
+/// recent first, one line each.
 ///
 /// This is deliberately just *history* — the same idea as a browser's history
 /// list. There is no live state behind a row: no running app to close, no green
-/// dot, no session to remember. Tapping a row simply opens the app again (which
+/// dot, no session to remember. Tapping a row starts a fresh session (which
 /// shows the server's connection gate first if it isn't connected yet), and the
 /// list is unbounded because history costs nothing but a longer scroll.
 struct RecentAppsView: View {
     let entries: [RecentAppStore.Entry]
+    let sshEntries: [RecentSSHStore.Entry]
     let servers: [Server]
     let irohService: IrohService
     let onOpen: (AppKey) -> Void
+    let onOpenSSH: (String, String) -> Void
 
     private let iconSize: CGFloat = 32
 
     var body: some View {
         List {
+            if !sshEntries.isEmpty {
+                Section("SSH Sessions") {
+                    ForEach(sshEntries) { entry in
+                        sshRow(entry)
+                    }
+                }
+            }
+
             if entries.isEmpty {
                 ContentUnavailableView(
                     "No Recent Apps",
@@ -28,6 +38,42 @@ struct RecentAppsView: View {
                 ForEach(entries) { entry in
                     row(entry)
                 }
+            }
+        }
+    }
+
+    /// One recent SSH destination: terminal glyph, username, and the server.
+    /// Tapping starts a fresh shell with this username; the password is asked
+    /// again every time (see `SSHLoginSheet`).
+    private func sshRow(_ entry: RecentSSHStore.Entry) -> some View {
+        let serverName = servers.first { $0.nodeId == entry.nodeId }?.displayName
+        return Button {
+            onOpenSSH(entry.nodeId, entry.username)
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "terminal.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+                    .frame(width: iconSize, height: iconSize)
+                    .background(.orange.opacity(0.14), in: .circle)
+                Text(entry.username)
+                    .font(.body)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                if let serverName {
+                    Text(serverName)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("SSH as \(entry.username)")
+        .contextMenu {
+            Button("Forget This Entry", role: .destructive) {
+                RecentSSHStore.shared.remove(entry)
             }
         }
     }
@@ -66,20 +112,7 @@ struct RecentAppsView: View {
     }
 }
 
-#Preview {
-    let service = IrohService(monitor: IrohConnectionMonitor())
-    return RecentAppsView(
-        entries: [
-            .init(nodeId: "server-a", app: "jellyfin", lastUsed: .now),
-            .init(nodeId: "server-a", app: "grafana", lastUsed: .now),
-            .init(nodeId: "server-b", app: "home-assistant", lastUsed: .now),
-            .init(nodeId: "server-a", app: "very-long-application-name-here", lastUsed: .now),
-        ],
-        servers: [
-            Server(nodeId: "server-a", name: "Mac mini"),
-            Server(nodeId: "server-b", name: "Raspberry Pi"),
-        ],
-        irohService: service,
-        onOpen: { _ in }
-    )
-}
+// Xcode 27's type checker crashes ("failed to produce diagnostic for
+// expression") when expanding a #Preview for this view after adding the SSH
+// section. Previews are a development convenience only; the view itself builds
+// and runs fine, so the preview is intentionally omitted here.

@@ -10,6 +10,8 @@ struct ServerDetailView: View {
     /// The user tapped an app; the root list owns the navigation stack, so it
     /// presents the app (which gates on the connection first).
     let onOpenApp: (AppKey) -> Void
+    /// The user tapped the distinct SSH row; the root presents the login sheet.
+    let onOpenSSH: () -> Void
 
     @State private var apps: [AppInfo]
     /// Optional launch paths (e.g. `/?token=…`) keyed by the server's name for
@@ -20,6 +22,9 @@ struct ServerDetailView: View {
     /// snapshot) so the title reflects a name fetched after this view appeared.
     @State private var reportedName: String?
     @State private var isRefreshing = false
+    /// Whether this server has opted into SSH forwarding (`/_hub/info`).
+    /// `false` also covers older servers that don't report the capability.
+    @State private var sshEnabled = false
     /// An invitation is being minted (may reconnect first); shows progress.
     @State private var isCreatingInvitation = false
     @State private var refreshError: String?
@@ -61,7 +66,8 @@ struct ServerDetailView: View {
         onAppsUpdated: @escaping ([AppInfo]) -> Void,
         onAliasChange: @escaping (String) -> Void,
         onReportedName: @escaping (String) -> Void,
-        onOpenApp: @escaping (AppKey) -> Void
+        onOpenApp: @escaping (AppKey) -> Void,
+        onOpenSSH: @escaping () -> Void
     ) {
         self.server = server
         self.irohService = irohService
@@ -70,6 +76,7 @@ struct ServerDetailView: View {
         self.onAliasChange = onAliasChange
         self.onReportedName = onReportedName
         self.onOpenApp = onOpenApp
+        self.onOpenSSH = onOpenSSH
         _apps = State(initialValue: server.apps)
         _launchPaths = State(initialValue: AppLaunchStore.paths(nodeId: server.nodeId))
         _alias = State(initialValue: server.name)
@@ -83,6 +90,36 @@ struct ServerDetailView: View {
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 2, trailing: 16))
+            }
+
+            if sshEnabled {
+                Section {
+                    Button(action: onOpenSSH) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "terminal.fill")
+                                .font(.title3)
+                                .foregroundStyle(.orange)
+                                .frame(width: 32, height: 32)
+                                .background(.orange.opacity(0.14), in: .circle)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("SSH Shell")
+                                    .font(.body)
+                                    .foregroundStyle(.primary)
+                                Text("Terminal on this computer")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption)
+                                .foregroundStyle(.tertiary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                } footer: {
+                    Text("Opens an interactive shell over the same peer-to-peer connection, protected by your server login password.")
+                }
             }
 
             Section {
@@ -251,6 +288,7 @@ struct ServerDetailView: View {
     private func loadServerInfo() async {
         guard case .connected = connectionState else { return }
         guard let info = try? await irohService.fetchServerInfo(nodeId: server.nodeId), !info.name.isEmpty else { return }
+        sshEnabled = info.ssh?.enabled ?? false
         guard info.name != reportedName else { return }
         reportedName = info.name
         onReportedName(info.name)
@@ -567,7 +605,8 @@ struct ServerDetailView: View {
             onAppsUpdated: { _ in },
             onAliasChange: { _ in },
             onReportedName: { _ in },
-            onOpenApp: { _ in }
+            onOpenApp: { _ in },
+            onOpenSSH: {}
         )
     }
 }

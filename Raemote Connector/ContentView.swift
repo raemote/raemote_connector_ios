@@ -8,6 +8,17 @@ import SwiftUI
 enum Route: Hashable {
     case server(Server)
     case app(AppKey)
+    /// A live SSH shell. The session lives in `SSHSessionStore`, so pushing
+    /// and popping this route hides/reveals a surface without killing the shell.
+    case sshSession(SSHSessionKey)
+}
+
+/// The SSH login sheet's target, including the username remembered in Recent.
+private struct SSHLoginTarget: Identifiable {
+    let server: Server
+    let username: String?
+
+    var id: String { server.nodeId }
 }
 
 /// The root's two tabs: apps the user has used, and the servers they live on.
@@ -52,6 +63,8 @@ struct ContentView: View {
     @State private var firstPairingName: String?
     /// Throttles the foreground catalog refresh.
     @State private var lastCatalogRefresh: Date = .distantPast
+    /// A pending SSH login (from the server detail page or the Recent tab).
+    @State private var sshLoginTarget: SSHLoginTarget?
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -73,9 +86,11 @@ struct ContentView: View {
                 Tab("Recent", systemImage: "clock.arrow.circlepath", value: RootTab.recent) {
                     RecentAppsView(
                         entries: RecentAppStore.shared.entries,
+                        sshEntries: RecentSSHStore.shared.entries,
                         servers: servers,
                         irohService: irohService,
-                        onOpen: { openApp($0) }
+                        onOpen: { openApp($0) },
+                        onOpenSSH: openSSH(nodeId:username:)
                     )
                 }
                 Tab("Paired", systemImage: "server.rack", value: RootTab.paired) {
@@ -170,6 +185,15 @@ struct ContentView: View {
             .sheet(isPresented: $showAbout) {
                 AboutView(nodeIds: servers.map(\.nodeId), irohService: irohService)
             }
+            .sheet(item: $sshLoginTarget) { target in
+                SSHLoginSheet(
+                    server: target.server,
+                    irohService: irohService,
+                    initialUsername: target.username
+                ) { key in
+                    path.append(.sshSession(key))
+                }
+            }
             .onReceive(NotificationCenter.default.publisher(for: .qrScannerScanned)) { note in
                 guard let uri = note.object as? String else { return }
                 print("[ContentView] received scanned URI")
@@ -187,17 +211,7 @@ struct ContentView: View {
                 }
             }
             .task {
-                loadServers()
-                if !didChooseInitialTab {
-                    didChooseInitialTab = true
-                    if RecentAppStore.shared.entries.isEmpty {
-                        selectedTab = .paired
-                    }
-                }
-                if let link = pendingDeepLink {
-                    resolve(link)
-                }
-                await refreshCatalogsIfStale()
+                await bootstrap()
             }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
@@ -254,7 +268,10 @@ struct ContentView: View {
                 onAppsUpdated: { updateServerApps(nodeId: server.nodeId, apps: $0) },
                 onAliasChange: { updateServerAlias(nodeId: server.nodeId, alias: $0) },
                 onReportedName: { updateServerReportedName(nodeId: server.nodeId, reportedName: $0) },
-                onOpenApp: { openApp($0) }
+                onOpenApp: { openApp($0) },
+                onOpenSSH: {
+                    sshLoginTarget = SSHLoginTarget(server: server, username: nil)
+                }
             )
         case .app(let key):
             AppHostView(
@@ -262,6 +279,8 @@ struct ContentView: View {
                 irohService: irohService,
                 monitor: connectionMonitor
             )
+        case .sshSession(let key):
+            SSHHostView(key: key, store: SSHSessionStore.shared)
         }
     }
 
@@ -637,8 +656,33 @@ struct ContentView: View {
         // now means — an app screen owns its own proxy and dies with it.
         for server in removed {
             RecentAppStore.shared.removeAll(nodeId: server.nodeId)
+            RecentSSHStore.shared.removeAll(nodeId: server.nodeId)
+            SSHSessionStore.shared.closeAll(nodeId: server.nodeId)
             ProxyPortStore.forget(nodeId: server.nodeId)
         }
+    }
+
+    /// Pulled out of the tab builder: a nested `first(where:)` closure there
+    /// made Xcode 27's type checker give up on the whole `TabView` expression.
+    private func openSSH(nodeId: String, username: String) {
+        guard let server = servers.first(where: { $0.nodeId == nodeId }) else { return }
+        sshLoginTarget = SSHLoginTarget(server: server, username: username)
+    }
+
+    /// Startup work, pulled out of the view body so the Swift 6 type checker
+    /// doesn't time out on one very long modifier chain.
+    private func bootstrap() async {
+        loadServers()
+        if !didChooseInitialTab {
+            didChooseInitialTab = true
+            if RecentAppStore.shared.entries.isEmpty {
+                selectedTab = .paired
+            }
+        }
+        if let link = pendingDeepLink {
+            resolve(link)
+        }
+        await refreshCatalogsIfStale()
     }
 
     private func loadServers() {

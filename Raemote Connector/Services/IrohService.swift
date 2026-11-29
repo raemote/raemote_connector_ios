@@ -214,6 +214,10 @@ actor IrohService {
     private static let endpointRebuildFailureThreshold = 3
     /// Minimum time between endpoint rebuilds.
     private static let endpointRebuildCooldown: TimeInterval = 300
+    /// SSH uses its own ALPN connection per node — short-lived, independent of
+    /// the web API's cached connection and idle-window rules. Keyed by node id:
+    /// a shell to server B can never ride server A's authorized connection.
+    private var sshConnections: [String: Connection] = [:]
     /// Open stream count per node (a live tunnel keeps its connection fresh).
     private var openStreams: [String: Int] = [:]
     /// When each node's connection was last retired or replaced. A warm page
@@ -232,6 +236,7 @@ actor IrohService {
 
     private static let bindAlpn = Data("raemote/bind/0".utf8)
     private static let serveAlpn = Data("raemote/0".utf8)
+    private static let sshAlpn = Data("raemote/ssh/0".utf8)
 
     /// Generous budgets so a stuck peer can't hang the UI forever.
     private static let connectTimeout: Double = 15
@@ -780,6 +785,59 @@ actor IrohService {
         return stream
     }
 
+    /// A bidirectional stream over the server's SSH ALPN. sshd sees a plain
+    /// TCP byte stream; NIOSSH handles the protocol above it.
+    struct SSHStream: Sendable {
+        let send: SendStream
+        let recv: RecvStream
+        let conn: Connection
+
+        func close() {
+            try? conn.close(errorCode: 0, reason: Data("ssh session ended".utf8))
+        }
+    }
+
+    /// Open a stream on `nodeId`'s `raemote/ssh/0` connection.
+    ///
+    /// SSH sessions can outlive the web API's 10-second freshness window, so
+    /// this connection is deliberately NOT reused by `openStream(nodeId:)` and
+    /// is not subject to `ConnectionFreshness`. A closed SSH connection is
+    /// replaced on the next session; an open one is reused for the moment it
+    /// takes to open a stream.
+    func openSSHStream(nodeId: String) async throws -> SSHStream {
+        let ep = try await ensureEndpoint()
+        let remoteId = try EndpointId.fromString(s: nodeId)
+        let remoteAddr = EndpointAddr(id: remoteId, relayUrl: nil, addresses: [])
+
+        let conn: Connection
+        if let cached = sshConnections[nodeId], cached.closeReason() == nil {
+            conn = cached
+        } else {
+            sshConnections[nodeId] = nil
+            conn = try await withTimeout(Self.connectTimeout) {
+                try await ep.connect(addr: remoteAddr, alpn: Self.sshAlpn)
+            }
+            // Give the server's 401/503/502 close reason a beat to arrive.
+            try? await Task.sleep(for: .milliseconds(200))
+            if let reason = conn.closeReason() {
+                throw IrohError.connectionFailed("SSH unavailable: \(reason)")
+            }
+            sshConnections[nodeId] = conn
+            log("SSH ALPN connected to \(nodeId.prefix(8))", nodeId: nodeId)
+        }
+
+        do {
+            let bi = try await withTimeout(Self.requestTimeout) {
+                try await conn.openBi()
+            }
+            return SSHStream(send: bi.send(), recv: bi.recv(), conn: conn)
+        } catch {
+            // A stream that cannot open says the connection is no longer usable.
+            if sshConnections[nodeId] === conn { sshConnections[nodeId] = nil }
+            throw error
+        }
+    }
+
     /// The tunnel using `nodeId`'s stream has ended.
     func streamFinished(nodeId: String) {
         if let count = openStreams[nodeId], count > 1 {
@@ -839,8 +897,14 @@ actor IrohService {
     // MARK: - Server info
 
     struct ServerInfo: Codable {
+        struct SSHInfo: Codable {
+            let enabled: Bool
+        }
+
         let name: String
         let version: String?
+        /// `nil` on a server that predates SSH support.
+        let ssh: SSHInfo?
     }
 
     /// Fetch the server's display name and version.
@@ -985,6 +1049,10 @@ actor IrohService {
         connections.removeAll()
         watchers.removeAll()
         connecting.removeAll()
+        for conn in sshConnections.values {
+            try? conn.close(errorCode: 0, reason: Data("bye".utf8))
+        }
+        sshConnections.removeAll()
         openStreams.removeAll()
         activeNodeId = nil
         endpoint = nil
