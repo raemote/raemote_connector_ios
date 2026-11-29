@@ -52,6 +52,13 @@ one command.
   a Safari setting, not a problem with Raemote. Turn it off in
   *Settings → Apps → Safari → Privacy & Security → Not Secure Connection
   Warning*.
+- **"Missing package product 'GhosttyTerminal' / 'NIOSSH' / 'NIOPosix'" after
+  pulling new package references** — Xcode keeps an in-memory package graph.
+  Quit Xcode (⌘Q) and reopen the project, or use
+  *File → Packages → Resolve Package Versions*. Avoid *Reset Package Caches*
+  unless necessary: the Ghostty XCFramework is a 77 MB download from GitHub and
+  can time out on some networks. The command-line build resolves the same graph
+  independently (`xcodebuild -resolvePackageDependencies`).
 
 ## Docs and license
 
