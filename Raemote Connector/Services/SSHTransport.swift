@@ -401,5 +401,11 @@ private final class SessionChannelHandler: ChannelInboundHandler {
 /// NIOSSHError conforms to CustomStringConvertible and includes its type and
 /// diagnostics in `description`, which is what actually explains the failure.
 private func sshErrorDescription(_ error: Error) -> String {
-    String(describing: error)
+    let description = String(describing: error)
+    if description.contains("keyExchangeNegotiationFailure") {
+        return "\(description) — sshd and this app share no SSH algorithm. On the server check "
+            + "`sshd -T | grep kexalgorithms` and include `curve25519-sha256` in KexAlgorithms "
+            + "(this app supports ed25519/ECDSA host keys and curve25519/ecdh key exchange, not RSA or sntrup761-only servers)."
+    }
+    return description
 }
