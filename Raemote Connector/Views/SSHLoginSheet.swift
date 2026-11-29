@@ -12,6 +12,7 @@ struct SSHLoginSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var username: String
     @State private var password = ""
+    @State private var showPassword = false
     @State private var isConnecting = false
     @State private var errorMessage: String?
 
@@ -35,8 +36,19 @@ struct SSHLoginSheet: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .textContentType(.username)
-                    SecureField("Password", text: $password)
-                        .textContentType(.password)
+                    Group {
+                        if showPassword {
+                            TextField("Password", text: $password)
+                        } else {
+                            SecureField("Password", text: $password)
+                        }
+                    }
+                    .textContentType(.password)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    Toggle("Show Password", isOn: $showPassword)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 } header: {
                     Text("Log in to \(server.displayName)")
                 } footer: {

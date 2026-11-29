@@ -22,6 +22,10 @@ final class SSHSessionStore {
         password: String,
         irohService: IrohService
     ) async throws -> SSHSessionKey {
+        ConnectionLog.shared.append(
+            "SSH login: username=\(username), password length=\(password.count)",
+            nodeId: nodeId
+        )
         let key = SSHSessionKey(nodeId: nodeId)
         let stream = try await irohService.openSSHStream(nodeId: nodeId)
         let session = try await SSHSession(
