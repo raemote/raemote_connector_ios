@@ -288,7 +288,7 @@ struct ServerDetailView: View {
     private func loadServerInfo() async {
         guard case .connected = connectionState else { return }
         guard let info = try? await irohService.fetchServerInfo(nodeId: server.nodeId), !info.name.isEmpty else { return }
-        sshEnabled = info.sshd?.enabled ?? false
+        sshEnabled = info.sshdEnabled
         guard info.name != reportedName else { return }
         reportedName = info.name
         onReportedName(info.name)

@@ -896,16 +896,31 @@ actor IrohService {
 
     // MARK: - Server info
 
-    struct ServerInfo: Codable {
+    struct ServerInfo: Decodable {
         /// Capability reported by the server's `[sshd]` config.
-        struct SSHDInfo: Codable {
+        struct SSHDInfo: Decodable {
             let enabled: Bool
         }
 
         let name: String
         let version: String?
-        /// `nil` on a server that predates sshd forwarding support.
-        let sshd: SSHDInfo?
+        private let sshd: SSHDInfo?
+        /// Servers before the config rename called this capability `ssh`.
+        private let ssh: SSHDInfo?
+
+        var sshdEnabled: Bool { sshd?.enabled ?? ssh?.enabled ?? false }
+
+        private enum CodingKeys: String, CodingKey {
+            case name, version, sshd, ssh
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            name = try container.decode(String.self, forKey: .name)
+            version = try container.decodeIfPresent(String.self, forKey: .version)
+            sshd = try container.decodeIfPresent(SSHDInfo.self, forKey: .sshd)
+            ssh = try container.decodeIfPresent(SSHDInfo.self, forKey: .ssh)
+        }
     }
 
     /// Fetch the server's display name and version.
