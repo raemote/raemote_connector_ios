@@ -320,7 +320,7 @@ private final class PasswordAuthenticator: NIOSSHClientUserAuthenticationDelegat
         guard !didOffer, availableMethods.contains(.password) else {
             let offered = Self.describe(availableMethods)
             let message = didOffer
-                ? "sshd rejected the password for this username."
+                ? "sshd rejected the password (methods still offered: \(offered)). If publickey is listed, the server requires publickey as well — iOS v1 only does password auth."
                 : "sshd did not offer password authentication (offered: \(offered)). iOS v1 can log in with a password only."
             onFailure(message)
             nextChallengePromise.fail(SSHClientError.authenticationFailed)
@@ -400,7 +400,7 @@ private final class SessionChannelHandler: ChannelInboundHandler {
 /// `localizedDescription` erases a Swift error to "(NIOSSH.NIOSSHError error 1.)".
 /// NIOSSHError conforms to CustomStringConvertible and includes its type and
 /// diagnostics in `description`, which is what actually explains the failure.
-private func sshErrorDescription(_ error: Error) -> String {
+func sshErrorDescription(_ error: Error) -> String {
     let description = String(describing: error)
     if description.contains("keyExchangeNegotiationFailure") {
         return "\(description) — sshd and this app share no SSH algorithm. On the server check "
