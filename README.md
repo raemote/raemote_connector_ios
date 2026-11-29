@@ -30,7 +30,7 @@ covers the two values you supply, plus the command-line build and test.
   with a stable per-app origin, so logins and site data survive relaunches. An
   app lives only while its screen is open — Done (or Back) closes it, and the
   Recent tab is history, not live tabs.
-- When the server enables SSH (`raemote config set ssh.enabled true`), a
+- When the server enables sshd forwarding (`raemote config set sshd.enabled true`), a
   dedicated **SSH Shell** button opens a terminal over the same iroh tunnel.
   Password login is supported in this version; the terminal is Ghostty via
   libghostty-spm. A session keeps running while you switch tabs inside the

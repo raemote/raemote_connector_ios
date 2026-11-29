@@ -897,14 +897,15 @@ actor IrohService {
     // MARK: - Server info
 
     struct ServerInfo: Codable {
-        struct SSHInfo: Codable {
+        /// Capability reported by the server's `[sshd]` config.
+        struct SSHDInfo: Codable {
             let enabled: Bool
         }
 
         let name: String
         let version: String?
-        /// `nil` on a server that predates SSH support.
-        let ssh: SSHInfo?
+        /// `nil` on a server that predates sshd forwarding support.
+        let sshd: SSHDInfo?
     }
 
     /// Fetch the server's display name and version.

@@ -51,7 +51,7 @@ struct SSHLoginSheet: View {
                 }
 
                 Section {
-                    Text("SSH runs through the same encrypted peer-to-peer tunnel as your apps. The server must have SSH forwarding enabled (raemote config set ssh.enabled true).")
+                    Text("SSH runs through the same encrypted peer-to-peer tunnel as your apps. The server must have sshd forwarding enabled (raemote config set sshd.enabled true).")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
