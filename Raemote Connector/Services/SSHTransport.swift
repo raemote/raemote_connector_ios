@@ -404,8 +404,10 @@ private func sshErrorDescription(_ error: Error) -> String {
     let description = String(describing: error)
     if description.contains("keyExchangeNegotiationFailure") {
         return "\(description) — sshd and this app share no SSH algorithm. On the server check "
-            + "`sshd -T | grep kexalgorithms` and include `curve25519-sha256` in KexAlgorithms "
-            + "(this app supports ed25519/ECDSA host keys and curve25519/ecdh key exchange, not RSA or sntrup761-only servers)."
+            + "`sshd -T | grep -iE 'kexalgorithms|macs|hostkeyalgorithms'` and include "
+            + "`curve25519-sha256`, `ssh-ed25519` and `hmac-sha2-256` "
+            + "(this app supports ed25519/ECDSA host keys, curve25519/ecdh key exchange and "
+            + "AES-GCM ciphers, not RSA or sntrup761-only servers)."
     }
     return description
 }
