@@ -10,6 +10,7 @@ struct ServerInfoView: View {
     let title: String
     let nodeId: String
     let appCount: Int
+    let version: String?
 
     @Environment(\.dismiss) private var dismiss
     @State private var copied = false
@@ -19,6 +20,7 @@ struct ServerInfoView: View {
             List {
                 Section("Server") {
                     LabeledContent("Name", value: title)
+                    LabeledContent("Version", value: version ?? "Unknown")
                     LabeledContent("Apps", value: "\(appCount)")
                 }
 
@@ -54,5 +56,10 @@ struct ServerInfoView: View {
 }
 
 #Preview {
-    ServerInfoView(title: "Mac mini", nodeId: "abcdef0123456789abcdef0123456789abcdef01", appCount: 4)
+    ServerInfoView(
+        title: "Mac mini",
+        nodeId: "abcdef0123456789abcdef0123456789abcdef01",
+        appCount: 4,
+        version: "0.5.0"
+    )
 }

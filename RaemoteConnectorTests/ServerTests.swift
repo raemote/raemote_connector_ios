@@ -24,6 +24,7 @@ struct ServerTests {
         let servers = try JSONDecoder().decode([Server].self, from: Data(json.utf8))
         #expect(servers.count == 1)
         #expect(servers[0].reportedName == nil)
+        #expect(servers[0].serverVersion == nil)
         #expect(servers[0].displayName == "Server abcdef01")
     }
 
@@ -32,12 +33,14 @@ struct ServerTests {
             nodeId: "abcdef0123456789",
             name: "Alias",
             reportedName: "mac-mini",
+            serverVersion: "0.5.0",
             apps: []
         )
         let data = try JSONEncoder().encode([original])
         let decoded = try JSONDecoder().decode([Server].self, from: data)
         #expect(decoded[0].name == "Alias")
         #expect(decoded[0].reportedName == "mac-mini")
+        #expect(decoded[0].serverVersion == "0.5.0")
         #expect(decoded[0].displayName == "Alias")
     }
 }

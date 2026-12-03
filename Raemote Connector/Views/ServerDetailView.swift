@@ -2,11 +2,15 @@ import SwiftUI
 
 struct ServerDetailView: View {
     let server: Server
+    /// The shared once-a-day release check; observed so the update row appears
+    /// as soon as the latest version is known.
+    @State private var updateChecker = ServerUpdateChecker.shared
     let irohService: IrohService
     let monitor: IrohConnectionMonitor
     let onAppsUpdated: ([AppInfo]) -> Void
     let onAliasChange: (String) -> Void
     let onReportedName: (String) -> Void
+    let onVersion: (String) -> Void
     /// The user tapped an app; the root list owns the navigation stack, so it
     /// presents the app (which gates on the connection first).
     let onOpenApp: (AppKey) -> Void
@@ -21,6 +25,8 @@ struct ServerDetailView: View {
     /// The name the server reports about itself. Local state (not the pushed
     /// snapshot) so the title reflects a name fetched after this view appeared.
     @State private var reportedName: String?
+    /// The raemote version this server reports (`/_hub/info`).
+    @State private var serverVersion: String?
     @State private var isRefreshing = false
     /// Whether this server has opted into SSH forwarding (`/_hub/info`).
     /// `false` also covers older servers that don't report the capability.
@@ -51,6 +57,8 @@ struct ServerDetailView: View {
     @State private var showServerInfo = false
     /// This device's SSH public key / export screen.
     @State private var showSSHKey = false
+    /// Instructions for applying a server update.
+    @State private var showUpdateSheet = false
 
     /// A minted invitation presented in a sheet.
     private struct InvitationPresentation: Identifiable {
@@ -68,6 +76,7 @@ struct ServerDetailView: View {
         onAppsUpdated: @escaping ([AppInfo]) -> Void,
         onAliasChange: @escaping (String) -> Void,
         onReportedName: @escaping (String) -> Void,
+        onVersion: @escaping (String) -> Void,
         onOpenApp: @escaping (AppKey) -> Void,
         onOpenSSH: @escaping () -> Void
     ) {
@@ -77,12 +86,14 @@ struct ServerDetailView: View {
         self.onAppsUpdated = onAppsUpdated
         self.onAliasChange = onAliasChange
         self.onReportedName = onReportedName
+        self.onVersion = onVersion
         self.onOpenApp = onOpenApp
         self.onOpenSSH = onOpenSSH
         _apps = State(initialValue: server.apps)
         _launchPaths = State(initialValue: AppLaunchStore.paths(nodeId: server.nodeId))
         _alias = State(initialValue: server.name)
         _reportedName = State(initialValue: server.reportedName)
+        _serverVersion = State(initialValue: server.serverVersion)
     }
 
     var body: some View {
@@ -92,6 +103,38 @@ struct ServerDetailView: View {
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 2, trailing: 16))
+            }
+
+            if let latest = updateChecker.latestVersion,
+               let version = serverVersion,
+               ServerUpdateChecker.isNewer(latest, than: version) {
+                Section {
+                    Button {
+                        showUpdateSheet = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "arrow.down.circle.fill")
+                                .font(.title3)
+                                .foregroundStyle(.orange)
+                                .frame(width: 32, height: 32)
+                                .background(.orange.opacity(0.14), in: .circle)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Server Update Available")
+                                    .font(.body)
+                                    .foregroundStyle(.primary)
+                                Text("Raemote \(version) → \(latest)")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption)
+                                .foregroundStyle(.tertiary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
             }
 
             if sshEnabled {
@@ -285,7 +328,24 @@ struct ServerDetailView: View {
             ConnectionLogView(nodeId: server.nodeId, title: displayTitle, monitor: monitor)
         }
         .sheet(isPresented: $showServerInfo) {
-            ServerInfoView(title: displayTitle, nodeId: server.nodeId, appCount: apps.count)
+            ServerInfoView(
+                title: displayTitle,
+                nodeId: server.nodeId,
+                appCount: apps.count,
+                version: serverVersion
+            )
+        }
+        .sheet(isPresented: $showUpdateSheet) {
+            ServerUpdateSheet(
+                entries: [
+                    ServerUpdateEntry(
+                        id: server.nodeId,
+                        name: displayTitle,
+                        currentVersion: serverVersion
+                    )
+                ],
+                latestVersion: updateChecker.latestVersion ?? "latest"
+            )
         }
         .sheet(isPresented: $showSSHKey) {
             SSHKeyView()
@@ -318,11 +378,16 @@ struct ServerDetailView: View {
     /// Read the name the server reports about itself.
     private func loadServerInfo() async {
         guard case .connected = connectionState else { return }
-        guard let info = try? await irohService.fetchServerInfo(nodeId: server.nodeId), !info.name.isEmpty else { return }
+        guard let info = try? await irohService.fetchServerInfo(nodeId: server.nodeId) else { return }
         sshEnabled = info.sshdEnabled
-        guard info.name != reportedName else { return }
-        reportedName = info.name
-        onReportedName(info.name)
+        if let version = info.version, !version.isEmpty, version != serverVersion {
+            serverVersion = version
+            onVersion(version)
+        }
+        if !info.name.isEmpty, info.name != reportedName {
+            reportedName = info.name
+            onReportedName(info.name)
+        }
     }
 
     /// Prepare an invitation: connect, read this device's access scope, and
@@ -621,6 +686,7 @@ struct ServerDetailView: View {
         nodeId: "abcdef0123456789",
         name: "Mac mini",
         reportedName: "mac-mini.local",
+        serverVersion: "0.4.1",
         apps: [
             AppInfo(name: "jellyfin", path: "/", port: 8096, icon: "/favicon.ico"),
             AppInfo(name: "home-assistant", path: "/", port: 8123),
@@ -636,6 +702,7 @@ struct ServerDetailView: View {
             onAppsUpdated: { _ in },
             onAliasChange: { _ in },
             onReportedName: { _ in },
+            onVersion: { _ in },
             onOpenApp: { _ in },
             onOpenSSH: {}
         )

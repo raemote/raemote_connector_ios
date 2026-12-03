@@ -46,6 +46,10 @@ covers the two values you supply, plus the command-line build and test.
 - Shows connection status, and can invite another
   device to the same server — choosing up front whether they get exactly
   this device's access or only the apps you pick.
+- Checks at most once a day for a newer raemote **server** release and shows an
+  update banner. Tapping it lists the outdated servers and gives the install
+  command to copy (or run in the server's SSH Shell); `raemote update` works
+  once the server is on a CLI version that has that subcommand.
 
 It needs a server to be useful:
 [raemote/raemote_cli](https://github.com/raemote/raemote_cli) installs with

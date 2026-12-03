@@ -65,6 +65,9 @@ struct ContentView: View {
     @State private var lastCatalogRefresh: Date = .distantPast
     /// A pending SSH login (from the server detail page or the Recent tab).
     @State private var sshLoginTarget: SSHLoginTarget?
+    /// The latest server release and the banner/sheet that explains it.
+    @State private var updateChecker = ServerUpdateChecker.shared
+    @State private var showServerUpdateSheet = false
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -98,6 +101,11 @@ struct ContentView: View {
                 }
             }
             .modifier(MinimizingTabBar())
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if !outdatedServers.isEmpty {
+                    serverUpdateBanner
+                }
+            }
             // No title: the screen is the recent row and the server list. An
             // empty inline bar keeps the "+" button without the large-title
             // block that used to sit above everything.
@@ -194,6 +202,18 @@ struct ContentView: View {
                     path.append(.sshSession(key))
                 }
             }
+            .sheet(isPresented: $showServerUpdateSheet) {
+                ServerUpdateSheet(
+                    entries: outdatedServers.map {
+                        ServerUpdateEntry(
+                            id: $0.nodeId,
+                            name: $0.displayName,
+                            currentVersion: $0.serverVersion
+                        )
+                    },
+                    latestVersion: updateChecker.latestVersion ?? "latest"
+                )
+            }
             .onReceive(NotificationCenter.default.publisher(for: .qrScannerScanned)) { note in
                 guard let uri = note.object as? String else { return }
                 print("[ContentView] received scanned URI")
@@ -215,6 +235,7 @@ struct ContentView: View {
             }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
+                Task { await updateChecker.checkIfDue() }
                 Task { await refreshCatalogsIfStale() }
             }
             .onOpenURL { handleDeepLink($0) }
@@ -255,6 +276,57 @@ struct ContentView: View {
         }
     }
 
+    // MARK: - Server updates
+
+    /// Servers whose reported version is older than the latest release.
+    private var outdatedServers: [Server] {
+        guard updateChecker.latestVersion != nil else { return [] }
+        return servers.filter { updateChecker.updateAvailable(for: $0.serverVersion) }
+    }
+
+    private var serverUpdateBanner: some View {
+        Button {
+            showServerUpdateSheet = true
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(.orange)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(outdatedServers.count == 1 ? "Server update available" : "Server updates available")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(serverUpdateSummary)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var serverUpdateSummary: String {
+        let latest = updateChecker.latestVersion ?? "latest"
+        if outdatedServers.count == 1, let server = outdatedServers.first {
+            return "\(server.displayName) · \(server.serverVersion ?? "unknown") → \(latest)"
+        }
+        return "\(outdatedServers.count) servers can be updated to \(latest)"
+    }
+
+    private func isServerUpdateAvailable(_ server: Server) -> Bool {
+        updateChecker.updateAvailable(for: server.serverVersion)
+    }
+
     /// Root-level destinations. Extracted from `body` so the type-checker does
     /// not have to solve one enormous expression.
     @ViewBuilder
@@ -268,6 +340,7 @@ struct ContentView: View {
                 onAppsUpdated: { updateServerApps(nodeId: server.nodeId, apps: $0) },
                 onAliasChange: { updateServerAlias(nodeId: server.nodeId, alias: $0) },
                 onReportedName: { updateServerReportedName(nodeId: server.nodeId, reportedName: $0) },
+                onVersion: { updateServerVersion(nodeId: server.nodeId, version: $0) },
                 onOpenApp: { openApp($0) },
                 onOpenSSH: {
                     sshLoginTarget = SSHLoginTarget(server: server, username: nil)
@@ -399,11 +472,17 @@ struct ContentView: View {
                     nodeId: nodeId,
                     name: existing?.name ?? "",
                     reportedName: existing?.reportedName,
+                    serverVersion: existing?.serverVersion,
                     apps: apps
                 )
                 // Ask the server for its own name (best effort).
-                if let info = try? await irohService.fetchServerInfo(nodeId: nodeId), !info.name.isEmpty {
-                    server.reportedName = info.name
+                if let info = try? await irohService.fetchServerInfo(nodeId: nodeId) {
+                    if !info.name.isEmpty {
+                        server.reportedName = info.name
+                    }
+                    if let version = info.version, !version.isEmpty {
+                        server.serverVersion = version
+                    }
                 }
 
                 let isFirstPairing = servers.isEmpty
@@ -625,6 +704,11 @@ struct ContentView: View {
             Text("\(server.apps.count) app\(server.apps.count == 1 ? "" : "s")")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
+            if isServerUpdateAvailable(server) {
+                Label("Update available", systemImage: "arrow.down.circle")
+                    .font(.caption2)
+                    .foregroundStyle(.orange)
+            }
         }
         .padding(.vertical, 4)
     }
@@ -682,6 +766,9 @@ struct ContentView: View {
         if let link = pendingDeepLink {
             resolve(link)
         }
+        // The release check may wait on the network; never delay the catalog
+        // refresh (or the first screen) behind it.
+        Task { await updateChecker.checkIfDue() }
         await refreshCatalogsIfStale()
     }
 
@@ -743,6 +830,9 @@ struct ContentView: View {
         guard Date().timeIntervalSince(lastCatalogRefresh) > 60 else { return }
         lastCatalogRefresh = .now
         for server in servers {
+            if let info = try? await irohService.fetchServerInfo(nodeId: server.nodeId) {
+                applyServerInfo(info, nodeId: server.nodeId)
+            }
             guard let apps = try? await irohService.fetchCatalog(nodeId: server.nodeId) else {
                 continue
             }
@@ -771,6 +861,30 @@ struct ContentView: View {
         guard servers[index].reportedName != reportedName else { return }
         servers[index].reportedName = reportedName
         saveServers()
+    }
+
+    /// Persist the server's reported raemote version.
+    private func updateServerVersion(nodeId: String, version: String) {
+        guard let index = servers.firstIndex(where: { $0.nodeId == nodeId }) else { return }
+        guard servers[index].serverVersion != version else { return }
+        servers[index].serverVersion = version
+        saveServers()
+    }
+
+    /// Apply `/_hub/info` to the saved server row, persisting only on changes.
+    private func applyServerInfo(_ info: IrohService.ServerInfo, nodeId: String) {
+        guard let index = servers.firstIndex(where: { $0.nodeId == nodeId }) else { return }
+        var changed = false
+        if let version = info.version, !version.isEmpty,
+           servers[index].serverVersion != version {
+            servers[index].serverVersion = version
+            changed = true
+        }
+        if !info.name.isEmpty, servers[index].reportedName != info.name {
+            servers[index].reportedName = info.name
+            changed = true
+        }
+        if changed { saveServers() }
     }
 }
 

@@ -7,18 +7,22 @@ struct Server: Identifiable, Codable, Hashable {
     var name: String
     /// The name the server reports (from `/_hub/info`), when known.
     var reportedName: String?
+    /// The raemote version the server reports (`/_hub/info`), when known.
+    var serverVersion: String?
     var apps: [AppInfo]
 
     init(
         nodeId: String,
         name: String = "",
         reportedName: String? = nil,
+        serverVersion: String? = nil,
         apps: [AppInfo] = []
     ) {
         self.id = UUID()
         self.nodeId = nodeId
         self.name = name
         self.reportedName = reportedName
+        self.serverVersion = serverVersion
         self.apps = apps
     }
 
