@@ -49,6 +49,8 @@ struct ServerDetailView: View {
     /// The "Server Info…" sheet — the full node id lives there, not on the
     /// main screen.
     @State private var showServerInfo = false
+    /// This device's SSH public key / export screen.
+    @State private var showSSHKey = false
 
     /// A minted invitation presented in a sheet.
     private struct InvitationPresentation: Identifiable {
@@ -117,8 +119,34 @@ struct ServerDetailView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+
+                    Button {
+                        showSSHKey = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "key.fill")
+                                .font(.title3)
+                                .foregroundStyle(.blue)
+                                .frame(width: 32, height: 32)
+                                .background(.blue.opacity(0.14), in: .circle)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("SSH Public Key")
+                                    .font(.body)
+                                    .foregroundStyle(.primary)
+                                Text("Export this device's key")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption)
+                                .foregroundStyle(.tertiary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 } footer: {
-                    Text("Opens an interactive shell over the same peer-to-peer connection, protected by your server login password.")
+                    Text("The shell uses this device's SSH key when the server account trusts it, with the account password as a fallback. Add the public key to ~/.ssh/authorized_keys for key-only servers.")
                 }
             }
 
@@ -258,6 +286,9 @@ struct ServerDetailView: View {
         }
         .sheet(isPresented: $showServerInfo) {
             ServerInfoView(title: displayTitle, nodeId: server.nodeId, appCount: apps.count)
+        }
+        .sheet(isPresented: $showSSHKey) {
+            SSHKeyView()
         }
         .task(id: server.nodeId) {
             // Establish/probe the serve connection so the indicator reflects

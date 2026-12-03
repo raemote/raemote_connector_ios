@@ -26,14 +26,21 @@ covers the two values you supply, plus the command-line build and test.
 
 - Keeps a persistent device identity in the Keychain; pairs once, by QR code or
   link.
+- Uses iroh's mDNS local-address records through the system Bonjour resolver,
+  so a paired server on the same Wi-Fi gets a direct path immediately instead
+  of waiting for relay/public-DNS discovery. iOS asks for Local Network
+  permission on first use.
 - Opens each app in `SFSafariViewController` through an in-app loopback proxy
   with a stable per-app origin, so logins and site data survive relaunches. An
   app lives only while its screen is open — Done (or Back) closes it, and the
   Recent tab is history, not live tabs.
 - When the server enables sshd forwarding (`raemote config set sshd.enabled true`), a
   dedicated **SSH Shell** button opens a terminal over the same iroh tunnel.
-  Password login is supported in this version; the terminal is Ghostty via
-  libghostty-spm. A session keeps running while you switch tabs inside the
+  The app can generate a Secure Enclave-backed ECDSA P-256 SSH key and export
+  its public half through **SSH Public Key** (also in About). Add that line to
+  the target account's `~/.ssh/authorized_keys`; the SSH sheet then prefers the
+  key and still offers password login as a fallback. The terminal is Ghostty
+  via libghostty-spm. A session keeps running while you switch tabs inside the
   app (its surface is hidden, not destroyed); leaving the app or killing it
   ends sessions. Recent SSH destinations are listed on the Recent tab.
 - Shows connection status, and can invite another

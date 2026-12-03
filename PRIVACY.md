@@ -37,6 +37,12 @@ Nothing here is sent to us. There is no Raemote service in the middle.
   service run by the iroh project. A relay forwards encrypted packets, so it can
   see connection metadata (which endpoints talked, when, how much) but not the
   contents. A direct path is used whenever one can be found.
+- On a local network, the server advertises its iroh endpoint through mDNS
+  (Bonjour service `_irohv1._udp`). That record exposes the server's node id and
+  LAN address to other devices on the same network, and is what lets the app
+  connect directly without the relay. The app only uses records matching the
+  servers you paired with, and iOS asks for Local Network permission before it
+  browses.
 - Nothing is sent to the authors of Raemote. There is no telemetry.
 
 ## Third parties

@@ -1,5 +1,6 @@
 import Foundation
 import GhosttyTerminal
+import NIOSSH
 
 /// Thread-safe hand-off between libghostty's input callbacks (which can fire on
 /// its own IO thread) and the transport. A small box avoids capturing `self`
@@ -70,7 +71,8 @@ final class SSHSession {
     init(
         key: SSHSessionKey,
         username: String,
-        password: String,
+        password: String?,
+        privateKey: NIOSSHPrivateKey?,
         displayName: String,
         stream: IrohService.SSHStream,
         columns: Int,
@@ -110,6 +112,7 @@ final class SSHSession {
                 stream: stream,
                 username: username,
                 password: password,
+                privateKey: privateKey,
                 columns: columns,
                 rows: rows,
                 onData: { [weak self] data in

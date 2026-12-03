@@ -1,16 +1,36 @@
+import NIOSSH
 import SwiftUI
 
-/// The SSH login sheet: username + password, then a live terminal.
+/// The SSH login sheet: username plus either this device's key or a password,
+/// then a live terminal.
 ///
 /// Passwords are never persisted — the connection lives only as long as the
 /// app process, and `RecentSSHStore` remembers just the destination username.
+/// That memory is put to work here: the field arrives pre-filled with the last
+/// account used on this server, and once more than one has been used a small
+/// clock menu offers the others, so switching accounts is a tap instead of
+/// typing.
 struct SSHLoginSheet: View {
     let server: Server
     let irohService: IrohService
     let onOpen: (SSHSessionKey) -> Void
 
+    private enum Authentication: String, CaseIterable, Identifiable, Hashable {
+        case key = "SSH Key"
+        case password = "Password"
+
+        var id: String { rawValue }
+    }
+
     @Environment(\.dismiss) private var dismiss
     @State private var username: String
+    @State private var knownUsernames: [String]
+    @State private var authentication: Authentication = .password
+    @State private var keyInfo: SSHKeyInfo?
+    @State private var keyLoadError: String?
+    @State private var isLoadingKey = true
+    @State private var didChooseAuthentication = false
+    @State private var showSSHKey = false
     @State private var password = ""
     @State private var showPassword = false
     @State private var isConnecting = false
@@ -25,34 +45,66 @@ struct SSHLoginSheet: View {
         self.server = server
         self.irohService = irohService
         self.onOpen = onOpen
-        _username = State(initialValue: initialUsername ?? "")
+        let known = RecentSSHStore.shared.usernames(for: server.nodeId)
+        _username = State(initialValue: initialUsername ?? known.first ?? "")
+        _knownUsernames = State(initialValue: known)
     }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Username", text: $username)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .textContentType(.username)
-                    Group {
-                        if showPassword {
-                            TextField("Password", text: $password)
-                        } else {
-                            SecureField("Password", text: $password)
+                    usernameRow
+
+                    if isLoadingKey {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text("Checking for an SSH key…")
+                                .foregroundStyle(.secondary)
+                        }
+                    } else if let keyInfo {
+                        Picker("Authentication", selection: $authentication) {
+                            ForEach(Authentication.allCases) { method in
+                                Text(method.rawValue).tag(method)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+
+                        switch authentication {
+                        case .key:
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Key")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                Text(keyInfo.fingerprint)
+                                    .font(.caption.monospaced())
+                                    .textSelection(.enabled)
+                            }
+                            Button("View SSH Key…", systemImage: "key") {
+                                showSSHKey = true
+                            }
+                        case .password:
+                            passwordFields
+                        }
+                    } else {
+                        passwordFields
+                        Button("Set Up SSH Key…", systemImage: "key") {
+                            showSSHKey = true
+                        }
+                        if let keyLoadError {
+                            Text(keyLoadError)
+                                .font(.caption)
+                                .foregroundStyle(.red)
                         }
                     }
-                    .textContentType(.password)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    Toggle("Show Password", isOn: $showPassword)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 } header: {
                     Text("Log in to \(server.displayName)")
                 } footer: {
-                    Text("The password goes straight to this server's sshd over the paired iroh connection. Raemote does not store it.")
+                    if authentication == .key, keyInfo != nil {
+                        Text("The private key stays in this device's Secure Enclave. The server account must have this public key in ~/.ssh/authorized_keys.")
+                    } else {
+                        Text("The password goes straight to this server's sshd over the paired iroh connection. Raemote does not store it.")
+                    }
                 }
 
                 if let errorMessage {
@@ -79,27 +131,122 @@ struct SSHLoginSheet: View {
                         ProgressView()
                     } else {
                         Button("Connect") { connect() }
-                            .disabled(username.trimmingCharacters(in: .whitespaces).isEmpty || password.isEmpty)
+                            .disabled(!canConnect)
                     }
                 }
+            }
+            .task {
+                await loadKey()
+            }
+            .sheet(isPresented: $showSSHKey) {
+                SSHKeyView()
+            }
+            .onChange(of: showSSHKey) { _, shown in
+                guard !shown else { return }
+                Task { await loadKey() }
+            }
+            .onChange(of: authentication) { _, _ in
+                didChooseAuthentication = true
             }
         }
     }
 
+    private var usernameRow: some View {
+        HStack(spacing: 10) {
+            TextField("Username", text: $username)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .textContentType(.username)
+            if knownUsernames.count > 1 {
+                Menu {
+                    ForEach(knownUsernames, id: \.self) { name in
+                        Button(name) { username = name }
+                    }
+                } label: {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityLabel("Recent usernames")
+            }
+        }
+    }
+
+    private var passwordFields: some View {
+        Group {
+            Group {
+                if showPassword {
+                    TextField("Password", text: $password)
+                } else {
+                    SecureField("Password", text: $password)
+                }
+            }
+            .textContentType(.password)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            Toggle("Show Password", isOn: $showPassword)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var canConnect: Bool {
+        guard !username.trimmingCharacters(in: .whitespaces).isEmpty else {
+            return false
+        }
+        switch authentication {
+        case .key:
+            return keyInfo != nil && !isLoadingKey
+        case .password:
+            return !password.isEmpty
+        }
+    }
+
+    private func loadKey() async {
+        isLoadingKey = true
+        keyLoadError = nil
+        do {
+            let info = try await SSHKeyStore.shared.keyInfo()
+            keyInfo = info
+            if !didChooseAuthentication {
+                authentication = .key
+            }
+        } catch {
+            keyInfo = nil
+            keyLoadError = error.localizedDescription
+            if !didChooseAuthentication {
+                authentication = .password
+            }
+        }
+        isLoadingKey = false
+    }
+
     private func connect() {
-        guard !isConnecting else { return }
+        guard !isConnecting, canConnect else { return }
         isConnecting = true
         errorMessage = nil
         let name = server.displayName
         let user = username.trimmingCharacters(in: .whitespacesAndNewlines)
+        let method = authentication
         let secret = password
         Task {
             do {
+                let privateKey: NIOSSHPrivateKey?
+                let password: String?
+                switch method {
+                case .key:
+                    privateKey = try await SSHKeyStore.shared.privateKey()
+                    password = nil
+                case .password:
+                    privateKey = nil
+                    password = secret
+                }
+
                 let key = try await SSHSessionStore.shared.open(
                     nodeId: server.nodeId,
                     displayName: "\(name) · \(user)",
                     username: user,
-                    password: secret,
+                    password: password,
+                    privateKey: privateKey,
                     irohService: irohService
                 )
                 RecentSSHStore.shared.record(nodeId: server.nodeId, username: user)

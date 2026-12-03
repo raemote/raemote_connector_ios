@@ -10,6 +10,7 @@ struct AboutView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var deviceName: String = DeviceNameStore.name
     @State private var saveTask: Task<Void, Never>?
+    @State private var showSSHKey = false
 
     var body: some View {
         NavigationStack {
@@ -29,6 +30,14 @@ struct AboutView: View {
                     }
 
                     deviceNameSection
+
+                    section("SSH") {
+                        Button("This device's SSH public key") {
+                            showSSHKey = true
+                        }
+                        .buttonStyle(.bordered)
+                        Text("Generate a Secure Enclave-backed key and copy its public half for ~/.ssh/authorized_keys. The private key never leaves this device.")
+                    }
 
                     section("Private by default") {
                         Text("The connection is end-to-end encrypted. It goes directly between your phone and computer when possible; otherwise a relay forwards the encrypted traffic without being able to read it. Nothing is exposed to the public Internet.")
@@ -66,6 +75,9 @@ struct AboutView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
+            }
+            .sheet(isPresented: $showSSHKey) {
+                SSHKeyView()
             }
             .onDisappear { saveTask?.cancel() }
         }

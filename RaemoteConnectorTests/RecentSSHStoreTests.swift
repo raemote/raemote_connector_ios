@@ -52,6 +52,20 @@ struct RecentSSHStoreTests {
         #expect(reloaded.entries.first?.username == "alice")
     }
 
+    /// The login sheet's username memory: newest first, one entry per name,
+    /// and strictly scoped to the server that was logged in to.
+    @Test func rememberedUsernamesAreOrderedAndScopedToTheirServer() {
+        let (store, _) = freshStore()
+        store.record(nodeId: "server-a", username: "alice")
+        store.record(nodeId: "server-a", username: "root")
+        store.record(nodeId: "server-b", username: "bob")
+        store.record(nodeId: "server-a", username: "alice")
+
+        #expect(store.usernames(for: "server-a") == ["alice", "root"])
+        #expect(store.usernames(for: "server-b") == ["bob"])
+        #expect(store.usernames(for: "server-c").isEmpty)
+    }
+
     /// The session key — like every other server-scoped resource — carries the
     /// node id in its identity, so the store can never confuse two servers.
     @Test func sessionKeyCarriesTheNodeId() {

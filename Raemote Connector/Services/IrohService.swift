@@ -188,6 +188,10 @@ nonisolated enum ConnectionFreshness {
 
 actor IrohService {
     private let monitor: IrohConnectionMonitor
+    /// The iOS binding has no iroh address-lookup hook yet; this consumes the
+    /// same _irohv1._udp records through Bonjour and supplies direct addresses
+    /// to every EndpointAddr.
+    private let localAddressLookup = LocalAddressLookup()
     private var endpoint: Endpoint?
 
     /// One live serve connection **per paired server** (the resource-isolation
@@ -247,6 +251,7 @@ actor IrohService {
 
     init(monitor: IrohConnectionMonitor) {
         self.monitor = monitor
+        localAddressLookup.start()
     }
 
     /// Record a connection-diagnosis event in the shared `ConnectionLog`
@@ -307,6 +312,7 @@ actor IrohService {
             alpns: []
         ))
         endpoint = ep
+        localAddressLookup.start()
         log("endpoint bound (id: \(ep.id()))")
         return ep
     }
@@ -322,7 +328,11 @@ actor IrohService {
             log("pairing: my endpoint id: \(ep.id())", nodeId: serverNodeId)
 
             let remoteId = try EndpointId.fromString(s: serverNodeId)
-            let remoteAddr = EndpointAddr(id: remoteId, relayUrl: nil, addresses: [])
+            let remoteAddr = EndpointAddr(
+                id: remoteId,
+                relayUrl: nil,
+                addresses: localAddressLookup.directAddresses(for: serverNodeId)
+            )
 
             // Auth: connect over bind ALPN, send token, read response, close.
             //    No timeout here: a slow first connection is common, and the UI
@@ -546,7 +556,12 @@ actor IrohService {
             let ep = try await ensureEndpoint()
             await setStage(.knocking, for: nodeId)
             let remoteId = try EndpointId.fromString(s: nodeId)
-            let conn = try await Self.rawConnect(remoteId: remoteId, timeout: timeout, endpoint: ep)
+            let conn = try await Self.rawConnect(
+                remoteId: remoteId,
+                timeout: timeout,
+                endpoint: ep,
+                addresses: localAddressLookup.directAddresses(for: nodeId)
+            )
             return try self.finishAdopt(conn, nodeId: nodeId)
         }
         connecting[nodeId] = task
@@ -603,9 +618,10 @@ actor IrohService {
     private nonisolated static func rawConnect(
         remoteId: EndpointId,
         timeout: Double?,
-        endpoint: Endpoint
+        endpoint: Endpoint,
+        addresses: [String]
     ) async throws -> Connection {
-        let remoteAddr = EndpointAddr(id: remoteId, relayUrl: nil, addresses: [])
+        let remoteAddr = EndpointAddr(id: remoteId, relayUrl: nil, addresses: addresses)
         let conn: Connection
         if let timeout {
             conn = try await withTimeout(timeout) {
@@ -807,7 +823,11 @@ actor IrohService {
     func openSSHStream(nodeId: String) async throws -> SSHStream {
         let ep = try await ensureEndpoint()
         let remoteId = try EndpointId.fromString(s: nodeId)
-        let remoteAddr = EndpointAddr(id: remoteId, relayUrl: nil, addresses: [])
+        let remoteAddr = EndpointAddr(
+            id: remoteId,
+            relayUrl: nil,
+            addresses: localAddressLookup.directAddresses(for: nodeId)
+        )
 
         let conn: Connection
         if let cached = sshConnections[nodeId], cached.closeReason() == nil {
@@ -1072,6 +1092,7 @@ actor IrohService {
         openStreams.removeAll()
         activeNodeId = nil
         endpoint = nil
+        localAddressLookup.stop()
         log("endpoint torn down")
         let monitor = monitor
         await MainActor.run { monitor.reset() }

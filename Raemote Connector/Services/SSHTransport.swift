@@ -20,7 +20,7 @@ enum SSHClientError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .authenticationFailed:
-            return "sshd rejected the login (check the username and password)"
+            return "sshd rejected the login (check the username and credentials)"
         case .pipe(let reason):
             return "Couldn't set up the SSH transport: \(reason)"
         case .closed(let reason):
@@ -58,13 +58,20 @@ final class SSHTransport: @unchecked Sendable {
     private var childChannel: Channel?
     private var pumps: [Task<Void, Never>] = []
     private var isClosed = false
+    /// The size the PTY currently has: the one sent in the initial PTY
+    /// request, then the last one forwarded. Repeating it would cost a
+    /// round trip for nothing — a resize that lands on the same grid (a
+    /// keyboard dismissing back to the old height, a layout pass that
+    /// reports what we already know) is dropped.
+    private var lastReportedSize: (columns: Int, rows: Int)
     private let onData: (Data) -> Void
     private let onStatus: (Status) -> Void
 
     init(
         stream: IrohService.SSHStream,
         username: String,
-        password: String,
+        password: String?,
+        privateKey: NIOSSHPrivateKey?,
         columns: Int,
         rows: Int,
         onData: @escaping (Data) -> Void,
@@ -73,6 +80,7 @@ final class SSHTransport: @unchecked Sendable {
         self.stream = stream
         self.onData = onData
         self.onStatus = onStatus
+        lastReportedSize = (columns, rows)
 
         var inFds = [Int32](repeating: 0, count: 2)
         var outFds = [Int32](repeating: 0, count: 2)
@@ -87,7 +95,11 @@ final class SSHTransport: @unchecked Sendable {
         incomingWriteFd = inFds[1]
         outgoingReadFd = outFds[0]
 
-        let auth = PasswordAuthenticator(username: username, password: password) { message in
+        let auth = SSHUserAuthenticator(
+            username: username,
+            password: password,
+            privateKey: privateKey
+        ) { message in
             onStatus(.failed(message))
         }
         let sshHandler = NIOSSHHandler(
@@ -175,7 +187,17 @@ final class SSHTransport: @unchecked Sendable {
     }
 
     func resize(columns: Int, rows: Int) {
-        guard let child = childChannel else { return }
+        lock.lock()
+        guard let child = childChannel else {
+            lock.unlock()
+            return
+        }
+        guard lastReportedSize != (columns, rows) else {
+            lock.unlock()
+            return
+        }
+        lastReportedSize = (columns, rows)
+        lock.unlock()
         child.eventLoop.execute {
             child.triggerUserOutboundEvent(
                 SSHChannelRequestEvent.WindowChangeRequest(
@@ -299,17 +321,26 @@ final class SSHTransport: @unchecked Sendable {
 
 // MARK: - NIOSSH delegates and handlers
 
-/// Supplies the password exactly once, then fails so a wrong password ends
-/// the attempt instead of looping through repeated offers.
-private final class PasswordAuthenticator: NIOSSHClientUserAuthenticationDelegate {
+/// Offers the device key first, then a password if one was supplied. Either
+/// credential is offered at most once, so a rejection ends the attempt instead
+/// of looping through the same offer.
+private final class SSHUserAuthenticator: NIOSSHClientUserAuthenticationDelegate {
     private let username: String
-    private let password: String
+    private let password: String?
+    private let privateKey: NIOSSHPrivateKey?
     private let onFailure: (String) -> Void
-    private var didOffer = false
+    private var didOfferKey = false
+    private var didOfferPassword = false
 
-    init(username: String, password: String, onFailure: @escaping (String) -> Void) {
+    init(
+        username: String,
+        password: String?,
+        privateKey: NIOSSHPrivateKey?,
+        onFailure: @escaping (String) -> Void
+    ) {
         self.username = username
         self.password = password
+        self.privateKey = privateKey
         self.onFailure = onFailure
     }
 
@@ -317,23 +348,45 @@ private final class PasswordAuthenticator: NIOSSHClientUserAuthenticationDelegat
         availableMethods: NIOSSHAvailableUserAuthenticationMethods,
         nextChallengePromise: EventLoopPromise<NIOSSHUserAuthenticationOffer?>
     ) {
-        guard !didOffer, availableMethods.contains(.password) else {
-            let offered = Self.describe(availableMethods)
-            let message = didOffer
-                ? "sshd rejected the password (methods still offered: \(offered)). If publickey is listed, the server requires publickey as well — iOS v1 only does password auth."
-                : "sshd did not offer password authentication (offered: \(offered)). iOS v1 can log in with a password only."
-            onFailure(message)
-            nextChallengePromise.fail(SSHClientError.authenticationFailed)
+        if let privateKey, availableMethods.contains(.publicKey), !didOfferKey {
+            didOfferKey = true
+            nextChallengePromise.succeed(
+                NIOSSHUserAuthenticationOffer(
+                    username: username,
+                    serviceName: "ssh-connection",
+                    offer: .privateKey(.init(privateKey: privateKey))
+                )
+            )
             return
         }
-        didOffer = true
-        nextChallengePromise.succeed(
-            NIOSSHUserAuthenticationOffer(
-                username: username,
-                serviceName: "ssh-connection",
-                offer: .password(.init(password: password))
+
+        if let password, !password.isEmpty, availableMethods.contains(.password), !didOfferPassword {
+            didOfferPassword = true
+            nextChallengePromise.succeed(
+                NIOSSHUserAuthenticationOffer(
+                    username: username,
+                    serviceName: "ssh-connection",
+                    offer: .password(.init(password: password))
+                )
             )
-        )
+            return
+        }
+
+        let offered = Self.describe(availableMethods)
+        let message: String
+        if didOfferKey {
+            message = "sshd rejected this device's SSH key (methods still offered: \(offered)). Add the public key from Raemote's SSH Key screen to the account's ~/.ssh/authorized_keys."
+        } else if availableMethods.contains(.publicKey) {
+            message = "sshd requires public key authentication. Open Raemote's SSH Key screen and add this device's key to ~/.ssh/authorized_keys."
+        } else if didOfferPassword {
+            message = "sshd rejected the password (methods still offered: \(offered))."
+        } else if availableMethods.contains(.password) {
+            message = "sshd requires a password, but none was provided."
+        } else {
+            message = "sshd did not offer a supported authentication method (offered: \(offered))."
+        }
+        onFailure(message)
+        nextChallengePromise.fail(SSHClientError.authenticationFailed)
     }
 
     /// NIOSSH ignores methods it doesn't implement (e.g. keyboard-interactive),

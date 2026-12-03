@@ -36,6 +36,18 @@ final class RecentSSHStore {
         entries.first { $0.nodeId == nodeId }?.username
     }
 
+    /// Every username this server has been logged in as, most recently used
+    /// first, without duplicates — the list the login sheet offers after the
+    /// first account has been used. Scoped to one node id, so two servers that
+    /// share a username never see each other's history.
+    func usernames(for nodeId: String) -> [String] {
+        var seen = Set<String>()
+        return entries
+            .filter { $0.nodeId == nodeId }
+            .map(\.username)
+            .filter { seen.insert($0).inserted }
+    }
+
     func record(nodeId: String, username: String) {
         let entry = Entry(nodeId: nodeId, username: username, lastUsed: .now)
         entries.removeAll { $0.id == entry.id }

@@ -1,4 +1,5 @@
 import Foundation
+import NIOSSH
 
 /// Live SSH sessions, keyed by `nodeId/sessionId` (the NodeId-isolation rule).
 ///
@@ -19,11 +20,13 @@ final class SSHSessionStore {
         nodeId: String,
         displayName: String,
         username: String,
-        password: String,
+        password: String?,
+        privateKey: NIOSSHPrivateKey?,
         irohService: IrohService
     ) async throws -> SSHSessionKey {
+        let method = privateKey == nil ? "password" : "public key"
         ConnectionLog.shared.append(
-            "SSH login: username=\(username), password length=\(password.count)",
+            "SSH login: username=\(username), auth=\(method)",
             nodeId: nodeId
         )
         let key = SSHSessionKey(nodeId: nodeId)
@@ -32,6 +35,7 @@ final class SSHSessionStore {
             key: key,
             username: username,
             password: password,
+            privateKey: privateKey,
             displayName: displayName,
             stream: stream,
             columns: 80,

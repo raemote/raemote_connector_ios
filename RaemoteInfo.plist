@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_irohv1._udp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Raemote uses your local network to connect directly to paired servers on the same Wi-Fi, which makes opening apps faster and keeps working when the server cannot reach relay services.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
