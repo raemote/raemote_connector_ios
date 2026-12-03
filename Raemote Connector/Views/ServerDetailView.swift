@@ -533,13 +533,18 @@ struct ServerDetailView: View {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(line ?? statusText)
                             .font(.subheadline)
-                            .lineLimit(1)
+                            // Keep the row width stable while phrases of
+                            // different lengths crossfade. Without this the
+                            // clock slides first and the text changes second.
+                            .lineLimit(1, reservesSpace: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .contentTransition(.opacity)
-                            .animation(.easeInOut(duration: 0.35), value: line)
+                            .animation(.easeInOut(duration: 0.22), value: line)
                         if progress != nil, elapsed >= 1 {
                             Text(ConnectionCopy.elapsedText(elapsed))
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(.tertiary)
+                                .frame(minWidth: 48, alignment: .trailing)
                         }
                     }
                     if let hint = ConnectionCopy.hint(elapsed: elapsed) {

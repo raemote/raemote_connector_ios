@@ -28,7 +28,7 @@ struct Server: Identifiable, Codable, Hashable {
 
     /// What to show for this server: alias, else the reported name, else a
     /// short form of the node id.
-    var displayName: String {
+    nonisolated var displayName: String {
         let alias = name.trimmingCharacters(in: .whitespacesAndNewlines)
         if !alias.isEmpty { return alias }
         if let reported = reportedName?.trimmingCharacters(in: .whitespacesAndNewlines),

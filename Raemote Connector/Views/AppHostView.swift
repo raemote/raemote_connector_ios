@@ -141,8 +141,13 @@ struct AppHostView: View {
                 Text(line)
                     .font(.headline)
                     .multilineTextAlignment(.center)
+                    // Reserve the same two lines for every phrase and let the
+                    // view own the full width, so switching from a long line to
+                    // a short one crossfades in place instead of reflowing.
+                    .lineLimit(2, reservesSpace: true)
+                    .frame(maxWidth: .infinity, alignment: .center)
                     .contentTransition(.opacity)
-                    .animation(.easeInOut(duration: 0.35), value: line)
+                    .animation(.easeInOut(duration: 0.22), value: line)
                 Text(ConnectionCopy.elapsedText(elapsed))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.tertiary)
@@ -177,11 +182,15 @@ struct AppHostView: View {
         return false
     }
 
-    /// Wait for a live connection, then bring up the loopback proxy. Retries
-    /// until connected, so the screen keeps trying for as long as the user is
-    /// willing to wait.
+    /// Wait for a live connection, then bring up the loopback proxy. The first
+    /// validation runs even when the monitor already says `connected`: that
+    /// cached connection may have crossed the idle window while the user was
+    /// reading the app list, and this is the last moment to check it before
+    /// Safari is mounted on it. A healthy idle connection answers the probe and
+    /// stays put; only a truly dead one reconnects. Retries until connected, so
+    /// the screen keeps trying for as long as the user is willing to wait.
     private func connectThenStart() async {
-        while !Task.isCancelled && !isConnected {
+        while !Task.isCancelled {
             await irohService.validateConnection(nodeId: key.nodeId)
             if isConnected { break }
             try? await Task.sleep(for: .seconds(2))

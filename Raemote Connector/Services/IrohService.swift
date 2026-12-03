@@ -166,18 +166,21 @@ final class IrohConnectionMonitor {
     }
 }
 
-/// Whether a cached serve connection may be reused without reconnecting.
+/// Whether a cached serve connection may be reused without a liveness probe.
 ///
-/// A connection idle past `staleAfter` is **not trusted**: the server process
-/// may have restarted since (same identity, new sockets), and QUIC will not
-/// report the old connection dead until its own idle timeout (~30 s), so a
-/// request would hang until then. Reconnecting is cheap; hanging is not. While
-/// a stream is open the connection is demonstrably alive, so a long-lived
-/// tunnel is never torn down by the window.
+/// A connection idle past `staleAfter` is **not trusted blindly**: the server
+/// process may have restarted since (same identity, new sockets), and QUIC will
+/// not report the old connection dead until its own idle timeout (~30 s), so a
+/// request could hang. But "not trusted" no longer means "throw it away" —
+/// that made ordinary pauses (reading an app list, coming back from Safari, or
+/// returning to the foreground) tear down a perfectly healthy connection.
+/// Instead the idle connection gets one short request first; it is only
+/// replaced when that probe fails. While a stream is open the connection is
+/// demonstrably alive, so a long-lived tunnel never needs the extra probe.
 nonisolated enum ConnectionFreshness {
-    /// How long a connection may sit idle before the client refuses to reuse it.
-    /// Kept well under the QUIC idle timeout so we reconnect before the
-    /// protocol would notice a dead peer.
+    /// How long a connection may sit idle before the client probes it before
+    /// reuse. Kept well under the QUIC idle timeout so a dead peer is found
+    /// before the protocol itself notices.
     static let staleAfter: TimeInterval = 10
 
     static func isTrustworthy(lastUsed: Date, hasOpenStream: Bool, now: Date = .now) -> Bool {
@@ -208,6 +211,19 @@ actor IrohService {
     /// In-flight connect tasks per node, so a burst of callers (app host +
     /// revalidation) shares one dial instead of racing several.
     private var connecting: [String: Task<Connection, Error>] = [:]
+    /// One foreground/liveness validation per node. The server detail, app
+    /// host, and foreground catalog refresh can all ask at the same time; they
+    /// should share one probe rather than race each other's state transitions.
+    private var validating: [String: Task<Void, Never>] = [:]
+    /// One idle-connection probe per node. It is separate from `connecting`:
+    /// the connection is still alive until the probe says otherwise, so the UI
+    /// keeps showing `connected` while the probe is in flight.
+    private struct Probe {
+        let id = UUID()
+        let conn: Connection
+        let task: Task<Void, Error>
+    }
+    private var probing: [String: Probe] = [:]
     /// Consecutive connect failures per node, used to decide when the endpoint
     /// (and with it its cached peer addresses) is worth rebuilding.
     private var connectFailures: [String: Int] = [:]
@@ -241,6 +257,9 @@ actor IrohService {
     private static let bindAlpn = Data("raemote/bind/0".utf8)
     private static let serveAlpn = Data("raemote/0".utf8)
     private static let sshAlpn = Data("raemote/ssh/0".utf8)
+    private static let catalogProbeRequest = Data(
+        "GET /_hub/catalog HTTP/1.1\r\nHost: raemote\r\nConnection: close\r\n\r\n".utf8
+    )
 
     /// Generous budgets so a stuck peer can't hang the UI forever.
     private static let connectTimeout: Double = 15
@@ -248,6 +267,11 @@ actor IrohService {
     /// The foreground liveness probe is a tiny request on a possibly-dead
     /// connection, so it uses a short deadline and recovers quickly.
     private static let validateTimeout: Double = 5
+    /// An idle connection is probed before it carries a real request. This is
+    /// deliberately shorter than `validateTimeout`: catalog/info is local to
+    /// the server, and the common case is a healthy connection that should not
+    /// delay opening an app.
+    private static let staleProbeTimeout: Double = 4
 
     init(monitor: IrohConnectionMonitor) {
         self.monitor = monitor
@@ -392,11 +416,7 @@ actor IrohService {
         markConnected: Bool = true
     ) async throws {
         if focus { await setFocus(nodeId) }
-        if reliableConnection(nodeId) != nil {
-            if focus, markConnected { await setState(.connected, for: nodeId) }
-            return
-        }
-        _ = try await connectAndAdopt(nodeId: nodeId, timeout: Self.connectTimeout)
+        _ = try await usableConnection(nodeId: nodeId, timeout: Self.connectTimeout)
         if focus, markConnected { await setState(.connected, for: nodeId) }
     }
 
@@ -414,24 +434,27 @@ actor IrohService {
     /// indicator could sit on a stale state with no reason shown.
     func validateConnection(nodeId: String) async {
         await setFocus(nodeId)
+        // Server detail, app host, and the foreground catalog refresh each
+        // request validation. They must share one probe: running several at
+        // once let one caller's failure retire a connection another caller had
+        // just proved healthy, which looked like a spontaneous disconnect.
+        if let inflight = validating[nodeId] {
+            await inflight.value
+            return
+        }
+        let task = Task { await self.performValidation(nodeId: nodeId) }
+        validating[nodeId] = task
+        await task.value
+        validating[nodeId] = nil
+    }
+
+    private func performValidation(nodeId: String) async {
         // Say what is happening even when nothing needs dialing: the screen
         // should never sit on a stale "Disconnected" while the probe below is
         // in flight. (A no-op when already connected, so a live connection's
         // status never flickers back to "Connecting…".)
         if await currentState(nodeId) != .connected {
             await setState(.connecting, for: nodeId)
-        }
-        // Drop a connection whose close reason is known, or that has been idle
-        // past the trust window (it may belong to a server process that has
-        // since restarted). `ensureConnection` then dials fresh.
-        if let cached = connections[nodeId],
-           cached.conn.closeReason() != nil
-            || !ConnectionFreshness.isTrustworthy(
-                lastUsed: cached.lastUsed,
-                hasOpenStream: (openStreams[nodeId] ?? 0) > 0
-            ) {
-            log("revalidate: dropping stale/closed connection", nodeId: nodeId)
-            retire(nodeId, matching: cached.conn, reason: "stale")
         }
         do {
             // `markConnected: false`: a dial only proves the connection was
@@ -474,25 +497,79 @@ actor IrohService {
         lastReplaced[nodeId]
     }
 
-    /// The cached connection for `nodeId`, but only when it is alive and either
-    /// recently used or carrying an open stream. A stale entry is retired here
-    /// (and closed, so the server drops it immediately) and `nil` returned, so
-    /// the caller dials a fresh connection.
-    private func reliableConnection(_ nodeId: String) -> Connection? {
+    /// The cached connection for `nodeId`, but only when the local handle says
+    /// it is still alive. Idle age is deliberately *not* a reason to discard it:
+    /// `usableConnection` probes an idle connection instead.
+    private func liveConnection(_ nodeId: String) -> ServeConnection? {
         guard let cached = connections[nodeId] else { return nil }
         guard cached.conn.closeReason() == nil else {
             retire(nodeId, matching: cached.conn, reason: "closed")
             return nil
         }
-        let hasStream = (openStreams[nodeId] ?? 0) > 0
-        guard ConnectionFreshness.isTrustworthy(lastUsed: cached.lastUsed, hasOpenStream: hasStream)
-        else {
-            let idle = Int(Date().timeIntervalSince(cached.lastUsed))
-            log("dropping idle connection to \(nodeId.prefix(8)) (idle \(idle)s)", nodeId: nodeId)
-            retire(nodeId, matching: cached.conn, reason: "stale")
-            return nil
+        return cached
+    }
+
+    /// A connection safe to use for a real request or stream. A recently used
+    /// connection is returned immediately. An idle one is first checked with a
+    /// short request on the same connection; only a failed probe replaces it.
+    /// That keeps routine apps/list browsing from reconnecting, while still
+    /// protecting a request from hanging on a connection whose server restarted.
+    private func usableConnection(nodeId: String, timeout: Double) async throws -> Connection {
+        if let cached = liveConnection(nodeId) {
+            let hasStream = (openStreams[nodeId] ?? 0) > 0
+            if ConnectionFreshness.isTrustworthy(
+                lastUsed: cached.lastUsed,
+                hasOpenStream: hasStream
+            ) {
+                return cached.conn
+            }
+            do {
+                try await probe(cached, nodeId: nodeId)
+                // A concurrent failure/revocation may have retired it while
+                // the probe was in flight; do not hand that handle out again.
+                if connections[nodeId]?.conn === cached.conn,
+                   cached.conn.closeReason() == nil {
+                    return cached.conn
+                }
+            } catch {
+                guard !Task.isCancelled else { throw CancellationError() }
+                let idle = Int(Date().timeIntervalSince(cached.lastUsed))
+                log("idle connection probe failed after \(idle)s; reconnecting", nodeId: nodeId)
+                retire(nodeId, matching: cached.conn, reason: "probe failed")
+            }
         }
-        return cached.conn
+        return try await connectAndAdopt(nodeId: nodeId, timeout: timeout)
+    }
+
+    /// Confirm an idle connection still has a server behind it. Callers that
+    /// arrive at the same time share this task, so one idle connection causes
+    /// one probe, not one per Safari request.
+    private func probe(_ cached: ServeConnection, nodeId: String) async throws {
+        if let inflight = probing[nodeId], inflight.conn === cached.conn {
+            try await inflight.task.value
+            return
+        }
+        let conn = cached.conn
+        let task = Task {
+            try await withTimeout(Self.staleProbeTimeout) {
+                _ = try await Self.exchange(
+                    conn,
+                    requestData: Self.catalogProbeRequest,
+                    sizeLimit: 1_000_000
+                )
+            }
+        }
+        let inflight = Probe(conn: conn, task: task)
+        probing[nodeId] = inflight
+        defer {
+            // A newer probe (on a replacement connection) may have taken this
+            // key while this one was running; never clear that one.
+            if probing[nodeId]?.id == inflight.id {
+                probing[nodeId] = nil
+            }
+        }
+        try await task.value
+        markUsed(nodeId, conn)
     }
 
     /// Drop (and close) the cached connection for `nodeId`, but only when it is
@@ -515,6 +592,9 @@ actor IrohService {
         // its 15 s watchdog fired.
         openStreams[nodeId] = nil
         lastReplaced[nodeId] = .now
+        if probing[nodeId]?.conn === current.conn {
+            probing[nodeId] = nil
+        }
         try? current.conn.close(errorCode: 0, reason: Data(reason.utf8))
         return true
     }
@@ -535,8 +615,8 @@ actor IrohService {
     /// Connect (or wait for an in-flight connect) over the serve ALPN and
     /// register the connection for `nodeId`.
     private func connectAndAdopt(nodeId: String, timeout: Double?) async throws -> Connection {
-        if let existing = reliableConnection(nodeId) {
-            return existing
+        if let existing = liveConnection(nodeId) {
+            return existing.conn
         }
         retire(nodeId, matching: connections[nodeId]?.conn, reason: "reconnect")
         if let inflight = connecting[nodeId], !inflight.isCancelled {
@@ -741,34 +821,34 @@ actor IrohService {
         guard let nodeId = explicitNodeId ?? activeNodeId else {
             throw IrohError.connectionFailed("Not bound")
         }
-        // Reuse only a connection that is alive and not suspiciously idle; a
-        // fresh dial is cheap, a hang on a connection whose server has
-        // restarted is not.
-        if let conn = reliableConnection(nodeId) {
-            do {
-                let data = try await withTimeout(timeout) {
-                    try await Self.exchange(conn, requestData: requestData, sizeLimit: sizeLimit)
-                }
-                markUsed(nodeId, conn)
-                return data
-            } catch {
-                log("request failed, will reconnect: \(error)", nodeId: nodeId)
-                // Only retire the entry that actually failed: a concurrent
-                // reconnect may have adopted a different connection under the
-                // same key while this exchange was in flight.
-                retire(nodeId, matching: conn, reason: "request failed")
-            }
-        }
-
-        _ = try await connectAndAdopt(nodeId: nodeId, timeout: Self.connectTimeout)
-        guard let conn = connections[nodeId]?.conn else {
-            throw IrohError.connectionFailed("connection lost")
-        }
+        // A recently used connection is reused as-is; an idle one gets a short
+        // liveness probe first. Only an actually dead connection is replaced,
+        // so pausing long enough to read the app list no longer forces a visible
+        // reconnect when the user finally taps something.
+        let conn = try await usableConnection(nodeId: nodeId, timeout: Self.connectTimeout)
         do {
             let data = try await withTimeout(timeout) {
                 try await Self.exchange(conn, requestData: requestData, sizeLimit: sizeLimit)
             }
             markUsed(nodeId, conn)
+            return data
+        } catch {
+            log("request failed, will reconnect: \(error)", nodeId: nodeId)
+            // Only retire the entry that actually failed: a concurrent
+            // reconnect may have adopted a different connection under the
+            // same key while this exchange was in flight.
+            retire(nodeId, matching: conn, reason: "request failed")
+        }
+
+        _ = try await connectAndAdopt(nodeId: nodeId, timeout: Self.connectTimeout)
+        guard let replaced = connections[nodeId]?.conn else {
+            throw IrohError.connectionFailed("connection lost")
+        }
+        do {
+            let data = try await withTimeout(timeout) {
+                try await Self.exchange(replaced, requestData: requestData, sizeLimit: sizeLimit)
+            }
+            markUsed(nodeId, replaced)
             return data
         } catch {
             await setState(.disconnected(error.localizedDescription), for: nodeId)
@@ -787,11 +867,13 @@ actor IrohService {
     /// bytes. The node is explicit so a tunnel can never ride another server's
     /// connection.
     ///
-    /// While this stream is open the connection counts as fresh, so a
-    /// long-lived tunnel is never dropped by the idle window; call
-    /// `streamFinished(nodeId:)` when the tunnel ends.
+    /// An idle connection is probed before a stream opens, so Safari is not
+    /// handed a tunnel that only fails after its own watchdog. While this stream
+    /// is open the connection counts as fresh, so a long-lived tunnel is never
+    /// probed just because its traffic is quiet; call `streamFinished(nodeId:)`
+    /// when the tunnel ends.
     func openStream(nodeId: String) async throws -> RawStream {
-        let conn = try await connectAndAdopt(nodeId: nodeId, timeout: Self.connectTimeout)
+        let conn = try await usableConnection(nodeId: nodeId, timeout: Self.connectTimeout)
         let stream = try await withTimeout(Self.requestTimeout) {
             let bi = try await conn.openBi()
             return RawStream(send: bi.send(), recv: bi.recv())
@@ -1079,12 +1161,20 @@ actor IrohService {
         for watcher in watchers.values {
             watcher.cancel()
         }
+        for validation in validating.values {
+            validation.cancel()
+        }
+        for probe in probing.values {
+            probe.task.cancel()
+        }
         for cached in connections.values {
             try? cached.conn.close(errorCode: 0, reason: Data("bye".utf8))
         }
         connections.removeAll()
         watchers.removeAll()
         connecting.removeAll()
+        validating.removeAll()
+        probing.removeAll()
         for conn in sshConnections.values {
             try? conn.close(errorCode: 0, reason: Data("bye".utf8))
         }

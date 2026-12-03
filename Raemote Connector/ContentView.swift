@@ -65,9 +65,12 @@ struct ContentView: View {
     @State private var lastCatalogRefresh: Date = .distantPast
     /// A pending SSH login (from the server detail page or the Recent tab).
     @State private var sshLoginTarget: SSHLoginTarget?
-    /// The latest server release and the banner/sheet that explains it.
+    /// The shared release check: drives the per-server "Update available" row
+    /// and the native notification.
     @State private var updateChecker = ServerUpdateChecker.shared
-    @State private var showServerUpdateSheet = false
+    /// A server-update notification was tapped before the server list was
+    /// ready (notably on a cold launch). Resolved after `loadServers()`.
+    @State private var pendingNotificationNodeId: String?
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -101,11 +104,6 @@ struct ContentView: View {
                 }
             }
             .modifier(MinimizingTabBar())
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if !outdatedServers.isEmpty {
-                    serverUpdateBanner
-                }
-            }
             // No title: the screen is the recent row and the server list. An
             // empty inline bar keeps the "+" button without the large-title
             // block that used to sit above everything.
@@ -202,23 +200,14 @@ struct ContentView: View {
                     path.append(.sshSession(key))
                 }
             }
-            .sheet(isPresented: $showServerUpdateSheet) {
-                ServerUpdateSheet(
-                    entries: outdatedServers.map {
-                        ServerUpdateEntry(
-                            id: $0.nodeId,
-                            name: $0.displayName,
-                            currentVersion: $0.serverVersion
-                        )
-                    },
-                    latestVersion: updateChecker.latestVersion ?? "latest"
-                )
-            }
             .onReceive(NotificationCenter.default.publisher(for: .qrScannerScanned)) { note in
                 guard let uri = note.object as? String else { return }
                 print("[ContentView] received scanned URI")
                 uriInput = uri
                 startBinding()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .serverUpdateNotificationTapped)) { _ in
+                consumePendingServerUpdateNotification()
             }
             .overlay {
                 if isBinding {
@@ -235,8 +224,8 @@ struct ContentView: View {
             }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
-                Task { await updateChecker.checkIfDue() }
-                Task { await refreshCatalogsIfStale() }
+                consumePendingServerUpdateNotification()
+                Task { await refreshAfterActivation() }
             }
             .onOpenURL { handleDeepLink($0) }
         }
@@ -277,51 +266,6 @@ struct ContentView: View {
     }
 
     // MARK: - Server updates
-
-    /// Servers whose reported version is older than the latest release.
-    private var outdatedServers: [Server] {
-        guard updateChecker.latestVersion != nil else { return [] }
-        return servers.filter { updateChecker.updateAvailable(for: $0.serverVersion) }
-    }
-
-    private var serverUpdateBanner: some View {
-        Button {
-            showServerUpdateSheet = true
-        } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "arrow.down.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(.orange)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(outdatedServers.count == 1 ? "Server update available" : "Server updates available")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Text(serverUpdateSummary)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var serverUpdateSummary: String {
-        let latest = updateChecker.latestVersion ?? "latest"
-        if outdatedServers.count == 1, let server = outdatedServers.first {
-            return "\(server.displayName) · \(server.serverVersion ?? "unknown") → \(latest)"
-        }
-        return "\(outdatedServers.count) servers can be updated to \(latest)"
-    }
 
     private func isServerUpdateAvailable(_ server: Server) -> Bool {
         updateChecker.updateAvailable(for: server.serverVersion)
@@ -650,8 +594,10 @@ struct ContentView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                    .lineLimit(2, reservesSpace: true)
+                    .frame(maxWidth: .infinity, alignment: .center)
                     .contentTransition(.opacity)
-                    .animation(.easeInOut(duration: 0.35), value: line)
+                    .animation(.easeInOut(duration: 0.22), value: line)
                 Text(ConnectionCopy.elapsedText(elapsed))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.tertiary)
@@ -744,6 +690,7 @@ struct ContentView: View {
             SSHSessionStore.shared.closeAll(nodeId: server.nodeId)
             ProxyPortStore.forget(nodeId: server.nodeId)
         }
+        Task { await refreshUpdateNotifications() }
     }
 
     /// Pulled out of the tab builder: a nested `first(where:)` closure there
@@ -766,10 +713,50 @@ struct ContentView: View {
         if let link = pendingDeepLink {
             resolve(link)
         }
-        // The release check may wait on the network; never delay the catalog
-        // refresh (or the first screen) behind it.
-        Task { await updateChecker.checkIfDue() }
+        if let nodeId = ServerUpdateRouter.shared.takePendingNodeId() {
+            pendingNotificationNodeId = nodeId
+        }
+        resolvePendingServerUpdateNotification()
+        await refreshAfterActivation()
+    }
+
+    /// The release check and catalog refresh can run together. Only after both
+    /// settle do we know which servers are genuinely outdated, so the native
+    /// notification is posted last.
+    private func refreshAfterActivation() async {
+        let releaseCheck = Task { await updateChecker.checkIfDue() }
         await refreshCatalogsIfStale()
+        await releaseCheck.value
+        await refreshUpdateNotifications()
+    }
+
+    private func refreshUpdateNotifications() async {
+        await ServerUpdateNotifier.shared.refresh(
+            servers: servers,
+            latestVersion: updateChecker.latestVersion
+        )
+    }
+
+    /// A notification tap can arrive before the stored server list is loaded
+    /// (cold launch) or while the app is already running. The router keeps the
+    /// node id until one of those moments consumes it.
+    private func consumePendingServerUpdateNotification() {
+        guard let nodeId = ServerUpdateRouter.shared.takePendingNodeId() else { return }
+        pendingNotificationNodeId = nodeId
+        resolvePendingServerUpdateNotification()
+    }
+
+    private func resolvePendingServerUpdateNotification() {
+        guard let nodeId = pendingNotificationNodeId else { return }
+        guard let server = servers.first(where: { $0.nodeId == nodeId }) else {
+            // Once the list is known, an id that is no longer paired has no
+            // destination (the server may have been deleted meanwhile).
+            if !servers.isEmpty { pendingNotificationNodeId = nil }
+            return
+        }
+        pendingNotificationNodeId = nil
+        selectedTab = .paired
+        path = [.server(server)]
     }
 
     private func loadServers() {
@@ -869,6 +856,7 @@ struct ContentView: View {
         guard servers[index].serverVersion != version else { return }
         servers[index].serverVersion = version
         saveServers()
+        Task { await refreshUpdateNotifications() }
     }
 
     /// Apply `/_hub/info` to the saved server row, persisting only on changes.

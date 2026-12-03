@@ -3,11 +3,12 @@ import Observation
 
 /// The latest published raemote server release, checked at most once a day.
 ///
-/// The iOS app cannot update a server itself. This only drives the "server
-/// update available" banner and the instructions sheet; the actual install
-/// runs on the server (or through its SSH Shell). The check is best effort:
-/// offline or rate-limited requests leave the last cached answer in place and
-/// retry after an hour instead of on every launch.
+/// The iOS app cannot update a server itself. This drives the per-server update
+/// row, the instructions sheet, and the local notification posted by
+/// `ServerUpdateNotifier`; the actual install runs on the server (or through its
+/// SSH Shell). The check is best effort: offline or rate-limited requests leave
+/// the last cached answer in place and retry after an hour instead of on every
+/// launch.
 @MainActor
 @Observable
 final class ServerUpdateChecker {

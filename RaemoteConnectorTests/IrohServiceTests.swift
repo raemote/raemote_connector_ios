@@ -95,8 +95,9 @@ struct IrohServiceTests {
 
     @Test func aConnectionIdlePastTheWindowIsNotTrusted() {
         // The server may have restarted while the app was away; the old
-        // connection looks alive until the QUIC idle timeout, so reusing it
-        // would hang. Reconnecting instead is the fix.
+        // connection looks alive until the QUIC idle timeout. Such a connection
+        // is not reused blindly — it gets a short liveness probe first, and is
+        // only replaced if that probe fails.
         let now = Date()
         #expect(
             !ConnectionFreshness.isTrustworthy(
