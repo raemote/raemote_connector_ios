@@ -31,13 +31,7 @@ struct AboutView: View {
 
                     deviceNameSection
 
-                    section("SSH") {
-                        Button("This device's SSH public key") {
-                            showSSHKey = true
-                        }
-                        .buttonStyle(.bordered)
-                        Text("Generate a Secure Enclave-backed key and copy its public half for ~/.ssh/authorized_keys. The private key never leaves this device.")
-                    }
+                    sshSection
 
                     section("Private by default") {
                         Text("The connection is end-to-end encrypted. It goes directly between your phone and computer when possible; otherwise a relay forwards the encrypted traffic without being able to read it. Nothing is exposed to the public Internet.")
@@ -80,6 +74,25 @@ struct AboutView: View {
                 SSHKeyView()
             }
             .onDisappear { saveTask?.cancel() }
+        }
+    }
+
+    private var sshSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("SSH")
+                .font(.headline)
+            Button {
+                showSSHKey = true
+            } label: {
+                Label("This device's SSH public key", systemImage: "key")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            Text("Use it for passwordless logins. The private key never leaves this device.")
+                .font(.body)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -129,7 +142,13 @@ struct AboutView: View {
     private var version: String {
         let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
-        return "Raemote Connector \(short) (\(build))"
+        var text = "Raemote Connector \(short) (\(build))"
+        if let commit = Bundle.main.infoDictionary?["GitCommit"] as? String,
+           !commit.isEmpty,
+           commit != "unknown" {
+            text += " · commit \(commit)"
+        }
+        return text
     }
 }
 

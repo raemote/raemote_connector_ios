@@ -22,43 +22,30 @@ struct SSHKeyView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                if let keyInfo {
-                    headerSection(keyInfo)
-                    keySection(keyInfo)
-                    installSection
-                } else if let errorMessage {
-                    errorSection(errorMessage)
-                } else {
-                    Section {
-                        HStack(spacing: 12) {
-                            ProgressView()
-                            Text("Generating SSH key…")
-                                .foregroundStyle(.secondary)
-                        }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    if let keyInfo {
+                        identityCard(keyInfo)
+                        publicKeySection
+                        installSection
+                        dangerSection
+                    } else if let errorMessage {
+                        errorCard(errorMessage)
+                    } else {
+                        loadingCard
                     }
                 }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 32)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle("SSH Key")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    Menu {
-                        Button("Replace Key…", systemImage: "arrow.triangle.2.circlepath", role: .destructive) {
-                            showReplace = true
-                        }
-                    } label: {
-                        if isWorking {
-                            ProgressView()
-                        } else {
-                            Image(systemName: "ellipsis.circle")
-                        }
-                    }
-                    .disabled(isLoading || isWorking)
-                    .accessibilityLabel("SSH key actions")
                 }
             }
             .task {
@@ -73,15 +60,15 @@ struct SSHKeyView: View {
                     Task { await regenerate() }
                 }
             } message: {
-                Text("The old public key will stop working everywhere you installed it. You'll need to add the new public key to every account that should still trust this device.")
+                Text("The old key stops working everywhere you installed it.")
             }
         }
     }
 
     // MARK: - Sections
 
-    private func headerSection(_ info: SSHKeyInfo) -> some View {
-        Section {
+    private func identityCard(_ info: SSHKeyInfo) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 14) {
                 Image(systemName: "key.fill")
                     .font(.title2)
@@ -97,101 +84,168 @@ struct SSHKeyView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-
-            Text("The private key is generated on this device and never leaves it. Only the public key below is exported.")
-                .font(.footnote)
+            Text("The private key never leaves this device.")
+                .font(.caption)
                 .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(cardBackground)
     }
 
-    private func keySection(_ info: SSHKeyInfo) -> some View {
-        Section("Public key") {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Fingerprint")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(info.fingerprint)
-                    .font(.callout.monospaced())
-                    .textSelection(.enabled)
-            }
-            .padding(.vertical, 2)
+    private var publicKeySection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionHeader("Public Key")
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text("authorized_keys line")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(authorizedKey)
-                    .font(.caption.monospaced())
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.vertical, 2)
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Fingerprint")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(keyInfo?.fingerprint ?? "")
+                        .font(.callout.monospaced())
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
 
-            HStack(spacing: 12) {
+                Divider()
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("authorized_keys line")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(authorizedKey)
+                        .font(.caption.monospaced())
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(cardBackground)
+
+            VStack(spacing: 10) {
                 Button {
                     copy(authorizedKey, as: .key)
                 } label: {
-                    Label(
-                        copied == .key ? "Copied" : "Copy Public Key",
-                        systemImage: copied == .key ? "checkmark" : "doc.on.doc"
-                    )
+                    Text(copied == .key ? "Copied" : "Copy Public Key")
+                        .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
+                .controlSize(.large)
 
                 Button {
                     showShare = true
                 } label: {
-                    Label("Share", systemImage: "square.and.arrow.up")
+                    Text("Share")
+                        .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
+                .controlSize(.large)
             }
-            .padding(.vertical, 2)
         }
     }
 
     private var installSection: some View {
-        Section("Install on the server") {
-            Text("Use your existing SSH key, console, or provider's recovery console to add this line to the account you want to log in as:")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 12) {
+            sectionHeader("Install on Server")
 
-            Text("~/.ssh/authorized_keys")
-                .font(.caption.monospaced())
-                .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Add this line to the account you want to reach:")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Text("~/.ssh/authorized_keys")
+                    .font(.callout.monospaced())
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(cardBackground)
 
             Button {
                 copy(installCommand, as: .command)
             } label: {
-                Label(
-                    copied == .command ? "Copied" : "Copy Install Command",
-                    systemImage: copied == .command ? "checkmark" : "terminal"
-                )
+                Text(copied == .command ? "Copied" : "Copy Install Command")
+                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
+            .controlSize(.large)
 
-            Text("Verify the installed fingerprint with `ssh-keygen -lf ~/.ssh/authorized_keys`. It must match the fingerprint above.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-
-            Text("Raemote does not upload this key or write to the server. The trust decision stays with the account owner.")
+            Text("Verify with `ssh-keygen -lf ~/.ssh/authorized_keys`.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
     }
 
-    private func errorSection(_ message: String) -> some View {
-        Section {
+    private var dangerSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Danger Zone")
+                .font(.headline)
+                .foregroundStyle(.red)
+
+            Button(role: .destructive) {
+                showReplace = true
+            } label: {
+                Group {
+                    if isWorking {
+                        ProgressView()
+                    } else {
+                        Text("Replace Key…")
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .tint(.red)
+            .disabled(isLoading || isWorking)
+
+            Text("Replacing the key signs out every server that trusts the current one.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.top, 4)
+    }
+
+    private var loadingCard: some View {
+        HStack(spacing: 12) {
+            ProgressView()
+            Text("Preparing SSH key…")
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(cardBackground)
+    }
+
+    private func errorCard(_ message: String) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
             Text(message)
-                .font(.footnote)
+                .font(.callout)
                 .foregroundStyle(.red)
                 .fixedSize(horizontal: false, vertical: true)
 
             Button("Try Again") {
                 Task { await load() }
             }
+            .buttonStyle(.bordered)
             .disabled(isWorking)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(cardBackground)
+    }
+
+    private var cardBackground: some View {
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .fill(Color(uiColor: .secondarySystemGroupedBackground))
+    }
+
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.headline)
+            .foregroundStyle(.secondary)
+            .padding(.leading, 4)
     }
 
     // MARK: - Actions
