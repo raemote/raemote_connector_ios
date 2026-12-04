@@ -85,9 +85,11 @@ struct SSHHostView: View {
 ///    `UITerminalView` call `fitToSize()`, which reports new rows over SSH and
 ///    forces the remote program to redraw (full-screen apps flicker, vim
 ///    re-wraps, the shell reprints its prompt). Instead the terminal keeps its
-///    resting height and slides up by exactly the keyboard overlap, so the
-///    line being typed sits just above the keyboard and the program on the
-///    other end is never told the window changed.
+///    resting height and slides up, and the program on the other end is never
+///    told the window changed. How far it slides is decided by the cursor, not
+///    by the keyboard: only the line being typed has to stay visible, so a
+///    shell whose prompt sits at the top (right after `clear`) does not move
+///    at all.
 ///
 /// `.ignoresSafeArea(.keyboard)` is what keeps the `GeometryReader` at its
 /// resting height while the keyboard covers the screen; the lift itself comes
@@ -102,6 +104,10 @@ private struct ConnectedTerminal: View {
     /// keyboard is down (no overlap, no lift).
     @State private var keyboardTop: CGFloat = .infinity
 
+    /// Bottom edge of the cursor cell in the terminal view's own coordinates.
+    /// `nil` while the surface has no cursor to measure.
+    @State private var caretBottom: CGFloat?
+
     var body: some View {
         ZStack {
             // Paints the terminal's own background over the whole screen, so
@@ -110,7 +116,11 @@ private struct ConnectedTerminal: View {
             TerminalBackdrop(surface: session.surface)
                 .ignoresSafeArea()
             GeometryReader { proxy in
-                let lift = max(0, proxy.frame(in: .global).maxY - keyboardTop)
+                let lift = TerminalLift.amount(
+                    frame: proxy.frame(in: .global),
+                    keyboardTop: keyboardTop,
+                    caretBottom: caretBottom
+                )
                 TerminalSurfaceView(context: session.surface)
                     .frame(width: proxy.size.width, height: proxy.size.height)
                     .offset(y: -lift)
@@ -123,12 +133,56 @@ private struct ConnectedTerminal: View {
         ) { note in
             guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
             else { return }
+            caretBottom = cursorBottom()
             withAnimation(Self.animation(from: note.userInfo)) {
                 keyboardTop = frame.minY
             }
         }
+        .onReceive(
+            NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)
+        ) { note in
+            caretBottom = nil
+            withAnimation(Self.animation(from: note.userInfo)) {
+                keyboardTop = .infinity
+            }
+        }
+        // The cursor moves as the user types and as output scrolls by, so the
+        // lift is not a function of the keyboard alone. While the keyboard is
+        // up, follow the cursor; `.task(id:)` stops the loop when the keyboard
+        // goes away or the screen does.
+        .task(id: keyboardIsUp) {
+            guard keyboardIsUp else { return }
+            while !Task.isCancelled {
+                followCursor()
+                try? await Task.sleep(for: .milliseconds(120))
+            }
+        }
         .onAppear { session.surface.isSurfaceVisible = true }
         .onDisappear { session.surface.isSurfaceVisible = false }
+    }
+
+    /// Whether the software keyboard covers part of the screen.
+    private var keyboardIsUp: Bool { keyboardTop != .infinity }
+
+    /// Bottom edge of the cursor cell in the terminal view's own coordinates.
+    ///
+    /// `UITerminalView` is a `UITextInput` and its caret rect is the cursor
+    /// cell built from the surface's IME point, in view points — the same place
+    /// the keyboard's own candidate bar points at.
+    private func cursorBottom() -> CGFloat? {
+        guard let input = session.surface.attachedPlatformView else { return nil }
+        let rect = input.caretRect(for: input.endOfDocument)
+        return rect.height > 0 ? rect.maxY : nil
+    }
+
+    /// Keeps `caretBottom` in step with a terminal that scrolls or redraws.
+    /// Only an actual change animates, so standing still costs no layout.
+    private func followCursor() {
+        let bottom = cursorBottom()
+        guard bottom != caretBottom else { return }
+        withAnimation(.easeOut(duration: 0.12)) {
+            caretBottom = bottom
+        }
     }
 
     /// The keyboard's own animation, so the terminal slides in step with it.

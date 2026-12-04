@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import GhosttyTerminal
 import NIOSSH
@@ -98,6 +99,10 @@ final class SSHSession {
         }
         onOutput = { data in terminal.receive(data) }
         surface.configuration = TerminalSurfaceOptions(backend: .inMemory(terminal))
+        // The host's subclass exists only to add the keyboard-dismiss button
+        // to the input accessory bar. It must be registered before the surface
+        // first appears, i.e. here rather than in the view.
+        surface.makePlatformView = { SSHTerminalView(frame: .zero) }
         surface.inputAccessoryItems = [
             .esc, .tab, .ctrl, .alt,
             .divider,
