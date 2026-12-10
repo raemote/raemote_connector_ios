@@ -71,6 +71,9 @@ struct ContentView: View {
     /// A server-update notification was tapped before the server list was
     /// ready (notably on a cold launch). Resolved after `loadServers()`.
     @State private var pendingNotificationNodeId: String?
+    /// A remote push notification tap, resolved after the server list and
+    /// catalog are available.
+    @State private var pendingPushTarget: RaemoteNotificationTarget?
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -81,6 +84,7 @@ struct ContentView: View {
         let service = IrohService(monitor: monitor)
         _connectionMonitor = State(initialValue: monitor)
         _irohService = State(initialValue: service)
+        PushRegistrationManager.shared.configure(irohService: service)
     }
 
     var body: some View {
@@ -209,6 +213,9 @@ struct ContentView: View {
             .onReceive(NotificationCenter.default.publisher(for: .serverUpdateNotificationTapped)) { _ in
                 consumePendingServerUpdateNotification()
             }
+            .onReceive(NotificationCenter.default.publisher(for: .raemoteNotificationTapped)) { _ in
+                consumePendingPushNotification()
+            }
             .overlay {
                 if isBinding {
                     bindingProgressOverlay
@@ -225,6 +232,7 @@ struct ContentView: View {
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
                 consumePendingServerUpdateNotification()
+                consumePendingPushNotification()
                 Task { await refreshAfterActivation() }
             }
             .onOpenURL { handleDeepLink($0) }
@@ -689,6 +697,7 @@ struct ContentView: View {
             RecentSSHStore.shared.removeAll(nodeId: server.nodeId)
             SSHSessionStore.shared.closeAll(nodeId: server.nodeId)
             ProxyPortStore.forget(nodeId: server.nodeId)
+            PushRegistrationManager.shared.serverRemoved(nodeId: server.nodeId)
         }
         Task { await refreshUpdateNotifications() }
     }
@@ -704,6 +713,8 @@ struct ContentView: View {
     /// doesn't time out on one very long modifier chain.
     private func bootstrap() async {
         loadServers()
+        PushRegistrationManager.shared.serversDidChange(servers)
+        RaemoteStoreKitManager.shared.start()
         if !didChooseInitialTab {
             didChooseInitialTab = true
             if RecentAppStore.shared.entries.isEmpty {
@@ -716,7 +727,11 @@ struct ContentView: View {
         if let nodeId = ServerUpdateRouter.shared.takePendingNodeId() {
             pendingNotificationNodeId = nodeId
         }
+        if let target = RaemoteNotificationRouter.shared.takePendingTarget() {
+            pendingPushTarget = target
+        }
         resolvePendingServerUpdateNotification()
+        resolvePendingPushNotification()
         await refreshAfterActivation()
     }
 
@@ -759,12 +774,58 @@ struct ContentView: View {
         path = [.server(server)]
     }
 
+    /// A remote notification tap can arrive before the paired-server list is
+    /// loaded (cold launch) or while the app is already running. Keep it until
+    /// the list is available, then resolve it to a real destination.
+    private func consumePendingPushNotification() {
+        guard let target = RaemoteNotificationRouter.shared.takePendingTarget() else { return }
+        pendingPushTarget = target
+        resolvePendingPushNotification()
+    }
+
+    private func resolvePendingPushNotification() {
+        guard let target = pendingPushTarget else { return }
+        guard let server = servers.first(where: { $0.nodeId == target.nodeId }) else {
+            if !servers.isEmpty { pendingPushTarget = nil }
+            return
+        }
+        pendingPushTarget = nil
+        selectedTab = .paired
+        switch target {
+        case .server(let nodeId):
+            guard nodeId == server.nodeId else { return }
+            path = [.server(server)]
+        case .app(let nodeId, let appName, _):
+            guard nodeId == server.nodeId else { return }
+            path = [.server(server)]
+            guard let app = server.apps.first(where: { $0.name == appName }) else {
+                // The server detail's normal refresh path explains a missing
+                // app; never open an arbitrary URL from a notification.
+                return
+            }
+            let key = AppKey(nodeId: nodeId, app: app.name)
+            RecentAppStore.shared.record(key)
+            path.append(.app(key))
+        case .ssh(let nodeId, let username):
+            guard nodeId == server.nodeId else { return }
+            path = [.server(server)]
+            if let session = SSHSessionStore.shared.sessions.values.first(where: {
+                $0.key.nodeId == nodeId && (username == nil || $0.username == username)
+            }) {
+                path.append(.sshSession(session.key))
+            } else {
+                sshLoginTarget = SSHLoginTarget(server: server, username: username)
+            }
+        }
+    }
+
     private func loadServers() {
         guard let data = UserDefaults.standard.data(forKey: storageKey),
               let decoded = try? JSONDecoder().decode([Server].self, from: data)
         else { return }
         servers = decoded
         registerAppIcons()
+        PushRegistrationManager.shared.serversDidChange(servers)
     }
 
     /// Tell the icon store where each catalog app keeps its favicon, so rows
@@ -778,6 +839,7 @@ struct ContentView: View {
     private func saveServers() {
         guard let data = try? JSONEncoder().encode(servers) else { return }
         UserDefaults.standard.set(data, forKey: storageKey)
+        PushRegistrationManager.shared.serversDidChange(servers)
     }
 
     // MARK: - Deep links
@@ -796,6 +858,19 @@ struct ContentView: View {
     private func resolve(_ link: DeepLink) {
         guard let nodeId = link.nodeId,
               let server = servers.first(where: { $0.nodeId == nodeId }) else {
+            return
+        }
+        if link.kind == .ssh {
+            pendingDeepLink = nil
+            selectedTab = .paired
+            path = [.server(server)]
+            if let session = SSHSessionStore.shared.sessions.values.first(where: {
+                $0.key.nodeId == nodeId && (link.username == nil || $0.username == link.username)
+            }) {
+                path.append(.sshSession(session.key))
+            } else {
+                sshLoginTarget = SSHLoginTarget(server: server, username: link.username)
+            }
             return
         }
         var newPath: [Route] = [.server(server)]

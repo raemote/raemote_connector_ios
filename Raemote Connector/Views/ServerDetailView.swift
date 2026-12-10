@@ -57,6 +57,8 @@ struct ServerDetailView: View {
     @State private var showServerInfo = false
     /// This device's SSH public key / export screen.
     @State private var showSSHKey = false
+    /// Push notification settings, key registration, and the premium plan.
+    @State private var showPushSettings = false
     /// Instructions for applying a server update.
     @State private var showUpdateSheet = false
 
@@ -191,6 +193,38 @@ struct ServerDetailView: View {
                 } footer: {
                     Text("The shell uses this device's SSH key when the server account trusts it, with the account password as a fallback. Add the public key to ~/.ssh/authorized_keys for key-only servers.")
                 }
+            }
+
+            Section {
+                Button {
+                    showPushSettings = true
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "bell.badge.fill")
+                            .font(.title3)
+                            .foregroundStyle(.purple)
+                            .frame(width: 32, height: 32)
+                            .background(.purple.opacity(0.14), in: .circle)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Notifications")
+                                .font(.body)
+                                .foregroundStyle(.primary)
+                            Text(PushRegistrationManager.shared.isPushEnabled(nodeId: server.nodeId)
+                                 ? "On — raemote notify reaches this iPhone"
+                                 : "Off — receive raemote notify alerts")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } footer: {
+                Text("Notifications are end-to-end encrypted between this server and this iPhone. The Raemote relay only sees routing metadata.")
             }
 
             Section {
@@ -349,6 +383,9 @@ struct ServerDetailView: View {
         }
         .sheet(isPresented: $showSSHKey) {
             SSHKeyView()
+        }
+        .sheet(isPresented: $showPushSettings) {
+            PushSettingsView(server: server, irohService: irohService)
         }
         .task(id: server.nodeId) {
             // Establish/probe the serve connection so the indicator reflects
