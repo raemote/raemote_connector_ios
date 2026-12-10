@@ -5,10 +5,70 @@ import NIOCore
 import NIOPosix
 import NIOSSH
 
-/// Close a pipe end. A free function so it can be used in `init` cleanup
-/// before all stored properties have been initialized.
+/// Close a descriptor we own but haven't wrapped in an `OwnedFileDescriptor`.
+/// Only `init`'s failure path needs this, for the two ends NIO was about to
+/// take over; everything else must go through its owner, because releasing a
+/// number twice is not harmless (see `OwnedFileDescriptor`).
 private func closeFd(_ fd: Int32) {
     _ = Darwin.close(fd)
+}
+
+/// A POSIX file descriptor this app owns, releasable exactly once.
+///
+/// A double `close` is not a harmless EBADF: the kernel hands a released number
+/// straight back out, so the second close lands on whatever holds it by then.
+/// Build 15 crashed exactly that way — `SSHTransport.close()` released both pipe
+/// ends, `deinit` released the same two numbers again, and by then they belonged
+/// to the *next* session's SwiftNIO pipe. NIO treats a failed `close()` as a
+/// programmer error and traps
+/// (`preconditionIsNotUnacceptableErrnoOnClose`, `System.swift:278` inside
+/// `Posix.close`), which kills the whole app on the event-loop thread while
+/// `BaseSocketChannel.readable0()` is servicing that descriptor.
+///
+/// Internal, not private, so `RaemoteConnectorTests` can prove the rule.
+final class OwnedFileDescriptor: @unchecked Sendable {
+    private let lock = NSLock()
+    private var descriptor: Int32
+    private let closeDescriptor: (Int32) -> Void
+
+    /// - Parameter closeDescriptor: injectable so a test can count releases
+    ///   instead of depending on real descriptors.
+    init(
+        _ descriptor: Int32,
+        closeDescriptor: @escaping (Int32) -> Void = { _ = Darwin.close($0) }
+    ) {
+        self.descriptor = descriptor
+        self.closeDescriptor = closeDescriptor
+    }
+
+    deinit {
+        close()
+    }
+
+    var isOpen: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return descriptor >= 0
+    }
+
+    /// Release the descriptor at most once; every later call does nothing at all.
+    func close() {
+        lock.lock()
+        let descriptor = self.descriptor
+        self.descriptor = -1
+        lock.unlock()
+        guard descriptor >= 0 else { return }
+        closeDescriptor(descriptor)
+    }
+
+    /// Duplicate the descriptor for one read/write, under the same lock `close()`
+    /// takes, so the number cannot be released and recycled while it is in use.
+    /// The caller closes the duplicate. `nil` once this descriptor is released.
+    func duplicate() -> Int32? {
+        lock.lock(); defer { lock.unlock() }
+        guard descriptor >= 0 else { return nil }
+        let copy = Darwin.dup(descriptor)
+        return copy >= 0 ? copy : nil
+    }
 }
 
 /// Errors the SSH client can report in the terminal's connection gate.
@@ -50,8 +110,11 @@ final class SSHTransport: @unchecked Sendable {
 
     private let stream: IrohService.SSHStream
     private let parentChannel: Channel
-    private let incomingWriteFd: Int32
-    private let outgoingReadFd: Int32
+    /// The ends of the two bridges NIO does *not* own (it holds the other end of
+    /// each). Wrapped so they are released exactly once — see
+    /// `OwnedFileDescriptor` for what a second release cost.
+    private let incomingWrite: OwnedFileDescriptor
+    private let outgoingRead: OwnedFileDescriptor
     private let writeQueue = DispatchQueue(label: "raemote.ssh.pipe.write")
     private let readQueue = DispatchQueue(label: "raemote.ssh.pipe.read")
     private let lock = NSLock()
@@ -92,8 +155,12 @@ final class SSHTransport: @unchecked Sendable {
         // A closed SSH channel must not kill the app with SIGPIPE.
         _ = fcntl(inFds[1], F_SETNOSIGPIPE, 1)
         _ = fcntl(outFds[1], F_SETNOSIGPIPE, 1)
-        incomingWriteFd = inFds[1]
-        outgoingReadFd = outFds[0]
+        // Ownership splits here: `inFds[0]`/`outFds[1]` are handed to NIO below
+        // and become NIO's to close (NIO's docs: after a successful
+        // `takingOwnershipOfDescriptors` you must not close them yourself),
+        // while these two ends stay ours.
+        incomingWrite = OwnedFileDescriptor(inFds[1])
+        outgoingRead = OwnedFileDescriptor(outFds[0])
 
         let auth = SSHUserAuthenticator(
             username: username,
@@ -132,8 +199,15 @@ final class SSHTransport: @unchecked Sendable {
                 output: outFds[1]
             ).get()
         } catch {
-            closeFd(inFds[0]); closeFd(inFds[1])
-            closeFd(outFds[0]); closeFd(outFds[1])
+            // A failed bootstrap leaves every descriptor with us (NIO only takes
+            // them on success). Ours go through their owners, because Swift still
+            // runs `deinit` on a throwing initializer that had finished
+            // initializing its stored properties — a raw second close here would
+            // be the same recycled-number bug this class exists to avoid.
+            closeFd(inFds[0])
+            closeFd(outFds[1])
+            incomingWrite.close()
+            outgoingRead.close()
             throw error
         }
 
@@ -214,6 +288,22 @@ final class SSHTransport: @unchecked Sendable {
     /// Close every resource: NIO channel, both pipes, pumps and the iroh
     /// connection. Idempotent — the terminal gate and the user can both ask.
     func close() {
+        finish()
+    }
+
+    deinit {
+        // `close()` has almost always run by now; every step below is idempotent
+        // so that a late deallocation can never release a number twice.
+        pumps.forEach { $0.cancel() }
+        parentChannel.close(promise: nil)
+        incomingWrite.close()
+        outgoingRead.close()
+    }
+
+    /// Tear down once. Called from the terminal gate, from a pump's thread and
+    /// from `deinit`, so the once-only guard lives under the lock and the
+    /// descriptors are released through their owners.
+    private func finish() {
         lock.lock()
         guard !isClosed else { lock.unlock(); return }
         isClosed = true
@@ -222,16 +312,14 @@ final class SSHTransport: @unchecked Sendable {
         lock.unlock()
 
         pumps.forEach { $0.cancel() }
+        // NIO owns `inFds[0]` and `outFds[1]` and closes both when the channel goes
+        // inactive; that also pushes EOF to the pumps' ends, which is what lets a
+        // blocked `read` below return instead of sitting on a released number.
         parentChannel.close(promise: nil)
-        closeFd(incomingWriteFd)
-        closeFd(outgoingReadFd)
+        incomingWrite.close()
+        outgoingRead.close()
         stream.close()
         onStatus(.closed(""))
-    }
-
-    deinit {
-        closeFd(incomingWriteFd)
-        closeFd(outgoingReadFd)
     }
 
     // MARK: - Byte pumps
@@ -248,9 +336,8 @@ final class SSHTransport: @unchecked Sendable {
                 do {
                     let data = try await stream.recv.read(sizeLimit: UInt32(chunkSize))
                     guard !data.isEmpty else { break }
-                    let fd = self.incomingWriteFd
                     writeQueue.async {
-                        self.writeAll(fd: fd, data: data)
+                        self.writeToNio(data)
                     }
                 } catch {
                     break
@@ -264,14 +351,18 @@ final class SSHTransport: @unchecked Sendable {
         // semaphore is the ordering guarantee (QUIC writes are async).
         readQueue.async { [weak self] in
             guard let self else { return }
-            let fd = self.outgoingReadFd
             let buffer = UnsafeMutableRawBufferPointer.allocate(
                 byteCount: chunkSize,
                 alignment: 1
             )
             defer { buffer.deallocate() }
             while true {
+                // One duplicate per chunk: it is ours alone, so a concurrent
+                // close may release the original at any moment without the
+                // number being recycled underneath a blocking read.
+                guard let fd = self.outgoingRead.duplicate() else { break }
                 let count = read(fd, buffer.baseAddress, chunkSize)
+                _ = Darwin.close(fd)
                 if count <= 0 { break }
                 let data = Data(bytes: buffer.baseAddress!, count: count)
                 let written = DispatchSemaphore(value: 0)
@@ -286,19 +377,20 @@ final class SSHTransport: @unchecked Sendable {
     }
 
     private func reportClosedIfNeeded() {
-        lock.lock()
-        let first = !isClosed
-        if first { isClosed = true }
-        let pumps = self.pumps
-        self.pumps = []
-        lock.unlock()
-        guard first else { return }
-        pumps.forEach { $0.cancel() }
-        closeFd(incomingWriteFd)
-        closeFd(outgoingReadFd)
-        parentChannel.close(promise: nil)
-        stream.close()
-        onStatus(.closed(""))
+        finish()
+    }
+
+    /// Hand terminal bytes to NIO's input pipe. The descriptor is duplicated for
+    /// the duration of the write so a concurrent `close()` cannot have the
+    /// number recycled mid-write (a stale write would corrupt a stranger's fd).
+    private func writeToNio(_ data: Data) {
+        guard let fd = incomingWrite.duplicate() else { return }
+        defer { _ = Darwin.close(fd) }
+        // A duplicate does inherit `F_SETNOSIGPIPE` here (measured: the write
+        // returns EPIPE instead of killing the process), but sshd going away must
+        // never be able to raise SIGPIPE, so set it again on the copy.
+        _ = fcntl(fd, F_SETNOSIGPIPE, 1)
+        writeAll(fd: fd, data: data)
     }
 
     private func writeAll(fd: Int32, data: Data) {
