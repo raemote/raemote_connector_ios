@@ -11,3 +11,13 @@ RAEMOTE_BUNDLE_ID = com.yourname.raemote
 // Your Apple Developer team id, needed only to run on a physical device
 // (Xcode > Settings > Accounts > your team). Leave it empty for the Simulator.
 RAEMOTE_DEVELOPMENT_TEAM = ABCDE12345
+
+// Push notification groups. Create an App Group and a shared Keychain group
+// for your bundle id in the Apple Developer portal, then put them here.
+RAEMOTE_APP_GROUP = group.yourname.raemote
+RAEMOTE_KEYCHAIN_GROUP = yourname.raemote.shared
+
+// Simulator/local development can point at a relay on this Mac. A physical
+// phone needs an HTTPS relay it can reach. The official production relay is
+// built into Shared.xcconfig.
+// RAEMOTE_PUSH_RELAY_URL = http://127.0.0.1:8787

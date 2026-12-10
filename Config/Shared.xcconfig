@@ -10,4 +10,17 @@
 RAEMOTE_BUNDLE_ID = com.example.raemote
 RAEMOTE_DEVELOPMENT_TEAM =
 
+// Push notification identifiers. Local clones must create their own App Group
+// and shared Keychain group in the Apple Developer portal and override these
+// in Local.xcconfig. The App Group is used by the Notification Service
+// Extension; the Keychain group must list the app's default group first (the
+// target entitlement does that) so existing iroh/SSH keys keep working.
+RAEMOTE_APP_GROUP = group.top.raemote.connector
+RAEMOTE_KEYCHAIN_GROUP = top.raemote.connector.shared
+
+// The official relay. For Simulator/local development, override this in
+// Local.xcconfig with http://127.0.0.1:8787 (plain HTTP is accepted only for
+// an exact loopback host).
+RAEMOTE_PUSH_RELAY_URL = https://push.raemote.dev
+
 #include? "Local.xcconfig"

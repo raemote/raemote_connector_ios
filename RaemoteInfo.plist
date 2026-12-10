@@ -8,6 +8,14 @@
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Raemote uses your local network to connect directly to paired servers on the same Wi-Fi, which makes opening apps faster and keeps working when the server cannot reach relay services.</string>
+	<key>RaemoteAppGroup</key>
+	<string>$(RAEMOTE_APP_GROUP)</string>
+	<key>RaemoteKeychainAccessGroup</key>
+	<string>$(AppIdentifierPrefix)$(RAEMOTE_KEYCHAIN_GROUP)</string>
+	<key>RaemotePushRelayURL</key>
+	<string>$(RAEMOTE_PUSH_RELAY_URL)</string>
+	<key>RaemoteAPSEnvironment</key>
+	<string>$(RAEMOTE_APS_ENVIRONMENT)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
