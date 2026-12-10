@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import NIOSSH
 import Testing
 @testable import Raemote_Connector
 
@@ -31,16 +32,31 @@ struct SSHKeyStoreTests {
         SSHKeyStore(storage: storage)
     }
 
+    @Test func noKeyIsNilRatherThanCreatedOnDemand() async throws {
+        let store = makeStore()
+
+        // The chooser, not a getter, decides what gets created — a getter that
+        // minted a classic key would skip the post-quantum confirmation.
+        #expect(try await store.keyInfo() == nil)
+        await #expect(throws: SSHKeyStoreError.self) {
+            _ = try await store.privateKey()
+        }
+        #expect(try await store.keyInfo() == nil)
+    }
+
     @Test func generatedKeyIsStableAndOpenSSHShaped() async throws {
         let storage = MemorySSHKeyStorage()
         let store = makeStore(storage: storage)
 
-        let first = try await store.keyInfo()
-        #expect(first.algorithm == "ecdsa-sha2-nistp256")
+        let first = try await store.create(.ecdsaP256)
+        #expect(first.algorithm == .ecdsaP256)
+        #expect(first.openSSHName == "ecdsa-sha2-nistp256")
         #expect(first.openSSHPublicKey.hasPrefix("ecdsa-sha2-nistp256 "))
         #expect(first.fingerprint.hasPrefix("SHA256:"))
 #if targetEnvironment(simulator)
-        #expect(first.protection == .simulator)
+        #expect(first.protection == .software)
+#else
+        #expect(first.protection == .secureEnclave)
 #endif
 
         let second = try await store.keyInfo()
@@ -52,9 +68,33 @@ struct SSHKeyStoreTests {
         #expect(reloaded == first)
     }
 
-    @Test func fingerprintMatchesTheOpenSSHKeyBlob() async throws {
+    @Test func everyCreatableAlgorithmProducesItsOwnKeyType() async throws {
+        for algorithm in SSHKeyAlgorithm.allCases where algorithm.isCreatable {
+            let storage = MemorySSHKeyStorage()
+            let info = try await makeStore(storage: storage).create(algorithm)
+            #expect(info.algorithm == algorithm)
+            #expect(info.openSSHPublicKey.hasPrefix("\(algorithm.openSSHName) "))
+            #expect(info.fingerprint.hasPrefix("SHA256:"))
+
+            // The private half has to survive the blob round-trip, otherwise
+            // login works once and then fails after a relaunch.
+            let key = try await makeStore(storage: storage).privateKey()
+            #expect(String(openSSHPublicKey: key.publicKey) == info.openSSHPublicKey)
+        }
+    }
+
+    @Test func postQuantumKeyIsRefusedInsteadOfSilentlyDowngraded() async throws {
         let store = makeStore()
-        let info = try await store.keyInfo()
+        #expect(!SSHKeyAlgorithm.mldsa44Ed25519.isCreatable)
+
+        await #expect(throws: SSHKeyStoreError.self) {
+            _ = try await store.create(.mldsa44Ed25519)
+        }
+        #expect(try await store.keyInfo() == nil)
+    }
+
+    @Test func fingerprintMatchesTheOpenSSHKeyBlob() async throws {
+        let info = try await makeStore().create(.ed25519)
 
         let fields = info.openSSHPublicKey.split(separator: " ")
         #expect(fields.count == 2)
@@ -67,8 +107,7 @@ struct SSHKeyStoreTests {
     }
 
     @Test func authorizedKeySanitizesTheComment() async throws {
-        let store = makeStore()
-        let info = try await store.keyInfo()
+        let info = try await makeStore().create(.ecdsaP256)
 
         #expect(
             info.authorizedKey(comment: "  Leo   iPhone\n")
@@ -77,14 +116,27 @@ struct SSHKeyStoreTests {
         #expect(info.authorizedKey(comment: "   ") == info.openSSHPublicKey)
     }
 
-    @Test func regenerateReplacesTheKey() async throws {
+    @Test func createReplacesTheKeyAndTheType() async throws {
         let store = makeStore()
 
-        let first = try await store.keyInfo()
-        let second = try await store.regenerate()
-        #expect(first != second)
+        let first = try await store.create(.ecdsaP256)
+        let second = try await store.create(.ed25519)
         #expect(first.fingerprint != second.fingerprint)
-        let reloaded = try await store.keyInfo()
-        #expect(reloaded == second)
+        #expect(second.algorithm == .ed25519)
+        #expect(try await store.keyInfo() == second)
+    }
+
+    @Test func legacyBlobsFromBeforeKeyChoiceStillDecode() async throws {
+        // Installs from before the chooser existed stored kind 1 (Secure
+        // Enclave) or kind 2 (software P-256); both must keep working, or a
+        // server that trusts the old public key would lock the device out.
+        let software = Data([2]) + P256.Signing.PrivateKey().rawRepresentation
+        let storage = MemorySSHKeyStorage()
+        try storage.save(software)
+
+        let info = try await makeStore(storage: storage).keyInfo()
+        #expect(info?.algorithm == .ecdsaP256)
+        #expect(info?.protection == .software)
+        #expect(info?.openSSHName == "ecdsa-sha2-nistp256")
     }
 }

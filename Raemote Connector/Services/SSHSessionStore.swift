@@ -53,6 +53,17 @@ final class SSHSessionStore {
         sessions[key] = nil
     }
 
+    /// Pushes a font choice to every live session.
+    ///
+    /// The preference is global, so a hidden session (one the user tabbed away
+    /// from) must pick it up too — otherwise coming back to it would show the
+    /// old font until it was reopened.
+    func applyFontSettings(_ settings: TerminalFontSettings) {
+        for session in sessions.values {
+            session.applyFontSettings(settings)
+        }
+    }
+
     func closeAll(nodeId: String) {
         for (key, session) in sessions where key.nodeId == nodeId {
             session.end()

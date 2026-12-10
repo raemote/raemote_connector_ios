@@ -99,6 +99,11 @@ final class SSHSession {
         }
         onOutput = { data in terminal.receive(data) }
         surface.configuration = TerminalSurfaceOptions(backend: .inMemory(terminal))
+        // The saved font is applied before the surface exists, so the first
+        // paint already has it: the emulator reads the controller's config when
+        // it builds the grid (a surface-level font size would instead be
+        // re-applied on every reattach).
+        applyFontSettings(TerminalFontStore.settings)
         // The host's subclass exists only to add the keyboard-dismiss button
         // to the input accessory bar. It must be registered before the surface
         // first appears, i.e. here rather than in the view.
@@ -162,6 +167,29 @@ final class SSHSession {
             state = .failed(error.localizedDescription)
             throw error
         }
+    }
+
+    /// Applies a font choice to this session's terminal, without touching the
+    /// session itself.
+    ///
+    /// A font is *configuration*, not part of the surface's identity: the
+    /// emulator re-resolves its fonts, re-measures the cell grid and reports a
+    /// new size (which the remote program hears as a window change), while the
+    /// shell, the scrollback and any full-screen program keep running. That is
+    /// why this is a config update rather than a rebuild — nothing is replayed
+    /// and nothing is lost.
+    ///
+    /// Safe to call before the surface exists (the controller keeps the config
+    /// and the surface is built from it) and on a hidden session.
+    func applyFontSettings(_ settings: TerminalFontSettings) {
+        // Ignores the "did anything change" answer: an unchanged configuration
+        // still deserves the reset below.
+        surface.setTerminalConfiguration(settings.configuration())
+        // Pinching (or ⌘+/⌘−) sets the *surface's* own font size, which the
+        // emulator prefers over the config. Clearing it is what makes the size
+        // just chosen visible instead of a silent no-op — the sheet, after all,
+        // shows the chosen number, so the terminal must show the same one.
+        surface.performBindingAction("reset_font_size")
     }
 
     /// Called when the user dismisses the session: stop pumping bytes and

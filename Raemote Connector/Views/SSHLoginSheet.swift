@@ -73,7 +73,7 @@ struct SSHLoginSheet: View {
                         switch authentication {
                         case .key:
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Key")
+                                Text("\(keyInfo.algorithm.title) key")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                 Text(keyInfo.fingerprint)
@@ -100,8 +100,10 @@ struct SSHLoginSheet: View {
                 } header: {
                     Text("Log in to \(server.displayName)")
                 } footer: {
-                    if authentication == .key, keyInfo != nil {
-                        Text("The private key stays in this device's Secure Enclave. The server account must have this public key in ~/.ssh/authorized_keys.")
+                    if authentication == .key, let keyInfo {
+                        Text(keyInfo.protection == .secureEnclave
+                             ? "The private key stays in this device's Secure Enclave. The server account must have this public key in ~/.ssh/authorized_keys."
+                             : "The private key is a software key in this device's Keychain. The server account must have this public key in ~/.ssh/authorized_keys.")
                     } else {
                         Text("The password goes straight to this server's sshd over the paired iroh connection. Raemote does not store it.")
                     }
@@ -205,10 +207,13 @@ struct SSHLoginSheet: View {
         isLoadingKey = true
         keyLoadError = nil
         do {
+            // `nil` means no key was ever created — that is not an error, and it
+            // must not be fixed behind the user's back: creating a classic key
+            // requires their confirmation, so the sheet offers "Set Up SSH Key…".
             let info = try await SSHKeyStore.shared.keyInfo()
             keyInfo = info
             if !didChooseAuthentication {
-                authentication = .key
+                authentication = info == nil ? .password : .key
             }
         } catch {
             keyInfo = nil

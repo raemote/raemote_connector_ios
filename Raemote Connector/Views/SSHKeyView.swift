@@ -1,18 +1,22 @@
 import SwiftUI
 import UIKit
 
-/// This device's SSH identity: a Secure Enclave-backed ECDSA P-256 key whose
-/// private half never leaves the phone, plus the OpenSSH public key the user
-/// can install on a server through an existing shell or console.
+/// This device's SSH identity: the key type the user picked (post-quantum when
+/// this build can create one, otherwise a classic type they confirmed), plus the
+/// OpenSSH public key they can install on a server through an existing shell or
+/// console.
+///
+/// With no key on the device yet this screen does not create one — it offers the
+/// chooser (`SSHKeyPickerView`), which is where the "a classic key is not
+/// post-quantum safe" confirmation lives.
 struct SSHKeyView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var keyInfo: SSHKeyInfo?
     @State private var errorMessage: String?
     @State private var isLoading = true
-    @State private var isWorking = false
     @State private var showShare = false
-    @State private var showReplace = false
+    @State private var showPicker = false
     @State private var copied: CopyTarget?
 
     private enum CopyTarget: Equatable {
@@ -28,11 +32,13 @@ struct SSHKeyView: View {
                         identityCard(keyInfo)
                         publicKeySection
                         installSection
-                        dangerSection
+                        changeSection(keyInfo)
                     } else if let errorMessage {
                         errorCard(errorMessage)
-                    } else {
+                    } else if isLoading {
                         loadingCard
+                    } else {
+                        firstKeyCard
                     }
                 }
                 .padding(.horizontal, 20)
@@ -54,13 +60,11 @@ struct SSHKeyView: View {
             .sheet(isPresented: $showShare) {
                 ActivityView(items: [authorizedKey])
             }
-            .alert("Replace SSH Key?", isPresented: $showReplace) {
-                Button("Cancel", role: .cancel) {}
-                Button("Replace", role: .destructive) {
-                    Task { await regenerate() }
+            .sheet(isPresented: $showPicker) {
+                SSHKeyPickerView(currentKey: keyInfo) { info in
+                    keyInfo = info
+                    errorMessage = nil
                 }
-            } message: {
-                Text("The old key stops working everywhere you installed it.")
             }
         }
     }
@@ -77,16 +81,52 @@ struct SSHKeyView: View {
                     .background(.blue.opacity(0.14), in: .circle)
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(info.algorithm)
-                        .font(.headline)
-                    Text(info.protection.label)
+                    HStack(spacing: 6) {
+                        Text(info.algorithm.title)
+                            .font(.headline)
+                        Text(info.algorithm.isPostQuantum ? "Post-quantum" : "Classic")
+                            .font(.caption2.weight(.semibold))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(
+                                (info.algorithm.isPostQuantum ? Color.green : Color.orange).opacity(0.15),
+                                in: Capsule()
+                            )
+                            .foregroundStyle(info.algorithm.isPostQuantum ? .green : .orange)
+                    }
+                    Text("\(info.openSSHName) · \(info.protection.label)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
-            Text("The private key never leaves this device.")
+            Text(info.protection == .secureEnclave
+                 ? "The private key never leaves this device's Secure Enclave."
+                 : "The private key is a software key kept in this device's Keychain.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(cardBackground)
+    }
+
+    private var firstKeyCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("No SSH key on this device yet")
+                .font(.headline)
+            Text("Pick a key type first. Post-quantum (ML-DSA-44 + Ed25519) is preferred, and Raemote asks you to confirm before creating a classic key.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button {
+                showPicker = true
+            } label: {
+                Text("Choose Key…")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
@@ -177,32 +217,28 @@ struct SSHKeyView: View {
         }
     }
 
-    private var dangerSection: some View {
+    private func changeSection(_ info: SSHKeyInfo) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Danger Zone")
+            Text("Change Key")
                 .font(.headline)
-                .foregroundStyle(.red)
+                .foregroundStyle(.secondary)
 
-            Button(role: .destructive) {
-                showReplace = true
+            Button {
+                showPicker = true
             } label: {
-                Group {
-                    if isWorking {
-                        ProgressView()
-                    } else {
-                        Text("Replace Key…")
-                    }
-                }
-                .frame(maxWidth: .infinity)
+                Text("Change Key…")
+                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
             .controlSize(.large)
-            .tint(.red)
-            .disabled(isLoading || isWorking)
+            .disabled(isLoading)
 
-            Text("Replacing the key signs out every server that trusts the current one.")
+            Text(info.algorithm.isPostQuantum
+                 ? "Choosing a classic key asks for confirmation first; changing the key signs out every server that trusts the current one."
+                 : "Post-quantum (ML-DSA-44 + Ed25519) is preferred, but this build cannot create one yet. Changing the key signs out every server that trusts the current one.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, 4)
     }
@@ -229,7 +265,7 @@ struct SSHKeyView: View {
                 Task { await load() }
             }
             .buttonStyle(.bordered)
-            .disabled(isWorking)
+            .disabled(isLoading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
@@ -274,19 +310,6 @@ struct SSHKeyView: View {
             errorMessage = error.localizedDescription
         }
         isLoading = false
-    }
-
-    private func regenerate() async {
-        isWorking = true
-        errorMessage = nil
-        do {
-            keyInfo = try await SSHKeyStore.shared.regenerate()
-        } catch {
-            keyInfo = nil
-            errorMessage = error.localizedDescription
-        }
-        isLoading = false
-        isWorking = false
     }
 
     private func copy(_ string: String, as target: CopyTarget) {

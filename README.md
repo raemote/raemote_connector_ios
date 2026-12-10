@@ -36,13 +36,26 @@ covers the two values you supply, plus the command-line build and test.
   Recent tab is history, not live tabs.
 - When the server enables sshd forwarding (`raemote config set sshd.enabled true`), a
   dedicated **SSH Shell** button opens a terminal over the same iroh tunnel.
-  The app can generate a Secure Enclave-backed ECDSA P-256 SSH key and export
-  its public half through **SSH Public Key** (also in About). Add that line to
-  the target account's `~/.ssh/authorized_keys`; the SSH sheet then prefers the
-  key and still offers password login as a fallback. The terminal is Ghostty
+  **SSH Public Key** (also in About) asks which kind of key to keep before it
+  creates one: post-quantum ML-DSA-44 + Ed25519 is listed first and recommended,
+  and ECDSA P-256 (Secure Enclave), Ed25519 or ECDSA P-384 can be picked
+  instead — but a classic key is only created after a confirmation that a
+  quantum computer could forge it. ML-DSA-44 cannot be created yet (the SSH
+  client library has no `ssh-mldsa44-ed25519` support, apple/swift-nio-ssh#269),
+  so the row says so instead of pretending; the default becomes post-quantum the
+  day that lands. **Change Key…** rotates the key later. Export the public half
+  as an `authorized_keys` line; the SSH sheet then prefers the key and still
+  offers password login as a fallback. The terminal is Ghostty
   via libghostty-spm. A session keeps running while you switch tabs inside the
   app (its surface is hidden, not destroyed); leaving the app or killing it
-  ends sessions. Recent SSH destinations are listed on the Recent tab.
+  ends sessions. Its toolbar has an **Aa — Terminal Font** button: pick the
+  family (only monospaced ones are offered) and a 8–32 pt size, with a live
+  preview; the choice is remembered for every session and applies to the
+  running shell in place — the grid is re-measured, nothing is reconnected.
+  The number is a real iOS point size: the emulator counts CSS points (96 dpi),
+  so it is converted on the way in, and a test measures the resulting cell box
+  against the preview font's own metrics.
+  Recent SSH destinations are listed on the Recent tab.
 - Shows connection status, and can invite another
   device to the same server — choosing up front whether they get exactly
   this device's access or only the apps you pick.

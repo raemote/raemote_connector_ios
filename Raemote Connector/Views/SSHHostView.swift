@@ -13,6 +13,8 @@ struct SSHHostView: View {
 
     @Environment(\.dismiss) private var dismiss
 
+    @State private var showingFontSheet = false
+
     private var session: SSHSession? { store.sessions[key] }
 
     var body: some View {
@@ -58,10 +60,26 @@ struct SSHHostView: View {
         .navigationTitle(session?.displayName ?? "SSH")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    showingFontSheet = true
+                } label: {
+                    Image(systemName: "textformat.size")
+                }
+                .accessibilityLabel("Terminal Font")
+
                 Button("Disconnect", systemImage: "power") {
                     close()
                 }
+            }
+        }
+        .sheet(isPresented: $showingFontSheet) {
+            TerminalFontSheet(settings: TerminalFontStore.settings) { settings in
+                // Persist first, then push it to the live sessions: a session
+                // created while the sheet is open (there is none, but the store
+                // outlives this screen) must not read a stale value.
+                TerminalFontStore.settings = settings
+                store.applyFontSettings(settings)
             }
         }
     }

@@ -2,6 +2,10 @@ import Testing
 import Foundation
 @testable import Raemote_Connector
 
+/// Serialized because every case below shares one Keychain account: Swift
+/// Testing runs tests in parallel, so `loadMissingReturnsNil`'s delete→load
+/// window overlaps `saveLoadOverwriteDelete`'s save and fails intermittently.
+@Suite(.serialized)
 struct KeychainSecretStoreTests {
     // Use a dedicated service/account so the tests never touch the app's real
     // device key.
