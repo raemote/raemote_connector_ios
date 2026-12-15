@@ -6,7 +6,7 @@ nonisolated enum RaemotePushRegistrationError: LocalizedError {
     case permissionDenied
     case permissionNotDetermined
     case apnsTokenUnavailable(String?)
-    case relayUnavailable(String)
+    case entitlementUnavailable(String)
     case serverRejected(String)
     case credentialFailed(String)
 
@@ -18,8 +18,8 @@ nonisolated enum RaemotePushRegistrationError: LocalizedError {
             return "Notification permission has not been granted yet."
         case .apnsTokenUnavailable(let detail):
             return "Could not get an APNs token from iOS.\(detail.map { " \($0)" } ?? "")"
-        case .relayUnavailable(let detail):
-            return "Could not reach the Raemote push relay: \(detail)"
+        case .entitlementUnavailable(let detail):
+            return "Could not reach the Raemote entitlement service: \(detail)"
         case .serverRejected(let detail):
             return "The server rejected push registration: \(detail)"
         case .credentialFailed(let detail):
@@ -154,7 +154,7 @@ final class PushRegistrationManager {
 
     private func enable(_ server: Server) async throws {
         let token = try await requestToken()
-        if !RaemotePushConfiguration.isLoopbackRelay {
+        if !RaemotePushConfiguration.isLoopbackEntitlement {
             try await installServerCredential(server)
         }
         let key = try keyStore.ensureKey(nodeId: server.nodeId)
@@ -208,14 +208,14 @@ final class PushRegistrationManager {
 
     private func installServerCredential(_ server: Server) async throws {
         guard let irohService else { throw RaemotePushRegistrationError.credentialFailed("no iroh service") }
-        let relay: RaemotePushRelayClient
+        let entitlement: RaemoteEntitlementClient
         do {
-            relay = try RaemotePushRelayClient.configured()
+            entitlement = try RaemoteEntitlementClient.configured()
         } catch {
-            throw RaemotePushRegistrationError.relayUnavailable(error.localizedDescription)
+            throw RaemotePushRegistrationError.entitlementUnavailable(error.localizedDescription)
         }
         let account = try RaemotePushAccountStore.loadOrCreate()
-        try await relay.createAccount(account)
+        try await entitlement.createAccount(account)
 
         let (proofStatus, proofBody) = try await irohService.httpRequest(
             method: "POST",
@@ -237,18 +237,18 @@ final class PushRegistrationManager {
             // Rotating is idempotent for a new server and gives a re-paired
             // phone a fresh token instead of failing with
             // `server_already_enrolled`.
-            credential = try await relay.issueServerCredential(
+            credential = try await entitlement.issueServerCredential(
                 account: account,
                 proof: proof,
                 rotate: true
             )
-        } catch let error as RaemotePushRelayError {
+        } catch let error as RaemoteEntitlementError {
             if error.code == "node_already_enrolled" {
                 throw RaemotePushRegistrationError.credentialFailed(
                     "this server is already linked to a different Raemote account"
                 )
             }
-            throw RaemotePushRegistrationError.relayUnavailable(error.localizedDescription)
+            throw RaemotePushRegistrationError.entitlementUnavailable(error.localizedDescription)
         }
 
         struct InstallBody: Encodable {
@@ -261,10 +261,13 @@ final class PushRegistrationManager {
                 case relayUrl = "relay_url"
             }
         }
+        guard let relayURL = RaemotePushConfiguration.relayURLString else {
+            throw RaemotePushRegistrationError.credentialFailed("this build has no push relay URL configured")
+        }
         let body = try JSONEncoder().encode(InstallBody(
             serverId: credential.serverId,
             serverToken: credential.serverToken,
-            relayUrl: RaemotePushConfiguration.relayURLString ?? ""
+            relayUrl: relayURL
         ))
         let (status, response) = try await irohService.httpRequest(
             method: "PUT",

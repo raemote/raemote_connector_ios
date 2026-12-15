@@ -50,16 +50,16 @@ final class RaemoteStoreKitManager {
         defer { isPurchasing = false }
         do {
             let account = try RaemotePushAccountStore.loadOrCreate()
-            let relay = try RaemotePushRelayClient.configured()
-            try await relay.createAccount(account)
+            let service = try RaemoteEntitlementClient.configured()
+            try await service.createAccount(account)
             let result = try await product.purchase(options: [
                 .appAccountToken(account.accountId),
             ])
             switch result {
             case .success(let verification):
-                try await apply(verification, account: account, relay: relay)
+                try await apply(verification, account: account, service: service)
             case .pending:
-                errorMessage = "The purchase is pending approval. Raemote will unlock Premium after Apple confirms it."
+                errorMessage = "The purchase is pending approval. Raemote will unlock Pro after Apple confirms it."
             case .userCancelled:
                 break
             @unknown default:
@@ -85,8 +85,8 @@ final class RaemoteStoreKitManager {
         let account = RaemotePushAccountStore.load()
         if let account {
             do {
-                let relay = try RaemotePushRelayClient.configured()
-                try await relay.deleteAccount(account)
+                let service = try RaemoteEntitlementClient.configured()
+                try await service.deleteAccount(account)
             } catch {
                 errorMessage = "Could not delete the Raemote account: \(error.localizedDescription)"
                 return
@@ -104,13 +104,13 @@ final class RaemoteStoreKitManager {
     private func refreshOwnedTransactions(quietly: Bool) async {
         do {
             let account = try RaemotePushAccountStore.loadOrCreate()
-            let relay = try RaemotePushRelayClient.configured()
-            try await relay.createAccount(account)
+            let service = try RaemoteEntitlementClient.configured()
+            try await service.createAccount(account)
             for await update in Transaction.currentEntitlements {
                 if case .verified(let transaction) = update,
                    RaemotePushConfiguration.productIDs.contains(transaction.productID)
                 {
-                    try await apply(.verified(transaction), account: account, relay: relay)
+                    try await apply(.verified(transaction), account: account, service: service)
                 }
             }
         } catch {
@@ -124,9 +124,9 @@ final class RaemoteStoreKitManager {
         else { return }
         do {
             let account = try RaemotePushAccountStore.loadOrCreate()
-            let relay = try RaemotePushRelayClient.configured()
-            try await relay.createAccount(account)
-            try await apply(.verified(transaction), account: account, relay: relay)
+            let service = try RaemoteEntitlementClient.configured()
+            try await service.createAccount(account)
+            try await apply(.verified(transaction), account: account, service: service)
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -135,17 +135,17 @@ final class RaemoteStoreKitManager {
     private func apply(
         _ verification: VerificationResult<Transaction>,
         account: RaemotePushAccount,
-        relay: RaemotePushRelayClient
+        service: RaemoteEntitlementClient
     ) async throws {
         switch verification {
         case .unverified:
-            throw RaemotePushRelayError(
+            throw RaemoteEntitlementError(
                 status: nil,
                 code: "unverified_transaction",
                 message: "Apple could not verify this purchase on this device."
             )
         case .verified(let transaction):
-            let result = try await relay.verifyPurchase(
+            let result = try await service.verifyPurchase(
                 account: account,
                 signedTransaction: verification.jwsRepresentation
             )

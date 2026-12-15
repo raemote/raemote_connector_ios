@@ -1,7 +1,7 @@
 import StoreKit
 import SwiftUI
 
-/// Per-server notification controls plus the invisible-account premium plan.
+/// Per-server notification controls plus the invisible-account Pro plan.
 /// Kept deliberately small: one toggle, one test send, and a transparent
 /// subscription surface with restore and account deletion.
 struct PushSettingsView: View {
@@ -70,6 +70,7 @@ struct PushSettingsView: View {
                     LabeledContent("Server", value: server.displayName)
                     LabeledContent("Push state", value: serverStatusDescription)
                     LabeledContent("Relay", value: RaemotePushConfiguration.relayURLString ?? "Not configured")
+                    LabeledContent("Account", value: RaemotePushConfiguration.entitlementURLString ?? "Not configured")
                     if let deviceId = serverStatus?.deviceId {
                         LabeledContent("Relay device", value: String(deviceId.prefix(8)) + "…")
                     }
@@ -95,7 +96,7 @@ struct PushSettingsView: View {
                     }
                 }
 
-                premiumSection
+                proSection
 
                 Section {
                     Button("Delete Raemote Account", role: .destructive) {
@@ -138,7 +139,7 @@ struct PushSettingsView: View {
     }
 
     @ViewBuilder
-    private var premiumSection: some View {
+    private var proSection: some View {
         Section {
             if store.isLoading && store.products.isEmpty {
                 HStack(spacing: 10) {
@@ -175,7 +176,7 @@ struct PushSettingsView: View {
             }
 
             if let entitlement = store.entitlement {
-                LabeledContent("Plan", value: entitlement.isPremium ? "Premium" : "Free")
+                LabeledContent("Plan", value: entitlement.isPro ? "Pro" : "Free")
                 if let limits = entitlement.limits {
                     LabeledContent("Daily notifications", value: "\(limits.pushPerDay)")
                     LabeledContent("Devices / servers", value: "\(limits.devices) / \(limits.servers)")
@@ -199,7 +200,7 @@ struct PushSettingsView: View {
                     .foregroundStyle(.red)
             }
         } header: {
-            Text("Raemote Premium")
+            Text("Raemote Pro")
         } footer: {
             Text("Payment is charged to your Apple ID at confirmation. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel it in your Apple ID settings. Refunds immediately return the account to the free plan.\n\nTerms: https://raemote.github.io\nPrivacy: https://raemote.github.io")
         }

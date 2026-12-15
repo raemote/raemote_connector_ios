@@ -11,6 +11,7 @@ struct AboutView: View {
     @State private var deviceName: String = DeviceNameStore.name
     @State private var saveTask: Task<Void, Never>?
     @State private var showSSHKey = false
+    @State private var showPro = false
 
     var body: some View {
         NavigationStack {
@@ -28,6 +29,8 @@ struct AboutView: View {
                         Text("When you scan the server's pairing code, your phone and the server recognize each other by a private key kept on each device. There is no account and no password.")
                         Text("The server only accepts devices you paired. You can remove any device from the server at any time with `raemote devices revoke <id>`.")
                     }
+
+                    proSection
 
                     deviceNameSection
 
@@ -73,7 +76,29 @@ struct AboutView: View {
             .sheet(isPresented: $showSSHKey) {
                 SSHKeyView()
             }
+            .sheet(isPresented: $showPro) {
+                ProSubscriptionView()
+            }
             .onDisappear { saveTask?.cancel() }
+        }
+    }
+
+    private var proSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Raemote Pro")
+                .font(.headline)
+            Button {
+                showPro = true
+            } label: {
+                Label("View Raemote Pro", systemImage: "sparkles")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            Text("5,000 notifications per day, 10 devices, and 10 servers.")
+                .font(.body)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

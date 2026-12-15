@@ -1,15 +1,15 @@
 import Foundation
 
-/// Build-time push configuration. The relay URL is expanded from
-/// `RAEMOTE_PUSH_RELAY_URL` in Info.plist; product ids are shared with App
-/// Store Connect and the entitlement service.
+/// Build-time push configuration. The relay and entitlement URLs are expanded
+/// from Info.plist; product ids are shared with App Store Connect and the
+/// entitlement service.
 nonisolated enum RaemotePushConfiguration {
-    static let monthlyProductID = "com.raemote.premium.monthly"
-    static let yearlyProductID = "com.raemote.premium.yearly"
+    static let monthlyProductID = "com.raemote.pro.monthly"
+    static let yearlyProductID = "com.raemote.pro.yearly"
     static let productIDs = [monthlyProductID, yearlyProductID]
 
-    static var relayURL: URL? {
-        let raw = (Bundle.main.object(forInfoDictionaryKey: "RaemotePushRelayURL") as? String ?? "")
+    private static func serviceURL(infoKey: String) -> URL? {
+        let raw = (Bundle.main.object(forInfoDictionaryKey: infoKey) as? String ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !raw.isEmpty, !raw.contains("$("), let url = URL(string: raw) else { return nil }
         guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http" else {
@@ -23,17 +23,33 @@ nonisolated enum RaemotePushConfiguration {
         return url
     }
 
+    static var relayURL: URL? {
+        serviceURL(infoKey: "RaemotePushRelayURL")
+    }
+
+    static var entitlementURL: URL? {
+        serviceURL(infoKey: "RaemoteEntitlementURL")
+    }
+
     static var relayURLString: String? {
-        guard let relayURL else { return nil }
-        var components = URLComponents(url: relayURL, resolvingAgainstBaseURL: false)
+        normalizedString(for: relayURL)
+    }
+
+    static var entitlementURLString: String? {
+        normalizedString(for: entitlementURL)
+    }
+
+    private static func normalizedString(for url: URL?) -> String? {
+        guard let url else { return nil }
+        var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         components?.path = ""
         components?.query = nil
         components?.fragment = nil
         return components?.string?.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
     }
 
-    static var isLoopbackRelay: Bool {
-        guard let host = relayURL?.host?.lowercased() else { return false }
+    static var isLoopbackEntitlement: Bool {
+        guard let host = entitlementURL?.host?.lowercased() else { return false }
         return host == "127.0.0.1" || host == "::1" || host == "localhost"
     }
 

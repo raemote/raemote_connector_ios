@@ -36,6 +36,7 @@ struct ContentView: View {
     @State private var errorMessage: String?
     @State private var showManualSetup = false
     @State private var showAbout = false
+    @State private var showPro = false
     @State private var uriInput = ""
     @State private var inputError: String?
     @State private var connectionMonitor: IrohConnectionMonitor
@@ -128,6 +129,9 @@ struct ContentView: View {
                             showManualSetup = true
                         }
                         Divider()
+                        Button("Raemote Pro", systemImage: "sparkles") {
+                            showPro = true
+                        }
                         Button("About Raemote", systemImage: "info.circle") {
                             showAbout = true
                         }
@@ -194,6 +198,9 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showAbout) {
                 AboutView(nodeIds: servers.map(\.nodeId), irohService: irohService)
+            }
+            .sheet(isPresented: $showPro) {
+                ProSubscriptionView()
             }
             .sheet(item: $sshLoginTarget) { target in
                 SSHLoginSheet(

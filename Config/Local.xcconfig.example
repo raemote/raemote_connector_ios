@@ -17,7 +17,8 @@ RAEMOTE_DEVELOPMENT_TEAM = ABCDE12345
 RAEMOTE_APP_GROUP = group.yourname.raemote
 RAEMOTE_KEYCHAIN_GROUP = yourname.raemote.shared
 
-// Simulator/local development can point at a relay on this Mac. A physical
-// phone needs an HTTPS relay it can reach. The official production relay is
-// built into Shared.xcconfig.
+// Simulator/local development can point at the relay and entitlement Workers
+// on this Mac. A physical phone needs HTTPS URLs it can reach. The official
+// hosted services are built into Shared.xcconfig.
 // RAEMOTE_PUSH_RELAY_URL = http://127.0.0.1:8787
+// RAEMOTE_ENTITLEMENT_URL = http://127.0.0.1:8788

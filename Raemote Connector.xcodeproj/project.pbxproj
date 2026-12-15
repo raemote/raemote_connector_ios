@@ -11,10 +11,10 @@
 		BB0000000000000000000001 /* GhosttyTerminal in Frameworks */ = {isa = PBXBuildFile; productRef = BB0000000000000000000021 /* GhosttyTerminal */; };
 		BB0000000000000000000002 /* NIOSSH in Frameworks */ = {isa = PBXBuildFile; productRef = BB0000000000000000000022 /* NIOSSH */; };
 		BB0000000000000000000003 /* NIOPosix in Frameworks */ = {isa = PBXBuildFile; productRef = BB0000000000000000000023 /* NIOPosix */; };
-		DD0000000000000000000211 /* RaemotePushCrypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000201 /* RaemotePushCrypto.swift */; };
-		DD0000000000000000000212 /* RaemotePushKeyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000202 /* RaemotePushKeyStore.swift */; };
-		DD0000000000000000000213 /* RaemotePushSharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000203 /* RaemotePushSharedStore.swift */; };
-		DD0000000000000000000214 /* RaemotePushNotificationProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000204 /* RaemotePushNotificationProcessor.swift */; };
+		DD0000000000000000000211 /* Raemote Connector/Shared/RaemotePushCrypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000201 /* Raemote Connector/Shared/RaemotePushCrypto.swift */; };
+		DD0000000000000000000212 /* Raemote Connector/Shared/RaemotePushKeyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000202 /* Raemote Connector/Shared/RaemotePushKeyStore.swift */; };
+		DD0000000000000000000213 /* Raemote Connector/Shared/RaemotePushSharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000203 /* Raemote Connector/Shared/RaemotePushSharedStore.swift */; };
+		DD0000000000000000000214 /* Raemote Connector/Shared/RaemotePushNotificationProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000204 /* Raemote Connector/Shared/RaemotePushNotificationProcessor.swift */; };
 		DD0000000000000000000311 /* RaemoteNotificationService.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000101 /* RaemoteNotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -35,17 +35,39 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		DD0000000000000000000150 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			dstPath = "";
+			dstSubfolder = PlugIns;
+			files = (
+				DD0000000000000000000311 /* RaemoteNotificationService.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		000000000000000000000120 /* Raemote Connector.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Raemote Connector.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A3E078F63052B78100ADB176 /* RaemoteConnectorTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RaemoteConnectorTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A3E0790A3052B78100ADB176 /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
 		A3E0790B3052B78100ADB176 /* Local.xcconfig.example */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Local.xcconfig.example; sourceTree = "<group>"; };
 		DD0000000000000000000101 /* RaemoteNotificationService.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RaemoteNotificationService.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		DD0000000000000000000201 /* RaemotePushCrypto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Raemote Connector/Shared/RaemotePushCrypto.swift"; sourceTree = "<group>"; };
-		DD0000000000000000000202 /* RaemotePushKeyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Raemote Connector/Shared/RaemotePushKeyStore.swift"; sourceTree = "<group>"; };
-		DD0000000000000000000203 /* RaemotePushSharedStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Raemote Connector/Shared/RaemotePushSharedStore.swift"; sourceTree = "<group>"; };
-		DD0000000000000000000204 /* RaemotePushNotificationProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Raemote Connector/Shared/RaemotePushNotificationProcessor.swift"; sourceTree = "<group>"; };
+		DD0000000000000000000201 /* Raemote Connector/Shared/RaemotePushCrypto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Raemote Connector/Shared/RaemotePushCrypto.swift"; sourceTree = "<group>"; };
+		DD0000000000000000000202 /* Raemote Connector/Shared/RaemotePushKeyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Raemote Connector/Shared/RaemotePushKeyStore.swift"; sourceTree = "<group>"; };
+		DD0000000000000000000203 /* Raemote Connector/Shared/RaemotePushSharedStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Raemote Connector/Shared/RaemotePushSharedStore.swift"; sourceTree = "<group>"; };
+		DD0000000000000000000204 /* Raemote Connector/Shared/RaemotePushNotificationProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Raemote Connector/Shared/RaemotePushNotificationProcessor.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		DD0000000000000000000131 /* Exceptions for "RaemoteNotificationService" folder in "RaemoteNotificationService" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = DD0000000000000000000100 /* RaemoteNotificationService */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		000000000000000000000010 /* Raemote Connector */ = {
@@ -67,16 +89,6 @@
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
-
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		DD0000000000000000000131 /* Exceptions for "RaemoteNotificationService" folder in "RaemoteNotificationService" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
-			);
-			target = DD0000000000000000000100 /* RaemoteNotificationService */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		000000000000000130000000 /* Frameworks */ = {
@@ -100,20 +112,6 @@
 		};
 /* End PBXFrameworksBuildPhase section */
 
-/* Begin PBXCopyFilesBuildPhase section */
-		DD0000000000000000000150 /* Embed App Extensions */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 13;
-			files = (
-				DD0000000000000000000311 /* RaemoteNotificationService.appex in Embed App Extensions */,
-			);
-			name = "Embed App Extensions";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXCopyFilesBuildPhase section */
-
 /* Begin PBXGroup section */
 		000000000000000000000001 = {
 			isa = PBXGroup;
@@ -123,6 +121,7 @@
 				A3E078F73052B78100ADB176 /* RaemoteConnectorTests */,
 				A3E0790C3052B78100ADB176 /* Config */,
 				000000000000000000000020 /* Products */,
+				A3FCC7FE30CBB26B004906B7 /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
@@ -143,6 +142,17 @@
 				A3E0790B3052B78100ADB176 /* Local.xcconfig.example */,
 			);
 			path = Config;
+			sourceTree = "<group>";
+		};
+		A3FCC7FE30CBB26B004906B7 /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				DD0000000000000000000201 /* Raemote Connector/Shared/RaemotePushCrypto.swift */,
+				DD0000000000000000000202 /* Raemote Connector/Shared/RaemotePushKeyStore.swift */,
+				DD0000000000000000000203 /* Raemote Connector/Shared/RaemotePushSharedStore.swift */,
+				DD0000000000000000000204 /* Raemote Connector/Shared/RaemotePushNotificationProcessor.swift */,
+			);
+			name = "Recovered References";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -207,8 +217,6 @@
 				DD0000000000000000000142 /* Resources */,
 			);
 			buildRules = (
-			);
-			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
 				DD0000000000000000000130 /* RaemoteNotificationService */,
@@ -314,18 +322,18 @@
 			files = (
 			);
 		};
-		DD0000000000000000000140 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			files = (
-				DD0000000000000000000211 /* RaemotePushCrypto.swift in Sources */,
-				DD0000000000000000000212 /* RaemotePushKeyStore.swift in Sources */,
-				DD0000000000000000000213 /* RaemotePushSharedStore.swift in Sources */,
-				DD0000000000000000000214 /* RaemotePushNotificationProcessor.swift in Sources */,
-			);
-		};
 		A3E078F23052B78100ADB176 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
+			);
+		};
+		DD0000000000000000000140 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+				DD0000000000000000000211 /* Raemote Connector/Shared/RaemotePushCrypto.swift in Sources */,
+				DD0000000000000000000212 /* Raemote Connector/Shared/RaemotePushKeyStore.swift in Sources */,
+				DD0000000000000000000213 /* Raemote Connector/Shared/RaemotePushSharedStore.swift in Sources */,
+				DD0000000000000000000214 /* Raemote Connector/Shared/RaemotePushNotificationProcessor.swift in Sources */,
 			);
 		};
 /* End PBXSourcesBuildPhase section */
@@ -600,59 +608,6 @@
 			};
 			name = Release;
 		};
-		DD0000000000000000000110 /* Debug configuration for PBXNativeTarget "RaemoteNotificationService" */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = RaemoteNotificationService/RaemoteNotificationService.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "$(RAEMOTE_DEVELOPMENT_TEAM)";
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = RaemoteNotificationService/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(RAEMOTE_BUNDLE_ID).NotificationService";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = auto;
-				SKIP_INSTALL = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SUPPORTS_MACCATALYST = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		DD0000000000000000000111 /* Release configuration for PBXNativeTarget "RaemoteNotificationService" */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = RaemoteNotificationService/RaemoteNotificationService.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "$(RAEMOTE_DEVELOPMENT_TEAM)";
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = RaemoteNotificationService/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(RAEMOTE_BUNDLE_ID).NotificationService";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = auto;
-				SKIP_INSTALL = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SUPPORTS_MACCATALYST = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
-				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Release;
-		};
 		A3E078FD3052B78100ADB176 /* Debug configuration for PBXNativeTarget "RaemoteConnectorTests" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -705,6 +660,59 @@
 			};
 			name = Release;
 		};
+		DD0000000000000000000110 /* Debug configuration for PBXNativeTarget "RaemoteNotificationService" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = RaemoteNotificationService/RaemoteNotificationService.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(RAEMOTE_DEVELOPMENT_TEAM)";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = RaemoteNotificationService/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(RAEMOTE_BUNDLE_ID).NotificationService";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		DD0000000000000000000111 /* Release configuration for PBXNativeTarget "RaemoteNotificationService" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = RaemoteNotificationService/RaemoteNotificationService.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(RAEMOTE_DEVELOPMENT_TEAM)";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = RaemoteNotificationService/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(RAEMOTE_BUNDLE_ID).NotificationService";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -724,19 +732,19 @@
 			);
 			defaultConfigurationName = Release;
 		};
-		DD0000000000000000000120 /* Build configuration list for PBXNativeTarget "RaemoteNotificationService" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				DD0000000000000000000110 /* Debug configuration for PBXNativeTarget "RaemoteNotificationService" */,
-				DD0000000000000000000111 /* Release configuration for PBXNativeTarget "RaemoteNotificationService" */,
-			);
-			defaultConfigurationName = Release;
-		};
 		A3E078FC3052B78100ADB176 /* Build configuration list for PBXNativeTarget "RaemoteConnectorTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A3E078FD3052B78100ADB176 /* Debug configuration for PBXNativeTarget "RaemoteConnectorTests" */,
 				A3E078FE3052B78100ADB176 /* Release configuration for PBXNativeTarget "RaemoteConnectorTests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		DD0000000000000000000120 /* Build configuration list for PBXNativeTarget "RaemoteNotificationService" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DD0000000000000000000110 /* Debug configuration for PBXNativeTarget "RaemoteNotificationService" */,
+				DD0000000000000000000111 /* Release configuration for PBXNativeTarget "RaemoteNotificationService" */,
 			);
 			defaultConfigurationName = Release;
 		};

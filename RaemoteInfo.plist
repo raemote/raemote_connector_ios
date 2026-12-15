@@ -14,6 +14,8 @@
 	<string>$(AppIdentifierPrefix)$(RAEMOTE_KEYCHAIN_GROUP)</string>
 	<key>RaemotePushRelayURL</key>
 	<string>$(RAEMOTE_PUSH_RELAY_URL)</string>
+	<key>RaemoteEntitlementURL</key>
+	<string>$(RAEMOTE_ENTITLEMENT_URL)</string>
 	<key>RaemoteAPSEnvironment</key>
 	<string>$(RAEMOTE_APS_ENVIRONMENT)</string>
 	<key>CFBundleURLTypes</key>

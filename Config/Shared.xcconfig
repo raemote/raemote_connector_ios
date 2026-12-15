@@ -18,9 +18,10 @@ RAEMOTE_DEVELOPMENT_TEAM =
 RAEMOTE_APP_GROUP = group.top.raemote.connector
 RAEMOTE_KEYCHAIN_GROUP = top.raemote.connector.shared
 
-// The official relay. For Simulator/local development, override this in
-// Local.xcconfig with http://127.0.0.1:8787 (plain HTTP is accepted only for
-// an exact loopback host).
-RAEMOTE_PUSH_RELAY_URL = https://push.raemote.dev
+// The official hosted services. For Simulator/local development, override both
+// in Local.xcconfig with loopback URLs (plain HTTP is accepted only for an
+// exact loopback host).
+RAEMOTE_PUSH_RELAY_URL = https://raemote-push.pulsealkaid.com
+RAEMOTE_ENTITLEMENT_URL = https://raemote-entitlement.pulsealkaid.com
 
 #include? "Local.xcconfig"

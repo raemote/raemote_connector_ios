@@ -1,13 +1,13 @@
 import Foundation
 
-nonisolated struct RaemotePushRelayError: LocalizedError, Equatable, Sendable {
+nonisolated struct RaemoteEntitlementError: LocalizedError, Equatable, Sendable {
     let status: Int?
     let code: String
     let message: String
 
     var errorDescription: String? {
         if let status {
-            return "\(message) (relay HTTP \(status), \(code))"
+            return "\(message) (entitlement HTTP \(status), \(code))"
         }
         return message
     }
@@ -38,6 +38,14 @@ nonisolated struct RaemotePlanLimits: Decodable, Equatable, Sendable {
     }
 }
 
+nonisolated struct RaemotePlanPolicy: Decodable, Equatable, Sendable {
+    let version: Int
+    let plans: [String: RaemotePlanLimits]
+
+    var freeLimits: RaemotePlanLimits? { plans["free"] }
+    var proLimits: RaemotePlanLimits? { plans["pro"] ?? plans["premium"] }
+}
+
 nonisolated struct RaemoteEntitlement: Decodable, Equatable, Sendable {
     let accountId: String
     let plan: String
@@ -52,7 +60,7 @@ nonisolated struct RaemoteEntitlement: Decodable, Equatable, Sendable {
         case limits
     }
 
-    var isPremium: Bool { plan == "premium" && (status == "active" || status == "grace") }
+    var isPro: Bool { plan == "pro" && (status == "active" || status == "grace") }
 }
 
 nonisolated struct RaemoteEnrollmentProof: Codable, Sendable {
@@ -62,9 +70,10 @@ nonisolated struct RaemoteEnrollmentProof: Codable, Sendable {
     let signature: String
 }
 
-/// HTTPS client for the invisible account and entitlement service. It never
-/// carries notification content; the push relay handles only ciphertext.
-nonisolated final class RaemotePushRelayClient: @unchecked Sendable {
+/// HTTPS client for the private entitlement service. It owns anonymous
+/// accounts, purchase verification, and server-credential issuance. The push
+/// relay is a separate data plane and never sees notification content.
+nonisolated final class RaemoteEntitlementClient: @unchecked Sendable {
     private let baseURL: URL
     private let session: URLSession
 
@@ -73,15 +82,15 @@ nonisolated final class RaemotePushRelayClient: @unchecked Sendable {
         self.session = session
     }
 
-    static func configured() throws -> RaemotePushRelayClient {
-        guard let url = RaemotePushConfiguration.relayURL else {
-            throw RaemotePushRelayError(
+    static func configured() throws -> RaemoteEntitlementClient {
+        guard let url = RaemotePushConfiguration.entitlementURL else {
+            throw RaemoteEntitlementError(
                 status: nil,
-                code: "relay_not_configured",
-                message: "This build has no Raemote push relay URL configured."
+                code: "entitlement_not_configured",
+                message: "This build has no Raemote entitlement URL configured."
             )
         }
-        return RaemotePushRelayClient(baseURL: url)
+        return RaemoteEntitlementClient(baseURL: url)
     }
 
     func createAccount(_ account: RaemotePushAccount) async throws {
@@ -147,6 +156,11 @@ nonisolated final class RaemotePushRelayClient: @unchecked Sendable {
         return try JSONDecoder().decode(RaemoteEntitlement.self, from: data)
     }
 
+    func fetchPlanPolicy() async throws -> RaemotePlanPolicy {
+        let data = try await request(method: "GET", path: "/v1/plans", bearer: nil, body: nil)
+        return try JSONDecoder().decode(RaemotePlanPolicy.self, from: data)
+    }
+
     func deleteAccount(_ account: RaemotePushAccount) async throws {
         _ = try await request(
             method: "DELETE",
@@ -167,7 +181,7 @@ nonisolated final class RaemotePushRelayClient: @unchecked Sendable {
         body: Data?
     ) async throws -> Data {
         guard let url = URL(string: path, relativeTo: baseURL) else {
-            throw RaemotePushRelayError(status: nil, code: "invalid_url", message: "Invalid relay URL.")
+            throw RaemoteEntitlementError(status: nil, code: "invalid_url", message: "Invalid entitlement URL.")
         }
         var request = URLRequest(url: url)
         request.httpMethod = method
@@ -185,14 +199,18 @@ nonisolated final class RaemotePushRelayClient: @unchecked Sendable {
         do {
             (data, response) = try await session.data(for: request)
         } catch {
-            throw RaemotePushRelayError(
+            throw RaemoteEntitlementError(
                 status: nil,
-                code: "relay_unreachable",
-                message: "Could not reach the Raemote push relay: \(error.localizedDescription)"
+                code: "entitlement_unreachable",
+                message: "Could not reach the Raemote entitlement service: \(error.localizedDescription)"
             )
         }
         guard let http = response as? HTTPURLResponse else {
-            throw RaemotePushRelayError(status: nil, code: "invalid_response", message: "The relay returned no HTTP response.")
+            throw RaemoteEntitlementError(
+                status: nil,
+                code: "invalid_response",
+                message: "The entitlement service returned no HTTP response."
+            )
         }
         guard (200..<300).contains(http.statusCode) else {
             struct ErrorBody: Decodable {
@@ -200,10 +218,10 @@ nonisolated final class RaemotePushRelayClient: @unchecked Sendable {
                 let message: String?
             }
             let parsed = try? JSONDecoder().decode(ErrorBody.self, from: data)
-            throw RaemotePushRelayError(
+            throw RaemoteEntitlementError(
                 status: http.statusCode,
-                code: parsed?.error ?? "relay_error",
-                message: parsed?.message ?? "The relay rejected the request."
+                code: parsed?.error ?? "entitlement_error",
+                message: parsed?.message ?? "The entitlement service rejected the request."
             )
         }
         return data
