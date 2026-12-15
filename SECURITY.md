@@ -1,12 +1,12 @@
 # Security Policy
 
-Security matters here: this app holds a private key that identifies your phone
-to the servers you paired with, and it can reach web apps on your computer. We
-take reports seriously and appreciate responsible disclosure.
+Raemote Connector holds device keys and can reach web apps and SSH on the
+servers you pair with. We welcome security reports and prefer private
+disclosure.
 
 ## Supported versions
 
-The latest release, plus `main`. Older builds are not patched.
+The latest release and `main` receive fixes. Older builds are not patched.
 
 ## Reporting a vulnerability
 
@@ -29,35 +29,35 @@ Please include, where possible:
 
 ## What to expect
 
-- We will acknowledge your report as soon as we can.
-- We will confirm the problem and its impact, and keep you posted while we work
-  on a fix.
-- With your permission, we will credit you in the release notes.
+- We acknowledge reports as soon as we can.
+- We confirm the problem and its impact, and keep you posted while we work on a
+  fix.
+- With your permission, we credit you in the release notes.
 
 ## Scope
 
-In scope (this app):
+In scope:
 
-- pairing and device identity: token handling, the Keychain entry, and what
-  happens when a server is removed or a device revoked;
-- the in-app loopback proxy and the tunnel to the server: request rewriting,
-  isolation between servers and between apps, and the loopback secret gate
-  (`ProxyAuth` — another app on the same phone must not reach the proxy or
-  ride the paired connection);
-- anything that lets one paired server — or one app served through it — read
-  another's data, or reach something it should not;
-- deep links (`raemote://`), the QR scanner, and the share paths;
-- the web view: rendering a remote page with the app's privileges, or escaping
-  the loopback proxy origin.
+- pairing and device identity: token handling, Keychain entries, and
+  server-removal/device-revocation behavior;
+- the loopback proxy and tunnel: request rewriting, isolation between servers
+  and apps, and the per-launch secret gate (`ProxyAuth`);
+- anything that lets one paired server or app read another's data or reach
+  something outside its grant;
+- deep links (`raemote://`), the QR scanner, and share paths;
+- SSH keys, SSH terminal handling, and push notification encryption/relay
+  communication;
+- StoreKit purchase verification and the anonymous push account.
 
 Out of scope:
 
-- the security of the apps you choose to expose, and of your own server host;
+- the security of apps you choose to expose or your own server host;
 - iOS, WebKit, or iroh/QUIC vulnerabilities — report those upstream (we are
-  still interested if the app makes one reachable);
-- an attacker who already controls your unlocked phone, or a jailbroken device.
+  interested if the app makes one reachable);
+- an attacker who already controls your unlocked phone or a jailbroken device.
 
-The trust model, and the server-side considerations, live in the server
-repository: [`docs/threat-model.md`](https://github.com/raemote/raemote_cli/blob/main/docs/threat-model.md),
-with its own
-[`SECURITY.md`](https://github.com/raemote/raemote_cli/blob/main/SECURITY.md).
+See the server repository's
+[`docs/threat-model.md`](https://github.com/raemote/raemote_cli/blob/main/docs/threat-model.md)
+and
+[`SECURITY.md`](https://github.com/raemote/raemote_cli/blob/main/SECURITY.md)
+for server-side considerations.
