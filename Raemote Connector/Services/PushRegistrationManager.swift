@@ -28,6 +28,35 @@ nonisolated enum RaemotePushRegistrationError: LocalizedError {
     }
 }
 
+/// Today's notification quota as reported by the relay through the server's
+/// `GET /_hub/push/usage` route. The quota is account-wide, so any
+/// push-enabled paired server answers the same numbers.
+nonisolated struct PushUsage: Decodable, Equatable, Sendable {
+    let day: String
+    let used: Int
+    let limit: Int
+    let remaining: Int
+    let resetAt: Int64
+    let plan: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case day, used, limit, remaining, plan
+        case resetAt = "reset_at"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        day = try container.decodeIfPresent(String.self, forKey: .day) ?? ""
+        used = try container.decode(Int.self, forKey: .used)
+        limit = try container.decode(Int.self, forKey: .limit)
+        remaining = try container.decode(Int.self, forKey: .remaining)
+        resetAt = try container.decode(Int64.self, forKey: .resetAt)
+        plan = try container.decodeIfPresent(String.self, forKey: .plan)
+    }
+
+    var resetDate: Date { Date(timeIntervalSince1970: TimeInterval(resetAt)) }
+}
+
 /// Coordinates permission, the APNs token, the anonymous relay account, and
 /// per-server registration over the authenticated iroh connection.
 ///
@@ -83,6 +112,7 @@ final class PushRegistrationManager {
     func serverRemoved(nodeId: String) {
         shared.setPushEnabled(false, nodeId: nodeId)
         servers[nodeId] = nil
+        NotificationHistoryStore.shared.removeAll(nodeId: nodeId)
         try? keyStore.remove(nodeId: nodeId)
         guard let irohService else { return }
         Task {
@@ -134,6 +164,34 @@ final class PushRegistrationManager {
         )
         guard status == 200 else {
             throw RaemotePushRegistrationError.serverRejected(Self.errorText(body, status: status))
+        }
+    }
+
+    /// Any paired server with notifications turned on; used to read the
+    /// account-wide quota through the server.
+    func firstPushEnabledServer() -> Server? {
+        shared.enabledNodes()
+            .compactMap { servers[$0] }
+            .sorted { $0.displayName < $1.displayName }
+            .first
+    }
+
+    func fetchUsage(for server: Server) async throws -> PushUsage {
+        guard let irohService else {
+            throw RaemotePushRegistrationError.serverRejected("the app is not connected to its iroh service")
+        }
+        let (status, body) = try await irohService.httpRequest(
+            method: "GET",
+            path: "/_hub/push/usage",
+            nodeId: server.nodeId
+        )
+        guard status == 200 else {
+            throw RaemotePushRegistrationError.serverRejected(Self.errorText(body, status: status))
+        }
+        do {
+            return try JSONDecoder().decode(PushUsage.self, from: body)
+        } catch {
+            throw RaemotePushRegistrationError.serverRejected("the server returned an unreadable usage report")
         }
     }
 

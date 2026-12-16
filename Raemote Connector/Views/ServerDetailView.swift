@@ -114,26 +114,12 @@ struct ServerDetailView: View {
                     Button {
                         showUpdateSheet = true
                     } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "arrow.down.circle.fill")
-                                .font(.title3)
-                                .foregroundStyle(.orange)
-                                .frame(width: 32, height: 32)
-                                .background(.orange.opacity(0.14), in: .circle)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Server Update Available")
-                                    .font(.body)
-                                    .foregroundStyle(.primary)
-                                Text("Raemote \(version) → \(latest)")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.caption)
-                                .foregroundStyle(.tertiary)
-                        }
-                        .contentShape(Rectangle())
+                        featureRow(
+                            icon: "arrow.down.circle.fill",
+                            color: .orange,
+                            title: "Server Update Available",
+                            subtitle: "Raemote \(version) → \(latest)"
+                        )
                     }
                     .buttonStyle(.plain)
                 }
@@ -142,56 +128,32 @@ struct ServerDetailView: View {
             if sshEnabled {
                 Section {
                     Button(action: onOpenSSH) {
-                        HStack(spacing: 12) {
-                            Image(systemName: "terminal.fill")
-                                .font(.title3)
-                                .foregroundStyle(.orange)
-                                .frame(width: 32, height: 32)
-                                .background(.orange.opacity(0.14), in: .circle)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("SSH Shell")
-                                    .font(.body)
-                                    .foregroundStyle(.primary)
-                                Text("Terminal on this computer")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.caption)
-                                .foregroundStyle(.tertiary)
-                        }
-                        .contentShape(Rectangle())
+                        featureRow(
+                            icon: "terminal.fill",
+                            color: .orange,
+                            title: "SSH Shell",
+                            subtitle: "Terminal on this computer"
+                        )
                     }
                     .buttonStyle(.plain)
 
                     Button {
                         showSSHKey = true
                     } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "key.fill")
-                                .font(.title3)
-                                .foregroundStyle(.blue)
-                                .frame(width: 32, height: 32)
-                                .background(.blue.opacity(0.14), in: .circle)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("SSH Public Key")
-                                    .font(.body)
-                                    .foregroundStyle(.primary)
-                                Text("Export this device's key")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.caption)
-                                .foregroundStyle(.tertiary)
-                        }
-                        .contentShape(Rectangle())
+                        featureRow(
+                            icon: "key.fill",
+                            color: .blue,
+                            title: "SSH Public Key",
+                            subtitle: "Export this device's key"
+                        )
                     }
                     .buttonStyle(.plain)
                 } footer: {
-                    Text("The shell uses this device's SSH key when the server account trusts it, with the account password as a fallback. Add the public key to ~/.ssh/authorized_keys for key-only servers.")
+                    RaemoteNote(
+                        "Uses your device key first; password fallback.",
+                        helpTitle: "SSH login",
+                        helpMessage: "The shell uses this device's SSH key when the server account trusts it, with the account password as a fallback. Add the public key to ~/.ssh/authorized_keys for key-only servers."
+                    )
                 }
             }
 
@@ -199,32 +161,22 @@ struct ServerDetailView: View {
                 Button {
                     showPushSettings = true
                 } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "bell.badge.fill")
-                            .font(.title3)
-                            .foregroundStyle(.purple)
-                            .frame(width: 32, height: 32)
-                            .background(.purple.opacity(0.14), in: .circle)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Notifications")
-                                .font(.body)
-                                .foregroundStyle(.primary)
-                            Text(PushRegistrationManager.shared.isPushEnabled(nodeId: server.nodeId)
-                                 ? "On — raemote notify reaches this iPhone"
-                                 : "Off — receive raemote notify alerts")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.caption)
-                            .foregroundStyle(.tertiary)
-                    }
-                    .contentShape(Rectangle())
+                    featureRow(
+                        icon: "bell.badge.fill",
+                        color: .purple,
+                        title: "Notifications",
+                        subtitle: PushRegistrationManager.shared.isPushEnabled(nodeId: server.nodeId)
+                            ? "On"
+                            : "Off"
+                    )
                 }
                 .buttonStyle(.plain)
             } footer: {
-                Text("Notifications are end-to-end encrypted between this server and this iPhone. The Raemote relay only sees routing metadata.")
+                RaemoteNote(
+                    "End-to-end encrypted. The relay sees only metadata.",
+                    helpTitle: "Private notifications",
+                    helpMessage: "Notifications are end-to-end encrypted between this server and this iPhone. The Raemote relay sees routing metadata and ciphertext, never the content."
+                )
             }
 
             Section {
@@ -232,9 +184,9 @@ struct ServerDetailView: View {
                     ContentUnavailableView {
                         Label("No Apps", systemImage: "app.badge")
                     } description: {
-                        Text("Refresh to scan the server for apps. If none appear, make sure they're running on the computer.")
+                        Text("Tap Scan Again to look for apps on this server.")
                     } actions: {
-                        Button("Scan Again") {
+                        RaemotePrimaryButton("Scan Again", systemImage: "arrow.clockwise") {
                             Task { await refresh() }
                         }
                         .disabled(isRefreshing)
@@ -246,6 +198,7 @@ struct ServerDetailView: View {
                 }
             }
         }
+        .raemoteListStyle()
         .refreshable { await refresh() }
         .navigationTitle(displayTitle)
         .toolbar {
@@ -319,7 +272,7 @@ struct ServerDetailView: View {
                 launchPrompt = nil
             }
         } message: {
-            Text("Paste the URL the app printed on the server (raemote keeps just its path and query and opens the app with it, so token-gated apps can start). Leave it empty to clear.")
+            Text("Optional path or query from the server. Leave empty to clear.")
         }
         .alert("Refresh Failed", isPresented: .constant(refreshError != nil)) {
             Button("OK") { refreshError = nil }
@@ -579,20 +532,21 @@ struct ServerDetailView: View {
                             .animation(.easeInOut(duration: 0.22), value: line)
                         if progress != nil, elapsed >= 1 {
                             Text(ConnectionCopy.elapsedText(elapsed))
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(.tertiary)
+                                .font(.footnote.monospacedDigit())
+                                .foregroundStyle(.secondary)
                                 .frame(minWidth: 48, alignment: .trailing)
                         }
                     }
                     if let hint = ConnectionCopy.hint(elapsed: elapsed) {
                         Text(hint)
-                            .font(.caption)
-                            .foregroundStyle(.tertiary)
-                            .lineLimit(3)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
                     } else if case .disconnected(let reason) = connectionState,
                               let reason, !reason.isEmpty {
                         Text(reason)
-                            .font(.caption)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                             .lineLimit(2)
                     }
                 }
@@ -620,7 +574,9 @@ struct ServerDetailView: View {
                 }
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.circle)
-                .controlSize(.small)
+                .controlSize(.regular)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
                 .accessibilityLabel(progress == nil ? "Reconnect" : "Try again now")
             }
         }
@@ -683,13 +639,39 @@ struct ServerDetailView: View {
     ///
     /// Nothing here reports live state: an app is only alive while its screen is
     /// open, so "running" is not a fact this list could know or offer to close.
+    private func featureRow(
+        icon: String,
+        color: Color,
+        title: String,
+        subtitle: String
+    ) -> some View {
+        HStack(spacing: RaemoteMetrics.spacing) {
+            RaemoteIcon(systemName: icon, color: color)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                Text(subtitle)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.right")
+                .font(.footnote)
+                .foregroundStyle(.tertiary)
+        }
+        .padding(.vertical, 2)
+        .contentShape(Rectangle())
+    }
+
     private func appRow(_ app: AppInfo) -> some View {
         let hasLaunch = launchPaths[app.name] != nil
         return Button {
             onOpenApp(AppKey(nodeId: server.nodeId, app: app.name))
         } label: {
-            HStack(spacing: 12) {
-                AppIconView(nodeId: server.nodeId, app: app.name, service: irohService, size: 32)
+            HStack(spacing: RaemoteMetrics.spacing) {
+                AppIconView(nodeId: server.nodeId, app: app.name, service: irohService, size: RaemoteMetrics.iconSize)
                 Text(app.name)
                     .font(.body)
                     .lineLimit(1)

@@ -176,6 +176,46 @@ struct RaemotePushCryptoTests {
         #expect(duplicate.target == .server(nodeId: Self.node))
     }
 
+    @Test func previewProcessingDoesNotConsumeTheTapPath() throws {
+        let suite = "raemote-push-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let shared = RaemotePushSharedStore(defaults: defaults)
+        shared.setPushEnabled(true, nodeId: Self.node)
+
+        let storage = InMemoryRaemotePushKeyStorage()
+        let keys = RaemotePushKeyStore(storage: storage)
+        try keys.upsert(
+            RaemotePushKey(
+                keyId: Self.keyID,
+                key: RaemotePushCrypto.encodeBase64URL(try hex(Self.keyHex)),
+                createdAt: 1_760_000_000
+            ),
+            nodeId: Self.node
+        )
+
+        let preview = RaemotePushNotificationProcessor.process(
+            userInfo: userInfo(),
+            keys: keys,
+            shared: shared,
+            now: Date(timeIntervalSince1970: 1_760_000_100),
+            markSeen: false
+        )
+        #expect(preview.messageId == Self.messageID)
+        #expect(!preview.isDuplicate)
+        #expect(preview.target == .app(nodeId: Self.node, appName: "jellyfin", path: "/home"))
+
+        let tap = RaemotePushNotificationProcessor.process(
+            userInfo: userInfo(),
+            keys: keys,
+            shared: shared,
+            now: Date(timeIntervalSince1970: 1_760_000_101)
+        )
+        #expect(tap.messageId == Self.messageID)
+        #expect(!tap.isDuplicate)
+        #expect(tap.target == .app(nodeId: Self.node, appName: "jellyfin", path: "/home"))
+    }
+
     private func userInfo() -> [AnyHashable: Any] {
         [
             "raemote": [

@@ -98,9 +98,10 @@ struct AppHostView: View {
                     Text("This app couldn’t start")
                         .font(.headline)
                     Text(proxyError)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
+                        .lineLimit(2)
                         .padding(.horizontal, 40)
                 }
             } else {
@@ -108,17 +109,16 @@ struct AppHostView: View {
             }
             // The gate is the screen's way out even if a gesture is ever
             // swallowed — waiting is the moment the user most wants to leave.
-            HStack(spacing: 12) {
-                Button("Back") { dismiss() }
-                    .buttonStyle(.bordered)
+            HStack(spacing: RaemoteMetrics.spacing) {
+                RaemoteSecondaryButton("Back") { dismiss() }
                 if proxyError != nil {
-                    Button("Try Again") {
+                    RaemotePrimaryButton("Try Again") {
                         proxyError = nil
                         Task { await connectThenStart() }
                     }
-                    .buttonStyle(.borderedProminent)
                 }
             }
+            .frame(maxWidth: 320)
             .padding(.top, 4)
         }
     }
@@ -149,20 +149,22 @@ struct AppHostView: View {
                     .contentTransition(.opacity)
                     .animation(.easeInOut(duration: 0.22), value: line)
                 Text(ConnectionCopy.elapsedText(elapsed))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.tertiary)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
                 if case .disconnected(let reason) = connectionState,
                    let reason, !reason.isEmpty {
                     Text(reason)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
+                        .lineLimit(2)
                         .padding(.horizontal, 40)
                 } else if let hint = ConnectionCopy.hint(elapsed: elapsed) {
                     Text(hint)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
+                        .lineLimit(2)
                         .padding(.horizontal, 40)
                 }
             }

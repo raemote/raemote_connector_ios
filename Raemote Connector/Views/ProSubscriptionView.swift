@@ -1,88 +1,83 @@
 import StoreKit
 import SwiftUI
 
-/// The subscription offer for Raemote Pro. Presented from the root menu and
-/// About so it can be opened without pairing a server; the notification
-/// settings screen also exposes the same StoreKit manager.
+/// The Raemote Pro subscription offer.
 struct ProSubscriptionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var store = RaemoteStoreKitManager.shared
     @State private var planPolicy: RaemotePlanPolicy?
 
+    private let legalText = "Payment is charged to your Apple ID at confirmation. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel it in your Apple ID settings. Refunds immediately return the account to the free plan.\n\nTerms: https://raemote.github.io\nPrivacy: https://raemote.github.io"
+
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Label("Raemote Pro", systemImage: "sparkles")
+                    VStack(spacing: 8) {
+                        RaemoteIcon(systemName: "sparkles", color: .accentColor, size: RaemoteMetrics.iconSizeLarge)
+                        Text("Raemote Pro")
                             .font(.title2.weight(.semibold))
-                        Text("More notifications for the computers you pair with Raemote.")
+                        Text("More notifications for your paired computers.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
                     }
+                    .frame(maxWidth: .infinity)
                     .padding(.vertical, 4)
 
                     benefit(
                         notificationTitle,
                         detail: notificationDetail,
-                        systemImage: "bell.badge"
+                        systemImage: "bell.badge",
+                        color: .purple
                     )
                     benefit(
                         devicesTitle,
                         detail: devicesDetail,
-                        systemImage: "server.rack"
+                        systemImage: "server.rack",
+                        color: .blue
                     )
-                } header: {
-                    Text("What you get")
                 }
 
                 Section {
                     if store.isLoading && store.products.isEmpty {
-                        HStack(spacing: 10) {
+                        HStack(spacing: RaemoteMetrics.spacing) {
                             ProgressView()
                             Text("Loading plans…")
                                 .foregroundStyle(.secondary)
                         }
                     } else if store.products.isEmpty {
-                        Text("Subscription options are unavailable right now.")
+                        Text("Plans unavailable right now.")
                             .foregroundStyle(.secondary)
-                        Button("Reload", systemImage: "arrow.clockwise") {
+                        RaemoteSecondaryButton("Reload", systemImage: "arrow.clockwise") {
                             Task { await store.loadProducts() }
                         }
                     } else {
                         ForEach(store.products, id: \.id) { product in
-                            Button {
+                            RaemotePlanButton(
+                                title: product.displayName,
+                                price: product.displayPrice,
+                                detail: product.description
+                            ) {
                                 Task { await store.purchase(product) }
-                            } label: {
-                                HStack(alignment: .center, spacing: 12) {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(product.displayName)
-                                            .font(.body.weight(.semibold))
-                                            .foregroundStyle(.primary)
-                                        Text(product.description)
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                            .lineLimit(2)
-                                    }
-                                    Spacer()
-                                    Text(product.displayPrice)
-                                        .font(.body.weight(.semibold))
-                                        .foregroundStyle(.primary)
-                                }
                             }
                             .disabled(store.isPurchasing)
                         }
                     }
                 } header: {
-                    Text("Choose your subscription")
+                    Text("Choose a Plan")
                 } footer: {
-                    Text("Payment is charged to your Apple ID at confirmation. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel it in your Apple ID settings. Refunds immediately return the account to the free plan.\n\nTerms: https://raemote.github.io\nPrivacy: https://raemote.github.io")
+                    RaemoteNote(
+                        "Auto-renews until cancelled. Manage in your Apple ID.",
+                        helpTitle: "Subscription terms",
+                        helpMessage: legalText
+                    )
                 }
 
                 if let entitlement = store.entitlement {
-                    Section("Current plan") {
+                    Section("Current Plan") {
                         LabeledContent("Plan", value: entitlement.isPro ? "Pro" : "Free")
                         if let limits = entitlement.limits {
                             LabeledContent("Daily notifications", value: "\(limits.pushPerDay)")
@@ -92,12 +87,12 @@ struct ProSubscriptionView: View {
                 }
 
                 Section {
-                    Button("Restore Purchases", systemImage: "arrow.clockwise") {
+                    RaemoteSecondaryButton("Restore Purchases", systemImage: "arrow.clockwise") {
                         Task { await store.restore() }
                     }
                     .disabled(store.isLoading || store.isPurchasing)
 
-                    Button("Manage Subscription", systemImage: "person.crop.circle") {
+                    RaemoteSecondaryButton("Manage Subscription", systemImage: "person.crop.circle") {
                         if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
                             openURL(url)
                         }
@@ -107,11 +102,13 @@ struct ProSubscriptionView: View {
                 if let error = store.errorMessage {
                     Section {
                         Text(error)
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(.red)
+                            .lineLimit(2)
                     }
                 }
             }
+            .raemoteListStyle()
             .navigationTitle("Raemote Pro")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -133,8 +130,8 @@ struct ProSubscriptionView: View {
     }
 
     private var notificationDetail: String {
-        guard let limits = planPolicy?.freeLimits else { return "More notifications for your paired computers." }
-        return "The free plan includes \(limits.pushPerDay.formatted()) per day."
+        guard let limits = planPolicy?.freeLimits else { return "More notifications for your computers." }
+        return "Free plan: \(limits.pushPerDay.formatted()) per day."
     }
 
     private var devicesTitle: String {
@@ -145,7 +142,7 @@ struct ProSubscriptionView: View {
     private var devicesDetail: String {
         guard let limits = planPolicy?.freeLimits else { return "Connect more devices and computers." }
         let serverWord = limits.servers == 1 ? "server" : "servers"
-        return "The free plan includes \(limits.devices.formatted()) devices and \(limits.servers.formatted()) \(serverWord)."
+        return "Free plan: \(limits.devices.formatted()) devices and \(limits.servers.formatted()) \(serverWord)."
     }
 
     private func loadPlanPolicy() async {
@@ -154,23 +151,23 @@ struct ProSubscriptionView: View {
             let service = try RaemoteEntitlementClient.configured()
             planPolicy = try await service.fetchPlanPolicy()
         } catch {
-            // The benefits fall back to generic copy when the policy cannot be loaded.
+            // Fall back to generic benefit copy.
         }
     }
 
-    private func benefit(_ title: String, detail: String, systemImage: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: systemImage)
-                .foregroundStyle(.tint)
-                .frame(width: 24)
+    private func benefit(_ title: String, detail: String, systemImage: String, color: Color) -> some View {
+        HStack(alignment: .top, spacing: RaemoteMetrics.spacing) {
+            RaemoteIcon(systemName: systemImage, color: color)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
                 Text(detail)
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .lineLimit(2)
             }
+            Spacer(minLength: 0)
         }
         .padding(.vertical, 2)
     }

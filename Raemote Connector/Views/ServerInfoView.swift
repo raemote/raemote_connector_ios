@@ -29,21 +29,24 @@ struct ServerInfoView: View {
                         .font(.footnote.monospaced())
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
-                    Button {
+                    RaemoteSecondaryButton(
+                        copied ? "Copied" : "Copy Node ID",
+                        systemImage: copied ? "checkmark" : "doc.on.doc"
+                    ) {
                         UIPasteboard.general.string = nodeId
                         copied = true
-                    } label: {
-                        Label(
-                            copied ? "Copied" : "Copy Node ID",
-                            systemImage: copied ? "checkmark" : "doc.on.doc"
-                        )
                     }
                 } header: {
                     Text("Node ID")
                 } footer: {
-                    Text("This server's cryptographic identity. You never type it — it's useful in bug reports and when re-pairing.")
+                    RaemoteNote(
+                        "This server's cryptographic identity.",
+                        helpTitle: "Node ID",
+                        helpMessage: "You never type this id — it is useful in bug reports and when re-pairing a device."
+                    )
                 }
             }
+            .raemoteListStyle()
             .navigationTitle("Server Info")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

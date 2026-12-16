@@ -24,36 +24,46 @@ struct SSHHostView: View {
                 case .connected:
                     ConnectedTerminal(session: session)
                 case .connecting:
-                    VStack(spacing: 16) {
+                    VStack(spacing: RaemoteMetrics.spacing) {
                         ProgressView()
-                        Text("Starting SSH session as \(session.username)…")
+                            .controlSize(.large)
+                        Text("Starting SSH session…")
+                            .font(.headline)
+                        Text(session.username)
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
-                        Text("Waiting for the shell to answer.")
-                            .font(.caption)
-                            .foregroundStyle(.tertiary)
                     }
                 case .failed(let reason), .closed(let reason):
-                    VStack(spacing: 12) {
-                        Image(systemName: "terminal")
-                            .font(.largeTitle)
+                    VStack(spacing: RaemoteMetrics.spacing) {
+                        RaemoteIcon(
+                            systemName: "terminal",
+                            color: .orange,
+                            size: RaemoteMetrics.iconSizeLarge
+                        )
                         Text("SSH session ended")
                             .font(.headline)
                         Text(reason.isEmpty ? "The server closed the connection." : reason)
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
-                        Button("Close") { close() }
-                            .buttonStyle(.borderedProminent)
+                            .lineLimit(3)
+                            .padding(.horizontal, 32)
+                        RaemotePrimaryButton("Close") { close() }
+                            .frame(maxWidth: 200)
                     }
                     .padding()
                 }
             } else {
-                VStack(spacing: 10) {
-                    Image(systemName: "terminal")
-                        .font(.largeTitle)
+                VStack(spacing: RaemoteMetrics.spacing) {
+                    RaemoteIcon(
+                        systemName: "terminal",
+                        color: .orange,
+                        size: RaemoteMetrics.iconSizeLarge
+                    )
                     Text("SSH session closed")
                         .foregroundStyle(.secondary)
-                    Button("Done") { dismiss() }
+                    RaemoteSecondaryButton("Done") { dismiss() }
+                        .frame(maxWidth: 200)
                 }
             }
         }

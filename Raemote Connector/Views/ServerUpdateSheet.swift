@@ -31,7 +31,7 @@ struct ServerUpdateSheet: View {
                             Text(entry.name)
                                 .font(.headline)
                             Text("\(entry.currentVersion ?? "unknown") → \(latestVersion)")
-                                .font(.caption.monospaced())
+                                .font(.footnote.monospaced())
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -41,30 +41,34 @@ struct ServerUpdateSheet: View {
                     Text(installCommand)
                         .font(.footnote.monospaced())
                         .textSelection(.enabled)
-                    Button {
+                    RaemoteSecondaryButton(
+                        copied ? "Copied" : "Copy Install Command",
+                        systemImage: copied ? "checkmark" : "doc.on.doc"
+                    ) {
                         UIPasteboard.general.string = installCommand
                         copied = true
-                    } label: {
-                        Label(
-                            copied ? "Copied" : "Copy Install Command",
-                            systemImage: copied ? "checkmark" : "doc.on.doc"
-                        )
                     }
                 } header: {
                     Text("On each server")
                 } footer: {
-                    Text("Run this in a terminal on the server (or its SSH Shell). It verifies the release checksum and upgrades in place. The installer returns immediately; the daemon switches versions when live sessions disconnect (or after about 15 minutes). Newer CLI versions also support `raemote update`.")
+                    RaemoteNote(
+                        "Run on the server to upgrade in place.",
+                        helpTitle: "Server update",
+                        helpMessage: "Run this in a terminal on the server (or its SSH Shell). It verifies the release checksum and upgrades in place. The installer returns immediately; the daemon switches versions when live sessions disconnect (or after about 15 minutes). Newer CLI versions also support `raemote update`."
+                    )
                 }
 
                 Section {
-                    Text("On networks where GitHub is slow, use the Gitee mirror:")
-                        .font(.caption)
+                    Text("Slow GitHub? Use the Gitee mirror.")
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
                     Text(giteeCommand)
                         .font(.footnote.monospaced())
                         .textSelection(.enabled)
                 }
             }
+            .raemoteListStyle()
             .navigationTitle("Server Update")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

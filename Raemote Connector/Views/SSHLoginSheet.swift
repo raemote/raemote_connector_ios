@@ -74,13 +74,14 @@ struct SSHLoginSheet: View {
                         case .key:
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("\(keyInfo.algorithm.title) key")
-                                    .font(.caption)
+                                    .font(.footnote)
                                     .foregroundStyle(.secondary)
                                 Text(keyInfo.fingerprint)
-                                    .font(.caption.monospaced())
+                                    .font(.footnote.monospaced())
                                     .textSelection(.enabled)
+                                    .lineLimit(2)
                             }
-                            Button("View SSH Key…", systemImage: "key") {
+                            RaemoteSecondaryButton("View SSH Key…", systemImage: "key") {
                                 showSSHKey = true
                             }
                         case .password:
@@ -88,54 +89,65 @@ struct SSHLoginSheet: View {
                         }
                     } else {
                         passwordFields
-                        Button("Set Up SSH Key…", systemImage: "key") {
+                        RaemoteSecondaryButton("Set Up SSH Key…", systemImage: "key") {
                             showSSHKey = true
                         }
                         if let keyLoadError {
                             Text(keyLoadError)
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(.red)
+                                .lineLimit(2)
                         }
                     }
                 } header: {
                     Text("Log in to \(server.displayName)")
                 } footer: {
                     if authentication == .key, let keyInfo {
-                        Text(keyInfo.protection == .secureEnclave
-                             ? "The private key stays in this device's Secure Enclave. The server account must have this public key in ~/.ssh/authorized_keys."
-                             : "The private key is a software key in this device's Keychain. The server account must have this public key in ~/.ssh/authorized_keys.")
+                        RaemoteNote(
+                            keyInfo.protection == .secureEnclave
+                                ? "Private key stays in the Secure Enclave."
+                                : "Private key stays in this device's Keychain.",
+                            helpTitle: "SSH key login",
+                            helpMessage: (keyInfo.protection == .secureEnclave
+                                ? "The private key stays in this device's Secure Enclave. "
+                                : "The private key is a software key in this device's Keychain. ")
+                                + "The server account must have this public key in ~/.ssh/authorized_keys. SSH runs through the same encrypted peer-to-peer tunnel as your apps; the server must have sshd forwarding enabled (raemote config set sshd.enabled true)."
+                        )
                     } else {
-                        Text("The password goes straight to this server's sshd over the paired iroh connection. Raemote does not store it.")
+                        RaemoteNote(
+                            "Sent directly to sshd; never stored.",
+                            helpTitle: "SSH password login",
+                            helpMessage: "The password goes straight to this server's sshd over the paired iroh connection. Raemote does not store it. SSH runs through the same encrypted peer-to-peer tunnel as your apps; the server must have sshd forwarding enabled (raemote config set sshd.enabled true)."
+                        )
                     }
                 }
 
                 if let errorMessage {
                     Section {
                         Text(errorMessage)
+                            .font(.footnote)
                             .foregroundStyle(.red)
+                            .lineLimit(3)
                     }
                 }
-
-                Section {
-                    Text("SSH runs through the same encrypted peer-to-peer tunnel as your apps. The server must have sshd forwarding enabled (raemote config set sshd.enabled true).")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
             }
+            .raemoteListStyle()
             .navigationTitle("SSH Shell")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    if isConnecting {
-                        ProgressView()
-                    } else {
-                        Button("Connect") { connect() }
-                            .disabled(!canConnect)
-                    }
+            }
+            .safeAreaInset(edge: .bottom) {
+                RaemotePrimaryButton("Connect", systemImage: "terminal", isLoading: isConnecting) {
+                    connect()
                 }
+                .disabled(!canConnect || isConnecting)
+                .padding(.horizontal, RaemoteMetrics.cardPadding)
+                .padding(.top, 8)
+                .padding(.bottom, 6)
+                .background(.bar)
             }
             .task {
                 await loadKey()
@@ -167,6 +179,8 @@ struct SSHLoginSheet: View {
                 } label: {
                     Image(systemName: "clock.arrow.circlepath")
                         .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Recent usernames")
             }
@@ -186,8 +200,6 @@ struct SSHLoginSheet: View {
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             Toggle("Show Password", isOn: $showPassword)
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
     }
 

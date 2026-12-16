@@ -16,7 +16,7 @@ struct RecentAppsView: View {
     let onOpen: (AppKey) -> Void
     let onOpenSSH: (String, String) -> Void
 
-    private let iconSize: CGFloat = 32
+    private let iconSize = RaemoteMetrics.iconSize
 
     var body: some View {
         List {
@@ -32,7 +32,7 @@ struct RecentAppsView: View {
                 ContentUnavailableView(
                     "No Recent Apps",
                     systemImage: "clock.arrow.circlepath",
-                    description: Text("Apps you open from a server show up here, ready to reopen with one tap.")
+                    description: Text("Open an app from a server and it appears here.")
                 )
             } else {
                 ForEach(entries) { entry in
@@ -40,29 +40,26 @@ struct RecentAppsView: View {
                 }
             }
         }
+        .raemoteListStyle()
     }
 
     /// One recent SSH destination: terminal glyph, username, and the server.
-    /// Tapping starts a fresh shell with this username; the password is asked
-    /// again every time (see `SSHLoginSheet`).
+    /// Tapping resumes a live hidden shell for this destination when there is
+    /// one; otherwise it opens the login sheet (see `SSHLoginSheet`).
     private func sshRow(_ entry: RecentSSHStore.Entry) -> some View {
         let serverName = servers.first { $0.nodeId == entry.nodeId }?.displayName
         return Button {
             onOpenSSH(entry.nodeId, entry.username)
         } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "terminal.fill")
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
-                    .frame(width: iconSize, height: iconSize)
-                    .background(.orange.opacity(0.14), in: .circle)
+            HStack(spacing: RaemoteMetrics.spacing) {
+                RaemoteIcon(systemName: "terminal.fill", color: .orange, size: iconSize)
                 Text(entry.username)
                     .font(.body)
                     .lineLimit(1)
                 Spacer(minLength: 8)
                 if let serverName {
                     Text(serverName)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -86,7 +83,7 @@ struct RecentAppsView: View {
         return Button {
             onOpen(key)
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: RaemoteMetrics.spacing) {
                 AppIconView(nodeId: key.nodeId, app: key.app, service: irohService, size: iconSize)
                 Text(key.app)
                     .font(.body)
@@ -94,7 +91,7 @@ struct RecentAppsView: View {
                 Spacer(minLength: 8)
                 if let serverName {
                     Text(serverName)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }

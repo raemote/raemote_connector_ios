@@ -40,7 +40,7 @@ struct QRScannerScreen: View {
                     .frame(width: 260, height: 260)
 
                 Text("Point the camera at the server's QR code")
-                    .font(.callout)
+                    .font(.subheadline)
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .padding(.top, 24)
@@ -48,16 +48,10 @@ struct QRScannerScreen: View {
 
                 Spacer()
 
-                Button {
+                RaemotePrimaryButton("Cancel") {
                     print("[QRScannerScreen] cancelled")
                     dismiss()
-                } label: {
-                    Text("Cancel")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
                 .padding(.horizontal, 40)
                 .padding(.bottom, 40)
             }
@@ -71,7 +65,7 @@ struct QRScannerScreen: View {
             }
             Button("Cancel", role: .cancel) { dismiss() }
         } message: {
-            Text("Raemote needs the camera to scan the server's pairing QR code. Allow camera access for Raemote in Settings, then try again — or paste the pairing link with Manual Setup instead.")
+            Text("Allow camera access in Settings to scan the pairing QR code.")
         }
         .onChange(of: scannedCode) { _, value in
             guard let value else { return }

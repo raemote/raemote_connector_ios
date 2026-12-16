@@ -20,12 +20,12 @@ struct InviteDeviceView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 18) {
-                    Text("Have the other device open Raemote, tap +, and scan this code.")
+                VStack(spacing: RaemoteMetrics.sectionSpacing) {
+                    Text("Scan this code on the other device.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(2)
 
                     if let image = QRCodeImage.make(from: uri) {
                         Image(uiImage: image)
@@ -34,7 +34,7 @@ struct InviteDeviceView: View {
                             .scaledToFit()
                             .frame(maxWidth: 260, maxHeight: 260)
                             .padding(12)
-                            .background(.white, in: RoundedRectangle(cornerRadius: 16))
+                            .background(.white, in: RoundedRectangle(cornerRadius: RaemoteMetrics.cornerRadius))
                             .accessibilityLabel("Invitation QR code")
                     }
 
@@ -43,35 +43,30 @@ struct InviteDeviceView: View {
                         .foregroundStyle(expired ? .red : .secondary)
 
                     Text(uri)
-                        .font(.caption.monospaced())
+                        .font(.footnote.monospaced())
                         .lineLimit(2)
                         .truncationMode(.middle)
                         .textSelection(.enabled)
                         .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
 
-                    HStack(spacing: 12) {
-                        Button {
+                    HStack(spacing: RaemoteMetrics.spacing) {
+                        RaemoteSecondaryButton("Copy Link", systemImage: "doc.on.doc") {
                             UIPasteboard.general.string = uri
-                        } label: {
-                            Label("Copy Link", systemImage: "doc.on.doc")
                         }
-                        .buttonStyle(.bordered)
 
-                        Button {
+                        RaemotePrimaryButton("Share", systemImage: "square.and.arrow.up") {
                             showShare = true
-                        } label: {
-                            Label("Share", systemImage: "square.and.arrow.up")
                         }
-                        .buttonStyle(.borderedProminent)
                     }
                     .disabled(expired)
 
-                    Text("This link pairs one device and can only be used once.")
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                        .multilineTextAlignment(.center)
+                    Text("One device · one use.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
-                .padding()
+                .padding(RaemoteMetrics.cardPadding)
             }
             .navigationTitle("Invite Device")
             .navigationBarTitleDisplayMode(.inline)

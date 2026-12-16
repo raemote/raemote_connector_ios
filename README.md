@@ -14,11 +14,16 @@ account.
 git clone https://github.com/raemote/raemote_connector_ios.git
 cd raemote_connector_ios
 cp Config/Local.xcconfig.example Config/Local.xcconfig   # bundle id + Apple team
+python3 scripts/vendor-deps.py                           # populate local Swift packages
 open "Raemote Connector.xcodeproj"
 ```
 
-Xcode 27 or newer; deployment target iOS 18.6. Swift packages (`iroh-ffi`,
-`libghostty-spm`, `swift-nio-ssh`) are fetched on first build. See
+Swift packages (`iroh-ffi`, `libghostty-spm`, `swift-nio-ssh`, and their
+transitive dependencies) are vendored under `Vendor/` (gitignored) and the
+Xcode project references those local packages, so builds do not fetch from
+GitHub. `scripts/vendor-deps.lock.json` pins versions and artifact checksums;
+use `python3 scripts/vendor-deps.py --proxy http://127.0.0.1:10808` (or
+`HTTPS_PROXY`) to download/update through a proxy. See
 [BUILDING.md](BUILDING.md) for the two local settings and command-line builds.
 
 ## Features
@@ -38,10 +43,13 @@ Xcode 27 or newer; deployment target iOS 18.6. Swift packages (`iroh-ffi`,
   SSH library supports it), followed by ECDSA P-256, Ed25519, and ECDSA P-384;
   a classic key requires explicit confirmation. **Change Key…** rotates it later.
   The terminal has a live font picker (monospaced families, 8–32 pt) and recent
-  SSH destinations; sessions survive tab switches inside the app.
+  SSH destinations. Going back hides a shell without disconnecting it, and several servers can keep shells connected at once; backgrounding the app or pressing Disconnect ends them.
 - **Push notifications (opt-in)** — per-server toggle, test notification, and
-  end-to-end encrypted content. The app supports the hosted push relay or a
-  self-hosted one; see [PushSettingsView](Raemote%20Connector/Views/PushSettingsView.swift).
+  end-to-end encrypted content. A dedicated **Notifications** tab keeps the
+  recent notification history (updated live as notifications arrive), shows
+  today's quota usage, and links to the Raemote Pro subscription. The app
+  supports the hosted push relay or a self-hosted one; see
+  [PushSettingsView](Raemote%20Connector/Views/PushSettingsView.swift).
 - **Raemote Pro** — an optional auto-renewable subscription for higher daily
   notification quota and more devices/servers. Limits are read from the relay
   policy (`GET /v1/plans`), so quota changes do not need an app release. The
@@ -60,9 +68,8 @@ command.
   the warning off in *Settings → Apps → Safari → Privacy & Security → Not
   Secure Connection Warning*.
 - **Missing `GhosttyTerminal` / `NIOSSH` products after pulling changes** —
-  quit Xcode and reopen the project, or use *File → Packages → Resolve Package
-  Versions*. Avoid *Reset Package Caches* unless necessary; the Ghostty
-  XCFramework is a large download.
+  run `python3 scripts/vendor-deps.py` (pass `--proxy` or set `HTTPS_PROXY` if
+  needed) to populate `Vendor/`, then quit Xcode and reopen the project.
 
 ## Docs and license
 

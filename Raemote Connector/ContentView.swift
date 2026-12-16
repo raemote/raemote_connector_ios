@@ -21,10 +21,12 @@ private struct SSHLoginTarget: Identifiable {
     var id: String { server.nodeId }
 }
 
-/// The root's two tabs: apps the user has used, and the servers they live on.
+/// The root's tabs: apps the user has used, the servers they live on, and the
+/// notification history from those servers.
 enum RootTab: Hashable {
     case recent
     case paired
+    case notifications
 }
 
 struct ContentView: View {
@@ -90,9 +92,10 @@ struct ContentView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            // Two tabs — Recent and Paired — with the system's Liquid Glass tab
-            // bar at the bottom. It minimises itself while a tab's list
-            // scrolls, which is the behaviour people now expect from a scroll.
+            // Three tabs — Recent, Paired, and Notifications — with the
+            // system's Liquid Glass tab bar at the bottom. It minimises itself
+            // while a tab's list scrolls, which is the behaviour people now
+            // expect from a scroll.
             TabView(selection: $selectedTab) {
                 Tab("Recent", systemImage: "clock.arrow.circlepath", value: RootTab.recent) {
                     RecentAppsView(
@@ -101,11 +104,22 @@ struct ContentView: View {
                         servers: servers,
                         irohService: irohService,
                         onOpen: { openApp($0) },
-                        onOpenSSH: openSSH(nodeId:username:)
+                        onOpenSSH: { nodeId, username in
+                            openSSH(nodeId: nodeId, username: username)
+                        }
                     )
                 }
                 Tab("Paired", systemImage: "server.rack", value: RootTab.paired) {
                     pairedList
+                }
+                Tab("Notifications", systemImage: "bell", value: RootTab.notifications) {
+                    NotificationHistoryView(
+                        servers: servers,
+                        onOpen: { target in
+                            pendingPushTarget = target
+                            resolvePendingPushNotification()
+                        }
+                    )
                 }
             }
             .modifier(MinimizingTabBar())
@@ -165,7 +179,7 @@ struct ContentView: View {
             ) {
                 Button("Got it") { firstPairingName = nil }
             } message: {
-                Text("You're paired — Raemote reaches this server from anywhere, with no port forwarding or VPN.\n\nIt's worth confirming in your setup: switch between Wi-Fi and cellular and open the server on each. The first connection on a new network can take a few seconds while your devices find a path to each other.")
+                Text("Try opening this server on both Wi-Fi and cellular to confirm it works.")
             }
             .alert("Pair to this server?", isPresented: .constant(pendingPairing != nil)) {
                 Button("Pair") {
@@ -176,7 +190,7 @@ struct ContentView: View {
                 }
                 Button("Cancel", role: .cancel) { pendingPairing = nil }
             } message: {
-                Text("This will connect to the server whose identity ends in …\(pendingPairing?.nodeId.suffix(8) ?? ""). Only continue if you scanned the QR from your own machine or got its link directly.")
+                Text("Connect to the server ending in …\(pendingPairing?.nodeId.suffix(8) ?? "")?")
             }
             .alert(appOpenTitle, isPresented: .constant(pendingAppOpen != nil)) {
                 Button(pendingAppOpen?.isConnecting == true ? "Wait & Open" : "Connect & Open") {
@@ -221,6 +235,7 @@ struct ContentView: View {
                 consumePendingServerUpdateNotification()
             }
             .onReceive(NotificationCenter.default.publisher(for: .raemoteNotificationTapped)) { _ in
+                NotificationHistoryStore.shared.reload()
                 consumePendingPushNotification()
             }
             .overlay {
@@ -237,13 +252,26 @@ struct ContentView: View {
                 await bootstrap()
             }
             .onChange(of: scenePhase) { _, phase in
-                guard phase == .active else { return }
-                consumePendingServerUpdateNotification()
-                consumePendingPushNotification()
-                Task { await refreshAfterActivation() }
+                handleScenePhaseChange(phase)
             }
             .onOpenURL { handleDeepLink($0) }
         }
+    }
+
+    private func handleScenePhaseChange(_ phase: ScenePhase) {
+        if phase == .background {
+            // SSH shells belong to the foreground: switching apps, locking the
+            // screen, or the system suspending the app ends every live session
+            // and its connection. A brief .inactive (Control Center, a system
+            // alert) does not.
+            SSHSessionStore.shared.closeAll()
+            return
+        }
+        guard phase == .active else { return }
+        NotificationHistoryStore.shared.reload()
+        consumePendingServerUpdateNotification()
+        consumePendingPushNotification()
+        Task { await refreshAfterActivation() }
     }
 
     /// The iOS 26 tab bar hides itself while the list scrolls — the behaviour
@@ -267,7 +295,7 @@ struct ContentView: View {
                 ContentUnavailableView(
                     "No Servers Yet",
                     systemImage: "server.rack",
-                    description: Text("On your computer, run “raemote pair”, then tap + and scan the QR code.")
+                    description: Text("On your computer run “raemote pair”, then tap + and scan.")
                 )
             } else {
                 ForEach(servers) { server in
@@ -278,6 +306,7 @@ struct ContentView: View {
                 .onDelete(perform: deleteServers)
             }
         }
+        .raemoteListStyle()
     }
 
     // MARK: - Server updates
@@ -302,7 +331,7 @@ struct ContentView: View {
                 onVersion: { updateServerVersion(nodeId: server.nodeId, version: $0) },
                 onOpenApp: { openApp($0) },
                 onOpenSSH: {
-                    sshLoginTarget = SSHLoginTarget(server: server, username: nil)
+                    openSSH(nodeId: server.nodeId)
                 }
             )
         case .app(let key):
@@ -325,13 +354,16 @@ struct ContentView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 } header: {
-                    Text("Paste the raemote link from the server")
+                    Text("Pairing link")
                 } footer: {
-                    Text("On the server, run “raemote pair” to show this link and a QR code. It looks like raemote://bind?node=…&token=…")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    RaemoteNote(
+                        "Run “raemote pair” on the server to get this link.",
+                        helpTitle: "Manual setup",
+                        helpMessage: "On the server, run “raemote pair” to print a QR code and a link like raemote://bind?node=…&token=… Paste the whole link here."
+                    )
                 }
             }
+            .raemoteListStyle()
             .navigationTitle("Connect to Server")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -364,10 +396,10 @@ struct ContentView: View {
                 Text(showPairingCancel ? "Still connecting…" : "Connecting…")
                     .font(.headline)
                 if showPairingCancel {
-                    Button("Cancel Pairing", role: .cancel) {
+                    RaemoteSecondaryButton("Cancel Pairing") {
                         cancelBinding()
                     }
-                    .buttonStyle(.bordered)
+                    .frame(maxWidth: 180)
                 }
             }
             .padding(24)
@@ -549,9 +581,9 @@ struct ContentView: View {
     private var appOpenMessage: String {
         guard let pending = pendingAppOpen else { return "" }
         if pending.isConnecting {
-            return "Raemote is still working out a path to \(pending.serverName) — that is the slow part, and it is already on it. Opening the app now would only show a page waiting for a connection that isn’t there yet.\n\nIt usually takes a few seconds. This can keep working in the background either way."
+            return "\(pending.serverName) is still connecting."
         }
-        return "Raemote isn’t connected to \(pending.serverName) right now, so there is nothing to load yet.\n\nConnect & Open dials the server and opens the app as soon as it answers."
+        return "\(pending.serverName) isn’t connected yet."
     }
 
     /// Do what the alert offered: dial (or join the dial already in flight),
@@ -589,7 +621,7 @@ struct ContentView: View {
         if case .disconnected(let reason) = state, let reason, !reason.isEmpty {
             message += "\n\n\(reason)"
         }
-        return message + "\n\nMake sure the computer is awake and online, then try again."
+        return message + "\n\nMake sure the computer is awake and online."
     }
 
     /// A wait the user started by tapping an app, made visible: what the client
@@ -614,17 +646,17 @@ struct ContentView: View {
                     .contentTransition(.opacity)
                     .animation(.easeInOut(duration: 0.22), value: line)
                 Text(ConnectionCopy.elapsedText(elapsed))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.tertiary)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
                 if let hint = ConnectionCopy.hint(elapsed: elapsed) {
                     Text(hint)
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
+                        .lineLimit(2)
                 }
-                Button("Cancel") { cancelAppOpen() }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                RaemoteSecondaryButton("Cancel") { cancelAppOpen() }
+                    .frame(maxWidth: 180)
                     .padding(.top, 2)
             }
             .padding(22)
@@ -653,25 +685,31 @@ struct ContentView: View {
     }
 
     private func serverRow(_ server: Server) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(server.displayName)
-                .font(.headline)
-            if !server.name.trimmingCharacters(in: .whitespaces).isEmpty,
-               let reported = server.reportedName, !reported.isEmpty {
-                Text(reported)
-                    .font(.caption)
+        HStack(spacing: RaemoteMetrics.spacing) {
+            RaemoteIcon(systemName: "server.rack")
+            VStack(alignment: .leading, spacing: 3) {
+                Text(server.displayName)
+                    .font(.headline)
+                    .lineLimit(1)
+                if !server.name.trimmingCharacters(in: .whitespaces).isEmpty,
+                   let reported = server.reportedName, !reported.isEmpty {
+                    Text(reported)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Text("\(server.apps.count) app\(server.apps.count == 1 ? "" : "s")")
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            Text("\(server.apps.count) app\(server.apps.count == 1 ? "" : "s")")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
+            Spacer(minLength: 8)
             if isServerUpdateAvailable(server) {
-                Label("Update available", systemImage: "arrow.down.circle")
-                    .font(.caption2)
+                Image(systemName: "arrow.down.circle.fill")
                     .foregroundStyle(.orange)
+                    .accessibilityLabel("Update available")
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 2)
     }
 
     // MARK: - URI Parser
@@ -704,22 +742,35 @@ struct ContentView: View {
             RecentSSHStore.shared.removeAll(nodeId: server.nodeId)
             SSHSessionStore.shared.closeAll(nodeId: server.nodeId)
             ProxyPortStore.forget(nodeId: server.nodeId)
+            NotificationHistoryStore.shared.removeAll(nodeId: server.nodeId)
             PushRegistrationManager.shared.serverRemoved(nodeId: server.nodeId)
         }
         Task { await refreshUpdateNotifications() }
     }
 
-    /// Pulled out of the tab builder: a nested `first(where:)` closure there
-    /// made Xcode 27's type checker give up on the whole `TabView` expression.
-    private func openSSH(nodeId: String, username: String) {
+    /// Open an SSH session to a server: resume the hidden live session if
+    /// there is one (matching the username when the entry names one), else
+    /// show the login sheet. The store keys sessions by node id, so several
+    /// servers can keep their shells alive side by side while the app stays
+    /// in the foreground.
+    private func openSSH(nodeId: String, username: String? = nil) {
         guard let server = servers.first(where: { $0.nodeId == nodeId }) else { return }
-        sshLoginTarget = SSHLoginTarget(server: server, username: username)
+        let store = SSHSessionStore.shared
+        store.discardFinished(nodeId: nodeId)
+        if let session = store.liveSession(nodeId: nodeId, username: username) {
+            store.markOpened(session.key)
+            path.append(.sshSession(session.key))
+        } else {
+            sshLoginTarget = SSHLoginTarget(server: server, username: username)
+        }
     }
 
     /// Startup work, pulled out of the view body so the Swift 6 type checker
     /// doesn't time out on one very long modifier chain.
     private func bootstrap() async {
         loadServers()
+        NotificationHistoryStore.shared.start()
+        NotificationHistoryStore.shared.reload()
         PushRegistrationManager.shared.serversDidChange(servers)
         RaemoteStoreKitManager.shared.start()
         if !didChooseInitialTab {
@@ -816,13 +867,7 @@ struct ContentView: View {
         case .ssh(let nodeId, let username):
             guard nodeId == server.nodeId else { return }
             path = [.server(server)]
-            if let session = SSHSessionStore.shared.sessions.values.first(where: {
-                $0.key.nodeId == nodeId && (username == nil || $0.username == username)
-            }) {
-                path.append(.sshSession(session.key))
-            } else {
-                sshLoginTarget = SSHLoginTarget(server: server, username: username)
-            }
+            openSSH(nodeId: nodeId, username: username)
         }
     }
 
@@ -871,13 +916,7 @@ struct ContentView: View {
             pendingDeepLink = nil
             selectedTab = .paired
             path = [.server(server)]
-            if let session = SSHSessionStore.shared.sessions.values.first(where: {
-                $0.key.nodeId == nodeId && (link.username == nil || $0.username == link.username)
-            }) {
-                path.append(.sshSession(session.key))
-            } else {
-                sshLoginTarget = SSHLoginTarget(server: server, username: link.username)
-            }
+            openSSH(nodeId: nodeId, username: link.username)
             return
         }
         var newPath: [Route] = [.server(server)]

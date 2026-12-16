@@ -32,6 +32,11 @@ final class NotificationService: UNNotificationServiceExtension {
         if let target = processed.target {
             best.userInfo["raemote.target"] = target.userInfoValue
         }
+        // Record the history row here (the extension is the one place that sees
+        // every delivered notification first); the marker keeps the app's
+        // foreground/tap path from appending a duplicate.
+        RaemoteNotificationHistoryStore.shared.record(processed: processed)
+        best.userInfo[RaemoteNotificationHistoryPayload.recordedKey] = true
         // The app sees a resolved target, not the ciphertext. If the app gets a
         // raw envelope in a foreground delivery, it can still decrypt it with
         // the same shared keyring.

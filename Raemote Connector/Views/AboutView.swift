@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A plain-language explanation of what Raemote is, how it trusts devices, and
-/// where to name this device.
+/// Plain-language answers about Raemote, each one line with the long version
+/// behind a "?" button, plus this device's name and key shortcuts.
 struct AboutView: View {
     /// Node ids of the bound servers to push a renamed device name to.
     let nodeIds: [String]
@@ -15,57 +15,118 @@ struct AboutView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    Text("Reach the web apps on your own computer — from your phone.")
-                        .font(.title3.weight(.semibold))
-                        .fixedSize(horizontal: false, vertical: true)
+            List {
+                Section {
+                    HStack(spacing: RaemoteMetrics.spacing) {
+                        RaemoteIcon(
+                            systemName: "house.fill",
+                            color: .blue,
+                            size: RaemoteMetrics.iconSizeLarge
+                        )
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Raemote")
+                                .font(.headline)
+                            Text("Your computer's apps, anywhere.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
 
-                    section("What this app does") {
-                        Text("It connects to a Raemote server on your computer and shows the web apps it finds there — Jellyfin, Home Assistant, a dev server — so you can open them anywhere.")
+                Section("This Device") {
+                    HStack(spacing: RaemoteMetrics.spacing) {
+                        RaemoteIcon(systemName: "iphone", color: .blue)
+                        TextField("Device name", text: $deviceName)
+                            .textInputAutocapitalization(.words)
+                            .autocorrectionDisabled()
+                            .onChange(of: deviceName) { _, newValue in
+                                scheduleSave(newValue)
+                            }
+                    }
+                    Text("Shown on your servers.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
+
+                Section("Features") {
+                    VStack(spacing: 6) {
+                        RaemoteSecondaryButton("Raemote Pro", systemImage: "sparkles") {
+                            showPro = true
+                        }
+                        Text("5,000 notifications/day · 10 devices · 10 servers")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                            .frame(maxWidth: .infinity, alignment: .center)
                     }
 
-                    section("Your phone is a trusted device") {
-                        Text("When you scan the server's pairing code, your phone and the server recognize each other by a private key kept on each device. There is no account and no password.")
-                        Text("The server only accepts devices you paired. You can remove any device from the server at any time with `raemote devices revoke <id>`.")
+                    VStack(spacing: 6) {
+                        RaemoteSecondaryButton("SSH Public Key", systemImage: "key") {
+                            showSSHKey = true
+                        }
+                        Text("Passwordless logins; key stays on this device.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                            .frame(maxWidth: .infinity, alignment: .center)
                     }
+                }
 
-                    proSection
+                Section("How It Works") {
+                    infoRow(
+                        icon: "app.badge.fill",
+                        color: .blue,
+                        title: "Your Apps",
+                        summary: "Open web apps on your computer from your phone.",
+                        detail: "It connects to a Raemote server on your computer and shows the web apps it finds there — Jellyfin, Home Assistant, a dev server — so you can open them anywhere."
+                    )
+                    infoRow(
+                        icon: "lock.shield.fill",
+                        color: .green,
+                        title: "Trusted Devices",
+                        summary: "Only devices you paired can connect.",
+                        detail: "When you scan the server's pairing code, your phone and the server recognize each other by a private key kept on each device. There is no account and no password. The server only accepts devices you paired. You can remove any device from the server at any time with `raemote devices revoke <id>`."
+                    )
+                    infoRow(
+                        icon: "network",
+                        color: .indigo,
+                        title: "Encrypted",
+                        summary: "End-to-end encrypted; relays cannot read traffic.",
+                        detail: "The connection is end-to-end encrypted. It goes directly between your phone and computer when possible; otherwise a relay forwards the encrypted traffic without being able to read it. Nothing is exposed to the public Internet."
+                    )
+                    infoRow(
+                        icon: "questionmark.circle.fill",
+                        color: .orange,
+                        title: "Apps Missing?",
+                        summary: "Run `raemote discover` on the server.",
+                        detail: "Make sure they're running on the computer and answer an HTTP request. On the server, run `raemote discover`, or add one by hand with `raemote apps add myserver 8080`."
+                    )
+                    infoRow(
+                        icon: "safari.fill",
+                        color: .gray,
+                        title: "Not Secure Warning",
+                        summary: "A Safari setting for loopback HTTP, not a connection problem.",
+                        detail: "Apps open in Safari's own viewer over a plain HTTP connection to your phone's loopback — the actual network hop is end-to-end encrypted by iroh, so nothing is exposed. Safari can still show its \"Not Secure Connection Warning\" page, because that's a Safari setting, not a problem with the connection. To stop it: Settings → Apps → Safari → Privacy & Security → turn off \"Not Secure Connection Warning\"."
+                    )
+                }
 
-                    deviceNameSection
-
-                    sshSection
-
-                    section("Private by default") {
-                        Text("The connection is end-to-end encrypted. It goes directly between your phone and computer when possible; otherwise a relay forwards the encrypted traffic without being able to read it. Nothing is exposed to the public Internet.")
-                    }
-
-                    section("If your apps don't appear") {
-                        Text("Make sure they're running on the computer and answer an HTTP request. On the server, run `raemote discover`, or add one by hand with `raemote apps add myserver 8080`.")
-                    }
-
-                    section("Seeing a \"Not Secure\" warning?") {
-                        Text("Apps open in Safari's own viewer over a plain HTTP connection to your phone's loopback — the actual network hop is end-to-end encrypted by iroh, so nothing is exposed. Safari can still show its \"Not Secure Connection Warning\" page, because that's a Safari setting, not a problem with the connection. To stop it: Settings → Apps → Safari → Privacy & Security → turn off \"Not Secure Connection Warning\".")
-                    }
-
-                    Divider()
-
+                Section {
                     Text(version)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-
-                    NavigationLink("Third-party licenses") {
+                        .frame(maxWidth: .infinity, alignment: .center)
+                    NavigationLink("Third-party Licenses") {
                         ThirdPartyLicensesView()
                     }
-                    .font(.footnote)
-
                     if let url = URL(string: "https://github.com/raemote/raemote_cli") {
-                        Link("Setup guide and documentation", destination: url)
-                            .font(.footnote)
+                        Link("Setup Guide & Docs", destination: url)
                     }
                 }
-                .padding()
             }
+            .raemoteListStyle()
             .navigationTitle("About Raemote")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -83,73 +144,27 @@ struct AboutView: View {
         }
     }
 
-    private var proSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Raemote Pro")
-                .font(.headline)
-            Button {
-                showPro = true
-            } label: {
-                Label("View Raemote Pro", systemImage: "sparkles")
-                    .frame(maxWidth: .infinity)
+    private func infoRow(
+        icon: String,
+        color: Color,
+        title: String,
+        summary: String,
+        detail: String
+    ) -> some View {
+        HStack(alignment: .center, spacing: RaemoteMetrics.spacing) {
+            RaemoteIcon(systemName: icon, color: color)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.body)
+                Text(summary)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
-            Text("5,000 notifications per day, 10 devices, and 10 servers.")
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            RaemoteHelpButton(title: title, message: detail)
         }
-    }
-
-    private var sshSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("SSH")
-                .font(.headline)
-            Button {
-                showSSHKey = true
-            } label: {
-                Label("This device's SSH public key", systemImage: "key")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
-            Text("Use it for passwordless logins. The private key never leaves this device.")
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var deviceNameSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("This device")
-                .font(.headline)
-            TextField("Device name", text: $deviceName)
-                .textInputAutocapitalization(.words)
-                .autocorrectionDisabled()
-                .padding(10)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
-                .onChange(of: deviceName) { _, newValue in
-                    scheduleSave(newValue)
-                }
-            Text("Shown on your server so you can tell your devices apart when pairing or revoking them.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    @ViewBuilder
-    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.headline)
-            content()
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
+        .padding(.vertical, 2)
     }
 
     /// Persist immediately, then push the name to the servers after a pause so

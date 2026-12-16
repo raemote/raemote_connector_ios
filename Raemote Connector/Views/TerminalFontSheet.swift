@@ -27,6 +27,7 @@ struct TerminalFontSheet: View {
                 familySection
                 resetSection
             }
+            .raemoteListStyle()
             .navigationTitle("Terminal Font")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -58,7 +59,11 @@ struct TerminalFontSheet: View {
         } header: {
             Text("Preview")
         } footer: {
-            Text("Pinching the terminal changes the size of that session for as long as it stays open; a size chosen here applies to every session and replaces it.")
+            RaemoteNote(
+                "Changes apply live to every session.",
+                helpTitle: "Terminal font size",
+                helpMessage: "Pinching the terminal changes the size of that session for as long as it stays open; a size chosen here applies to every session and replaces it."
+            )
         }
     }
 
@@ -80,7 +85,7 @@ struct TerminalFontSheet: View {
             } maximumValueLabel: {
                 Text("A").font(.system(size: 20, weight: .semibold))
             }
-            Button("Use the Default Size") {
+            RaemoteSecondaryButton("Use Default Size") {
                 update(settings.settingSize(nil))
             }
             .disabled(settings.size == nil)
@@ -98,16 +103,22 @@ struct TerminalFontSheet: View {
         } header: {
             Text("Font")
         } footer: {
-            Text(families.isEmpty
-                 ? "This device reports no extra monospaced fonts, so the terminal keeps its own."
-                 : "Default leaves the choice to the terminal emulator. Only monospaced fonts this device can render are listed — anything else would break the grid.")
+            RaemoteNote(
+                families.isEmpty
+                    ? "No extra monospaced fonts on this device."
+                    : "Monospaced fonts only.",
+                helpTitle: "Terminal fonts",
+                helpMessage: families.isEmpty
+                    ? "This device reports no extra monospaced fonts, so the terminal keeps its own."
+                    : "Default leaves the choice to the terminal emulator. Only monospaced fonts this device can render are listed — anything else would break the grid."
+            )
         }
     }
 
     @ViewBuilder
     private var resetSection: some View {
         Section {
-            Button("Reset to Default", role: .destructive) {
+            RaemoteSecondaryButton("Reset to Default", role: .destructive) {
                 update(.default)
             }
             .disabled(settings.isDefault)
@@ -141,6 +152,7 @@ struct TerminalFontSheet: View {
             }
             .contentShape(.rect)
         }
+        .buttonStyle(.plain)
         .accessibilityAddTraits(settings.family == family ? [.isSelected] : [])
     }
 

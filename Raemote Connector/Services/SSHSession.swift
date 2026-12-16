@@ -28,14 +28,14 @@ private final class SSHIOHandlers: @unchecked Sendable {
     }
 }
 
-/// One live SSH session, created when the user taps "SSH Shell" and destroyed
-/// when they leave the session screen.
+/// One live SSH session, created when the user logs in and destroyed when the
+/// session ends, the user disconnects, or the app leaves the foreground.
 ///
 /// It owns the terminal model (an `InMemoryTerminalSession`, whose bytes are
 /// delivered by `SSHTransport`) and the transport. The terminal model is kept
-/// by this object, not by the SwiftUI view, so a view can be torn down and
-/// rebuilt without killing the shell — that is what makes switching to another
-/// app and back feel like a suspended session rather than a logout.
+/// by this object, not by the SwiftUI view, so going back (or switching to
+/// another app/server) hides the screen without killing the shell — that is
+/// what makes returning to it resume the same session with scrollback intact.
 @MainActor
 @Observable
 final class SSHSession {
@@ -54,6 +54,15 @@ final class SSHSession {
     let username: String
     let displayName: String
     private(set) var state: State = .connecting
+
+    /// Whether this session is still (or still becoming) a live shell that can
+    /// be resumed rather than a dead one awaiting dismissal.
+    var isLive: Bool {
+        switch state {
+        case .connecting, .connected: return true
+        case .failed, .closed: return false
+        }
+    }
 
     /// Bytes from sshd go into the terminal model. The SwiftUI surface calls
     /// `receive` through this closure before it is mounted, so nothing is lost.

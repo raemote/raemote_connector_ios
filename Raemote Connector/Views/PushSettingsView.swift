@@ -2,8 +2,6 @@ import StoreKit
 import SwiftUI
 
 /// Per-server notification controls plus the invisible-account Pro plan.
-/// Kept deliberately small: one toggle, one test send, and a transparent
-/// subscription surface with restore and account deletion.
 struct PushSettingsView: View {
     let server: Server
     let irohService: IrohService
@@ -48,34 +46,38 @@ struct PushSettingsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Notifications")
                             Text(enabled ? "On for this server" : "Off")
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
                     }
                     .disabled(busy || manager.isBusy(nodeId: server.nodeId))
 
                     if enabled {
-                        Button("Send Test Notification", systemImage: "paperplane") {
+                        RaemotePrimaryButton("Send Test Notification", systemImage: "paperplane") {
                             sendTest()
                         }
                         .disabled(busy)
                     }
                 } header: {
-                    Text("Raemote Notifications")
+                    Text("This Server")
                 } footer: {
-                    Text("The title, body, and tap destination are encrypted on this server with a key that only this iPhone holds. The relay sees routing metadata and ciphertext, never the content.")
+                    RaemoteNote(
+                        "Encrypted end to end. Only this iPhone can read content.",
+                        helpTitle: "Private notifications",
+                        helpMessage: "The title, body, and tap destination are encrypted on this server with a key that only this iPhone holds. The relay sees routing metadata and ciphertext, never the content."
+                    )
                 }
 
                 Section("Relay") {
                     LabeledContent("Server", value: server.displayName)
-                    LabeledContent("Push state", value: serverStatusDescription)
+                    LabeledContent("State", value: serverStatusDescription)
                     LabeledContent("Relay", value: RaemotePushConfiguration.relayURLString ?? "Not configured")
                     LabeledContent("Account", value: RaemotePushConfiguration.entitlementURLString ?? "Not configured")
                     if let deviceId = serverStatus?.deviceId {
-                        LabeledContent("Relay device", value: String(deviceId.prefix(8)) + "…")
+                        LabeledContent("Device", value: String(deviceId.prefix(8)) + "…")
                     }
                     if manager.authorizationStatus == .denied {
-                        Button("Open Notification Settings", systemImage: "gear") {
+                        RaemoteSecondaryButton("Open Notification Settings", systemImage: "gear") {
                             if let url = URL(string: UIApplication.openSettingsURLString) {
                                 openURL(url)
                             }
@@ -86,26 +88,35 @@ struct PushSettingsView: View {
                 if let errorMessage {
                     Section {
                         Text(errorMessage)
+                            .font(.footnote)
                             .foregroundStyle(.red)
+                            .lineLimit(3)
                     }
                 }
                 if let statusMessage {
                     Section {
                         Text(statusMessage)
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
+                            .lineLimit(2)
                     }
                 }
 
                 proSection
 
                 Section {
-                    Button("Delete Raemote Account", role: .destructive) {
+                    RaemoteSecondaryButton("Delete Raemote Account", role: .destructive) {
                         showDeleteAccount = true
                     }
                 } footer: {
-                    Text("This deletes the invisible account, server credentials, device bindings, and notification keys held by Raemote. It does not cancel an App Store subscription; manage that from your Apple ID.")
+                    RaemoteNote(
+                        "Removes your invisible account and push keys.",
+                        helpTitle: "Delete Raemote account",
+                        helpMessage: "This deletes the invisible account, server credentials, device bindings, and notification keys held by Raemote. It does not cancel an App Store subscription; manage that from your Apple ID."
+                    )
                 }
             }
+            .raemoteListStyle()
             .navigationTitle("Notifications")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -134,7 +145,7 @@ struct PushSettingsView: View {
 
     private var serverStatusDescription: String {
         guard let serverStatus else { return "Unknown" }
-        if !serverStatus.enabled { return "Relay not configured on server" }
+        if !serverStatus.enabled { return "Relay not configured" }
         return serverStatus.registered ? "Registered" : "Waiting for this iPhone"
     }
 
@@ -142,34 +153,25 @@ struct PushSettingsView: View {
     private var proSection: some View {
         Section {
             if store.isLoading && store.products.isEmpty {
-                HStack(spacing: 10) {
+                HStack(spacing: RaemoteMetrics.spacing) {
                     ProgressView()
                     Text("Loading plans…")
                         .foregroundStyle(.secondary)
                 }
             } else if store.products.isEmpty {
-                Text("Subscription options are unavailable right now.")
+                Text("Plans unavailable right now.")
                     .foregroundStyle(.secondary)
-                Button("Reload", systemImage: "arrow.clockwise") {
+                RaemoteSecondaryButton("Reload", systemImage: "arrow.clockwise") {
                     Task { await store.loadProducts() }
                 }
             } else {
                 ForEach(store.products, id: \.id) { product in
-                    Button {
+                    RaemotePlanButton(
+                        title: product.displayName,
+                        price: product.displayPrice,
+                        detail: product.description
+                    ) {
                         Task { await store.purchase(product) }
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(product.displayName)
-                                Text(product.description)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(2)
-                            }
-                            Spacer()
-                            Text(product.displayPrice)
-                                .font(.body.weight(.semibold))
-                        }
                     }
                     .disabled(store.isPurchasing)
                 }
@@ -183,12 +185,12 @@ struct PushSettingsView: View {
                 }
             }
 
-            Button("Restore Purchases", systemImage: "arrow.clockwise") {
+            RaemoteSecondaryButton("Restore Purchases", systemImage: "arrow.clockwise") {
                 Task { await store.restore() }
             }
             .disabled(store.isLoading || store.isPurchasing)
 
-            Button("Manage Subscription", systemImage: "person.crop.circle") {
+            RaemoteSecondaryButton("Manage Subscription", systemImage: "person.crop.circle") {
                 if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
                     openURL(url)
                 }
@@ -196,13 +198,18 @@ struct PushSettingsView: View {
 
             if let error = store.errorMessage {
                 Text(error)
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(.red)
+                    .lineLimit(2)
             }
         } header: {
             Text("Raemote Pro")
         } footer: {
-            Text("Payment is charged to your Apple ID at confirmation. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel it in your Apple ID settings. Refunds immediately return the account to the free plan.\n\nTerms: https://raemote.github.io\nPrivacy: https://raemote.github.io")
+            RaemoteNote(
+                "Auto-renews until cancelled. Manage in your Apple ID.",
+                helpTitle: "Subscription terms",
+                helpMessage: "Payment is charged to your Apple ID at confirmation. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel it in your Apple ID settings. Refunds immediately return the account to the free plan.\n\nTerms: https://raemote.github.io\nPrivacy: https://raemote.github.io"
+            )
         }
     }
 
@@ -216,7 +223,7 @@ struct PushSettingsView: View {
             do {
                 try await manager.setPushEnabled(value, for: server)
                 enabled = value
-                statusMessage = value ? "Notification registration updated." : "Notifications turned off."
+                statusMessage = value ? "Notifications on." : "Notifications off."
                 await refreshServerStatus()
             } catch {
                 enabled = manager.isPushEnabled(nodeId: server.nodeId)
@@ -233,7 +240,7 @@ struct PushSettingsView: View {
             defer { busy = false }
             do {
                 try await manager.sendTest(to: server)
-                statusMessage = "Test notification accepted by the relay."
+                statusMessage = "Test notification sent."
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -251,8 +258,7 @@ struct PushSettingsView: View {
                 serverStatus = try? JSONDecoder().decode(ServerPushStatus.self, from: body)
             }
         } catch {
-            // The toggle still works once the server is reachable; this row is
-            // diagnostics, not a precondition.
+            // Diagnostics only.
         }
     }
 
@@ -266,7 +272,7 @@ struct PushSettingsView: View {
                 errorMessage = error
             } else {
                 enabled = false
-                statusMessage = "Raemote account deleted. App Store billing is unchanged."
+                statusMessage = "Raemote account deleted."
             }
         }
     }

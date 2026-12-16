@@ -29,9 +29,11 @@ struct ThirdPartyLicensesView: View {
     var body: some View {
         List {
             Section {
-                Text("Raemote Connector is licensed AGPL-3.0-or-later. The components below are used unmodified as Swift package dependencies; their license texts are reproduced in full.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                RaemoteNote(
+                    "Raemote Connector is AGPL-3.0-or-later.",
+                    helpTitle: "Third-party licenses",
+                    helpMessage: "The components below are used unmodified as Swift package dependencies; their license texts are reproduced in full."
+                )
             } header: {
                 Text("About these notices")
             }
@@ -43,6 +45,7 @@ struct ThirdPartyLicensesView: View {
                 }
             }
         }
+        .raemoteListStyle()
         .navigationTitle("Third-party licenses")
         .navigationBarTitleDisplayMode(.inline)
     }

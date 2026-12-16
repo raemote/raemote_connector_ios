@@ -33,7 +33,7 @@ struct ConnectionLogView: View {
                         ContentUnavailableView(
                             "No Connection Events",
                             systemImage: "waveform.path.ecg",
-                            description: Text("Events appear here as this app connects to the server. Reopen by long-pressing the Connection row.")
+                            description: Text("Events appear here while the app connects.")
                         )
                         .listRowBackground(Color.clear)
                     }
@@ -45,6 +45,7 @@ struct ConnectionLogView: View {
                     }
                 }
             }
+            .raemoteListStyle()
             .navigationTitle("Connection Logs")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -109,17 +110,17 @@ struct ConnectionLogView: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 Text(entry.date.formatted(.dateTime.hour().minute().second().secondFraction(.fractional(3))))
-                    .font(.caption2.monospaced())
+                    .font(.footnote.monospaced())
                     .foregroundStyle(.secondary)
                 // Endpoint-wide events belong to no single server — say so.
                 if entry.nodeId == nil {
                     Text("all servers")
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
             }
             Text(entry.message)
-                .font(.caption.monospaced())
+                .font(.footnote.monospaced())
                 .textSelection(.enabled)
         }
         .padding(.vertical, 1)

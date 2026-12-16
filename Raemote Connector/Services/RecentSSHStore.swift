@@ -4,8 +4,9 @@ import Foundation
 ///
 /// A session belongs to one app launch (its iroh connection dies with the
 /// process), so what is worth remembering is "I connected as alice to this
-/// server". Tapping a row starts a fresh session with the same username and
-/// asks for the password again — nothing secret is written to disk.
+/// server". Tapping a row resumes a live hidden session for that destination
+/// when one exists, otherwise it starts a fresh login with the same username —
+/// nothing secret is written to disk.
 @MainActor
 @Observable
 final class RecentSSHStore {

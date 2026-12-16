@@ -73,7 +73,8 @@ struct InviteAccessView: View {
                     }
                     .disabled(selectableApps.isEmpty || isMinting)
                 } footer: {
-                    Text("The invited device can never get more than this device has.")
+                    Text("The new device can never get more than this device has.")
+                        .lineLimit(2)
                 }
 
                 if limited {
@@ -95,20 +96,13 @@ struct InviteAccessView: View {
                         Text("Apps to open")
                     } footer: {
                         Text(grantSummary)
+                            .lineLimit(2)
                     }
                 }
 
                 Section {
-                    Button {
+                    RaemotePrimaryButton("Create Invitation", isLoading: isMinting) {
                         onCreate(limited ? grantPorts : nil)
-                    } label: {
-                        HStack {
-                            Text("Create Invitation")
-                            Spacer()
-                            if isMinting {
-                                ProgressView()
-                            }
-                        }
                     }
                     .disabled(isMinting || (limited && grantPorts.isEmpty))
                 }
@@ -118,9 +112,11 @@ struct InviteAccessView: View {
                         Text(errorMessage)
                             .font(.footnote)
                             .foregroundStyle(.red)
+                            .lineLimit(3)
                     }
                 }
             }
+            .raemoteListStyle()
             .navigationTitle("Invite Device")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -149,7 +145,7 @@ struct InviteAccessView: View {
                     Text(title)
                         .foregroundStyle(.primary)
                     Text(subtitle)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -176,7 +172,7 @@ struct InviteAccessView: View {
                     .font(.headline)
                     .foregroundStyle(.primary)
                 Text("\(app.port)")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
@@ -215,13 +211,12 @@ struct InviteAccessView: View {
     private var grantSummary: String {
         guard !grantPorts.isEmpty else { return "Nothing selected yet." }
         let list = grantPorts.map(String.init).joined(separator: ", ")
-        var lines = ["Will grant ports \(list)."]
         let along = InviteAccess.alsoGrantedApps(apps: apps, selected: checked)
         if !along.isEmpty {
             let names = along.map(\.name).joined(separator: ", ")
-            lines.append("Also opens \(names) — apps sharing a granted port are allowed together.")
+            return "Grants ports \(list). Also opens: \(names) (same port)."
         }
-        return lines.joined(separator: " ")
+        return "Grants ports \(list)."
     }
 }
 
