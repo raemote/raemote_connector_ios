@@ -29,7 +29,7 @@ team id; then select the **Raemote Connector** scheme and run.
 | `RAEMOTE_BUNDLE_ID` | Unique reverse-DNS bundle id, e.g. `com.yourname.raemote`. Leave the placeholder for simulator builds. |
 | `RAEMOTE_DEVELOPMENT_TEAM` | Apple Developer team id for device builds; empty for simulator only. |
 | `RAEMOTE_APP_GROUP` / `RAEMOTE_KEYCHAIN_GROUP` | App Group for the Notification Service Extension and a shared Keychain access group for push keys. Create both for your bundle id in the developer portal. |
-| `RAEMOTE_PUSH_RELAY_URL` / `RAEMOTE_ENTITLEMENT_URL` | Optional overrides for self-hosted or loopback Workers. `Shared.xcconfig` already selects the hosted pair: Debug → `raemote-push-sandbox` + `raemote-entitlement-sandbox`; Release → `raemote-push` + `raemote-entitlement`. Plain HTTP is accepted only for exact loopback hosts. |
+| `RAEMOTE_PUSH_RELAY_URL` / `RAEMOTE_ENTITLEMENT_URL` | Optional overrides for self-hosted or loopback Workers. `Shared.xcconfig` already selects the hosted pair: Debug → `raemote-push-sandbox` + `raemote-entitlement-sandbox`; Release (TestFlight/App Review/App Store) → `raemote-push` + `raemote-entitlement`. Plain HTTP is accepted only for exact loopback hosts. |
 
 The device's iroh identity is generated on first run and stored in the Keychain
 under that bundle id. Changing the bundle id later makes the app look like a
@@ -47,6 +47,27 @@ xcodebuild -project "Raemote Connector.xcodeproj" -scheme "Raemote Connector" \
   -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
 
+## Archiving for TestFlight / App Store
+
+Use the archive script rather than editing `Local.xcconfig`:
+
+```sh
+scripts/archive.sh production
+scripts/archive.sh sandbox [archive-path]   # optional pre-release sandbox test
+```
+
+The default `production` archive is used for TestFlight, App Review, and the
+App Store. It passes both production URLs as build-setting overrides (so a
+local `Local.xcconfig` override cannot leak in), then verifies that the built
+Info.plist contains the expected relay/entitlement URLs and
+`RaemoteAPSEnvironment=production`, and that the signed app has
+`aps-environment=production`.
+
+Release builds use production APNs; production entitlement accepts both
+Production and Sandbox StoreKit transactions, so TestFlight and App Review
+purchases work against the production services without switching URLs. Debug
+builds continue to use the sandbox pair.
+
 ## Contributor notes
 
 - `scripts/vendor-deps.lock.json` pins all Swift packages and binary
@@ -55,12 +76,12 @@ xcodebuild -project "Raemote Connector.xcodeproj" -scheme "Raemote Connector" \
   entries pointing at `Vendor/...` (not remote package references).
 - Bundle id comes from `Config/Shared.xcconfig` plus the local override; derive
   the Keychain service from `Bundle.main.bundleIdentifier` at runtime.
-- For a TestFlight validation build, temporarily override both
-  `RAEMOTE_PUSH_RELAY_URL` and `RAEMOTE_ENTITLEMENT_URL` in `Local.xcconfig` to
-  the sandbox pair, then archive. Before archiving the App Store Release build,
-  remove those overrides so `Shared.xcconfig` selects production. The sandbox
-  push relay accepts both development and production APNs tokens, so TestFlight
-  push works even though TestFlight builds use production APNs.
+- Release archives (TestFlight, App Review, App Store) use the production pair
+  through `scripts/archive.sh production`; production entitlement accepts both
+  Production and Sandbox StoreKit transactions. The sandbox pair remains for
+  Debug builds and optional `scripts/archive.sh sandbox` validation builds.
+  Both App Store Connect Server Notifications URLs point at the production
+  entitlement.
 - App Group and shared Keychain group identifiers are compile-time settings
   (build settings expand into the Info.plist); the installed app's build must
   match what the Notification Service Extension expects.
