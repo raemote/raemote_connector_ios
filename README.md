@@ -57,9 +57,12 @@ and command-line builds.
   quota through any push-enabled server, and links to Raemote Pro. `Shared.xcconfig`
   chooses the hosted pair by build configuration: Debug uses the sandbox
   entitlement + push relay (`raemote-entitlement-sandbox`, `raemote-push-sandbox`),
-  Release/TestFlight/App Store uses the production pair (`raemote-entitlement`,
-  `raemote-push`). Self-hosted or loopback Workers are optional overrides in
-  `Config/Local.xcconfig` (`RAEMOTE_PUSH_RELAY_URL`, `RAEMOTE_ENTITLEMENT_URL`).
+  Release/App Store uses the production pair (`raemote-entitlement`,
+  `raemote-push`). A TestFlight validation build should point both URLs at the
+  sandbox pair until App Store submission (the sandbox relay accepts TestFlight's
+  production APNs tokens); override them in `Config/Local.xcconfig` for that
+  archive (see BUILDING.md). Self-hosted or loopback Workers use the same
+  override.
 - **Raemote Pro** — an optional auto-renewable subscription for higher daily
   notification quota and more devices/servers (limits come from the relay's
   plan policy via `GET /v1/plans`, so they are configuration, not an app

@@ -55,6 +55,12 @@ xcodebuild -project "Raemote Connector.xcodeproj" -scheme "Raemote Connector" \
   entries pointing at `Vendor/...` (not remote package references).
 - Bundle id comes from `Config/Shared.xcconfig` plus the local override; derive
   the Keychain service from `Bundle.main.bundleIdentifier` at runtime.
+- For a TestFlight validation build, temporarily override both
+  `RAEMOTE_PUSH_RELAY_URL` and `RAEMOTE_ENTITLEMENT_URL` in `Local.xcconfig` to
+  the sandbox pair, then archive. Before archiving the App Store Release build,
+  remove those overrides so `Shared.xcconfig` selects production. The sandbox
+  push relay accepts both development and production APNs tokens, so TestFlight
+  push works even though TestFlight builds use production APNs.
 - App Group and shared Keychain group identifiers are compile-time settings
   (build settings expand into the Info.plist); the installed app's build must
   match what the Notification Service Extension expects.
