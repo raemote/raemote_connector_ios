@@ -1,12 +1,14 @@
 #!/bin/sh
-# Archive a Release build with explicit hosted-service URLs.
+# Archive a Release build with explicit hosted-service URLs, export a
+# distribution-signed App Store Connect IPA, and verify both.
 #
-#   scripts/archive.sh production [archive-path]   # App Store Release
 #   scripts/archive.sh testflight [archive-path]   # TestFlight validation
+#   scripts/archive.sh production [archive-path]   # App Store Release
 #
 # Build-setting overrides take precedence over Local.xcconfig, so the archive
-# cannot accidentally pick the wrong environment. After archiving, the script
-# verifies the built Info.plist and signed APNs entitlement.
+# cannot accidentally pick the wrong environment. With automatic signing,
+# `xcodebuild archive` produces a development-signed archive; the distribution
+# signing (and production `aps-environment`) is applied by -exportArchive.
 set -eu
 
 REPO_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -34,6 +36,11 @@ case "$ARCHIVE_PATH" in
   /*) ;;
   *) ARCHIVE_PATH="$REPO_DIR/$ARCHIVE_PATH" ;;
 esac
+EXPORT_DIR="${ARCHIVE_PATH%.xcarchive}-ipa"
+if [ -e "$EXPORT_DIR" ]; then
+  echo "export directory already exists: $EXPORT_DIR" >&2
+  exit 1
+fi
 
 PROJECT="$REPO_DIR/Raemote Connector.xcodeproj"
 SCHEME="Raemote Connector"
@@ -48,9 +55,13 @@ echo "Push relay  : $RELAY_URL"
 echo "Entitlement : $ENTITLEMENT_URL"
 echo "APNs        : $APS_ENVIRONMENT"
 echo "Archive     : $ARCHIVE_PATH"
+echo "IPA         : $EXPORT_DIR"
 mkdir -p "$(dirname "$ARCHIVE_PATH")"
 
 cd "$REPO_DIR"
+# Do not override CODE_SIGN_IDENTITY globally here: the override also reaches
+# Swift package targets and conflicts with automatic signing. The archive is
+# development-signed; -exportArchive below signs it for distribution.
 xcodebuild \
   -project "$PROJECT" \
   -scheme "$SCHEME" \
@@ -58,8 +69,6 @@ xcodebuild \
   -destination 'generic/platform=iOS' \
   -archivePath "$ARCHIVE_PATH" \
   -allowProvisioningUpdates \
-  CODE_SIGN_STYLE=Automatic \
-  CODE_SIGN_IDENTITY="Apple Distribution" \
   RAEMOTE_PUSH_RELAY_URL="$RELAY_URL" \
   RAEMOTE_ENTITLEMENT_URL="$ENTITLEMENT_URL" \
   RAEMOTE_APS_ENVIRONMENT="$APS_ENVIRONMENT" \
@@ -72,45 +81,104 @@ if [ ! -f "$INFO_PLIST" ]; then
   exit 1
 fi
 
-python3 - "$APP_PATH" "$INFO_PLIST" "$RELAY_URL" "$ENTITLEMENT_URL" "$APS_ENVIRONMENT" <<'PY'
+EXPORT_OPTIONS=$(mktemp "${TMPDIR:-/tmp}/raemote-export-options.XXXXXX")
+EXTRACT_DIR=$(mktemp -d "${TMPDIR:-/tmp}/raemote-ipa.XXXXXX")
+cleanup() {
+  rm -rf "$EXPORT_OPTIONS" "$EXTRACT_DIR"
+}
+trap cleanup 0 1 2 15
+
+cat >"$EXPORT_OPTIONS" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>method</key>
+  <string>app-store-connect</string>
+  <key>destination</key>
+  <string>export</string>
+  <key>signingStyle</key>
+  <string>automatic</string>
+  <key>stripSwiftSymbols</key>
+  <true/>
+  <key>uploadSymbols</key>
+  <true/>
+</dict>
+</plist>
+PLIST
+
+xcodebuild \
+  -exportArchive \
+  -archivePath "$ARCHIVE_PATH" \
+  -exportPath "$EXPORT_DIR" \
+  -exportOptionsPlist "$EXPORT_OPTIONS" \
+  -allowProvisioningUpdates
+
+IPA_PATH=""
+for candidate in "$EXPORT_DIR"/*.ipa; do
+  if [ -f "$candidate" ]; then
+    IPA_PATH=$candidate
+    break
+  fi
+done
+if [ "$IPA_PATH" = "" ]; then
+  echo "export finished but no .ipa was found in $EXPORT_DIR" >&2
+  exit 1
+fi
+
+ditto -x -k "$IPA_PATH" "$EXTRACT_DIR"
+EXTRACTED_APP="$EXTRACT_DIR/Payload/Raemote Connector.app"
+
+python3 - "$INFO_PLIST" "$EXTRACTED_APP/Info.plist" "$EXTRACTED_APP" \
+  "$RELAY_URL" "$ENTITLEMENT_URL" "$APS_ENVIRONMENT" <<'PY'
 import plistlib
 import subprocess
 import sys
 
-app_path, info_path, relay_url, entitlement_url, aps_environment = sys.argv[1:]
-
-with open(info_path, "rb") as handle:
-    info = plistlib.load(handle)
+archive_info_path, ipa_info_path, ipa_app_path, relay_url, entitlement_url, expected_aps = sys.argv[1:]
 
 def fail(message):
     print(f"archive verification failed: {message}", file=sys.stderr)
     sys.exit(1)
 
-if info.get("RaemotePushRelayURL") != relay_url:
-    fail(f"RaemotePushRelayURL is {info.get('RaemotePushRelayURL')!r}, expected {relay_url!r}")
-if info.get("RaemoteEntitlementURL") != entitlement_url:
-    fail(f"RaemoteEntitlementURL is {info.get('RaemoteEntitlementURL')!r}, expected {entitlement_url!r}")
-if info.get("RaemoteAPSEnvironment") != aps_environment:
-    fail(f"RaemoteAPSEnvironment is {info.get('RaemoteAPSEnvironment')!r}, expected {aps_environment!r}")
+def load_plist(path):
+    try:
+        with open(path, "rb") as handle:
+            return plistlib.load(handle)
+    except (OSError, plistlib.InvalidFileException, ValueError) as error:
+        fail(f"could not read {path}: {error}")
+
+def check_info(path):
+    info = load_plist(path)
+    if info.get("RaemotePushRelayURL") != relay_url:
+        fail(f"RaemotePushRelayURL in {path} is {info.get('RaemotePushRelayURL')!r}, expected {relay_url!r}")
+    if info.get("RaemoteEntitlementURL") != entitlement_url:
+        fail(f"RaemoteEntitlementURL in {path} is {info.get('RaemoteEntitlementURL')!r}, expected {entitlement_url!r}")
+    if info.get("RaemoteAPSEnvironment") != expected_aps:
+        fail(f"RaemoteAPSEnvironment in {path} is {info.get('RaemoteAPSEnvironment')!r}, expected {expected_aps!r}")
+
+check_info(archive_info_path)
+check_info(ipa_info_path)
 
 try:
     output = subprocess.check_output(
-        ["codesign", "-d", "--entitlements", ":-", app_path],
+        ["codesign", "-d", "--entitlements", ":-", ipa_app_path],
         stderr=subprocess.DEVNULL,
     )
     entitlements = plistlib.loads(output)
-    if entitlements.get("aps-environment") != aps_environment:
-        fail(
-            f"signed aps-environment is {entitlements.get('aps-environment')!r}, "
-            f"expected {aps_environment!r}"
-        )
 except (OSError, subprocess.CalledProcessError, plistlib.InvalidFileException, ValueError) as error:
-    fail(f"could not read signed entitlements: {error}")
+    fail(f"could not read exported IPA signed entitlements: {error}")
 
-print("Verified archived Info.plist and signed aps-environment.")
+if entitlements.get("aps-environment") != expected_aps:
+    fail(
+        f"exported IPA signed aps-environment is {entitlements.get('aps-environment')!r}, "
+        f"expected {expected_aps!r}"
+    )
+
+print("Verified archive and distribution-signed IPA (URLs and aps-environment=production).")
 PY
 
 echo
 echo "Archive ready: $ARCHIVE_PATH"
-echo "Open it with: open \"$ARCHIVE_PATH\""
-echo "Then distribute through Xcode Organizer (TestFlight or App Store)."
+echo "Distribution IPA: $IPA_PATH"
+echo "Upload the IPA with Transporter, or distribute the archive from Xcode Organizer."
