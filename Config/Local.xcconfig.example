@@ -17,8 +17,13 @@ RAEMOTE_DEVELOPMENT_TEAM = ABCDE12345
 RAEMOTE_APP_GROUP = group.yourname.raemote
 RAEMOTE_KEYCHAIN_GROUP = yourname.raemote.shared
 
-// Simulator/local development can point at the relay and entitlement Workers
-// on this Mac. A physical phone needs HTTPS URLs it can reach. The official
-// hosted services are built into Shared.xcconfig.
-// RAEMOTE_PUSH_RELAY_URL = http://127.0.0.1:8787
-// RAEMOTE_ENTITLEMENT_URL = http://127.0.0.1:8788
+// Shared.xcconfig already picks the official services per build configuration:
+//   Debug   -> https://raemote-entitlement-sandbox.pulsealkaid.com
+//              https://raemote-push-sandbox.pulsealkaid.com
+//   Release -> https://raemote-entitlement.pulsealkaid.com
+//              https://raemote-push.pulsealkaid.com
+// Override only if you run your own Workers or loopback services. To keep an
+// override limited to Debug, use the conditional form:
+//
+// RAEMOTE_PUSH_RELAY_URL[config=Debug] = http:/$()/127.0.0.1:8787
+// RAEMOTE_ENTITLEMENT_URL[config=Debug] = http:/$()/127.0.0.1:8788

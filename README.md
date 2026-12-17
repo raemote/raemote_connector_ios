@@ -54,9 +54,12 @@ and command-line builds.
   installs it into `raemoted` over iroh, and registers the phone's APNs token.
   A dedicated **Notifications** tab keeps the newest 100 notifications (updated
   live as they arrive, deduplicated by message id), shows today's account-wide
-  quota through any push-enabled server, and links to Raemote Pro. Self-hosted
-  relays are a build-time override (`RAEMOTE_PUSH_RELAY_URL`,
-  `RAEMOTE_ENTITLEMENT_URL` in `Config/Local.xcconfig`).
+  quota through any push-enabled server, and links to Raemote Pro. `Shared.xcconfig`
+  chooses the hosted pair by build configuration: Debug uses the sandbox
+  entitlement + push relay (`raemote-entitlement-sandbox`, `raemote-push-sandbox`),
+  Release/TestFlight/App Store uses the production pair (`raemote-entitlement`,
+  `raemote-push`). Self-hosted or loopback Workers are optional overrides in
+  `Config/Local.xcconfig` (`RAEMOTE_PUSH_RELAY_URL`, `RAEMOTE_ENTITLEMENT_URL`).
 - **Raemote Pro** — an optional auto-renewable subscription for higher daily
   notification quota and more devices/servers (limits come from the relay's
   plan policy via `GET /v1/plans`, so they are configuration, not an app
@@ -81,7 +84,10 @@ command.
   needed) to populate `Vendor/`, then quit Xcode and reopen the project.
 - **Notifications don't arrive** — confirm the server toggle is on and shows
   **Registered**, send a test from the app, then check `raemote status` on the
-  server for push plan/relay errors.
+  server for push plan/relay errors. Debug builds register development APNs
+  tokens with the sandbox relay; Release builds register production tokens with
+  the production relay, so a mismatch between build configuration and relay
+  environment is rejected at registration.
 
 ## Docs and license
 
