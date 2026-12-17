@@ -62,10 +62,13 @@ TestFlight builds still use production APNs, which the sandbox relay accepts
 and routes to the production APNs endpoint.
 
 `production` passes the production URLs for the App Store Release build. Both
-modes use build-setting overrides (so a local `Local.xcconfig` override cannot
-leak in), then verify that the built Info.plist contains the expected URLs and
-`RaemoteAPSEnvironment=production`, and that the signed app has
-`aps-environment=production`.
+modes pass explicit build-setting overrides (so a local `Local.xcconfig`
+override cannot leak in) and force automatic signing with
+`CODE_SIGN_IDENTITY="Apple Distribution"`, then verify that the built
+Info.plist contains the expected URLs and `RaemoteAPSEnvironment=production`,
+and that the signed app has `aps-environment=production`. Without the explicit
+identity, command-line `xcodebuild archive` can select Apple Development and a
+development provisioning profile.
 
 App Review tests the `production` archive with Sandbox StoreKit. Before
 submitting, temporarily set production entitlement `APPLE_ENVIRONMENT=both` for

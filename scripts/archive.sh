@@ -58,6 +58,8 @@ xcodebuild \
   -destination 'generic/platform=iOS' \
   -archivePath "$ARCHIVE_PATH" \
   -allowProvisioningUpdates \
+  CODE_SIGN_STYLE=Automatic \
+  CODE_SIGN_IDENTITY="Apple Distribution" \
   RAEMOTE_PUSH_RELAY_URL="$RELAY_URL" \
   RAEMOTE_ENTITLEMENT_URL="$ENTITLEMENT_URL" \
   RAEMOTE_APS_ENVIRONMENT="$APS_ENVIRONMENT" \
