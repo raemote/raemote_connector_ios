@@ -59,12 +59,12 @@ and command-line builds.
   use the sandbox entitlement + push relay (`raemote-entitlement-sandbox`,
   `raemote-push-sandbox`; the sandbox relay accepts TestFlight's production APNs
   tokens), while the App Store Release build uses the production pair
-  (`raemote-entitlement`, `raemote-push`). `scripts/archive.sh testflight` and
-  `scripts/archive.sh production` lock the matching URLs, export a
-  distribution-signed IPA, and verify the URLs and production APNs entitlement;
-  App Review uses the production build with a temporary server-side Sandbox
-  window. Self-hosted or loopback Workers
-  override the URLs in `Config/Local.xcconfig` (see BUILDING.md).
+  (`raemote-entitlement`, `raemote-push`). Run
+  `scripts/set-environment.sh testflight` or `production` to set the Release
+  URLs in `Config/Local.xcconfig`, then archive in Xcode; App Review uses the
+  production build with a temporary server-side Sandbox window. Self-hosted or
+  loopback Workers override the URLs in `Config/Local.xcconfig` (see
+  BUILDING.md).
 - **Raemote Pro** — an optional auto-renewable subscription for higher daily
   notification quota and more devices/servers (limits come from the relay's
   plan policy via `GET /v1/plans`, so they are configuration, not an app

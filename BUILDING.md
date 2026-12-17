@@ -49,29 +49,27 @@ xcodebuild -project "Raemote Connector.xcodeproj" -scheme "Raemote Connector" \
 
 ## Archiving for TestFlight / App Store
 
-Use the archive script rather than editing `Local.xcconfig`:
+Set the Release service pair with the helper, then archive in Xcode:
 
 ```sh
-scripts/archive.sh testflight [archive-path]   # TestFlight validation
-scripts/archive.sh production [archive-path]   # App Store Release
+scripts/set-environment.sh testflight   # TestFlight validation (sandbox pair)
+scripts/set-environment.sh production   # App Store Release (production pair)
 ```
 
-`testflight` passes the sandbox relay + sandbox entitlement URLs, so TestFlight
-purchases stay in the sandbox database and never touch production Pro quotas.
-TestFlight builds still use production APNs, which the sandbox relay accepts
-and routes to the production APNs endpoint.
+The script updates a managed block in the gitignored `Config/Local.xcconfig`
+with `RAEMOTE_PUSH_RELAY_URL[config=Release]` and
+`RAEMOTE_ENTITLEMENT_URL[config=Release]`. Debug keeps using the sandbox pair
+from `Shared.xcconfig`. In Xcode select the **Raemote Connector** scheme and use
+**Product > Archive**, then **Distribute App**.
 
-`production` passes the production URLs for the App Store Release build. Both
-modes pass explicit build-setting URL overrides (so a local `Local.xcconfig`
-override cannot leak in), archive with automatic signing, then run
-`xcodebuild -exportArchive -exportOptionsPlist` with
-`method=app-store-connect` to produce a distribution-signed IPA beside the
-archive. The script verifies that both archive and IPA Info.plists contain the
-expected URLs and `RaemoteAPSEnvironment=production`, and that the exported
-IPA is signed with `aps-environment=production`. Do not force
-`CODE_SIGN_IDENTITY` on the archive command line: it conflicts with automatic
-signing and leaks into Swift package targets. Upload the IPA with Transporter,
-or distribute the archive from Xcode Organizer (which re-signs on export).
+`testflight` sets the sandbox relay + sandbox entitlement URLs, so TestFlight
+purchases stay in the sandbox database and never touch production Pro quotas.
+TestFlight builds still use production APNs (`aps-environment=production`),
+which the sandbox relay accepts and routes to the production APNs endpoint.
+
+Before submitting the App Store release, run
+`scripts/set-environment.sh production` so the archive points at the
+production pair. Switch back to `testflight` for any later TestFlight build.
 
 App Review tests the `production` archive with Sandbox StoreKit. Before
 submitting, temporarily set production entitlement `APPLE_ENVIRONMENT=both` for
@@ -86,11 +84,11 @@ the review window and restore `production` after approval; see
   entries pointing at `Vendor/...` (not remote package references).
 - Bundle id comes from `Config/Shared.xcconfig` plus the local override; derive
   the Keychain service from `Bundle.main.bundleIdentifier` at runtime.
-- Archive with `scripts/archive.sh testflight` for TestFlight (sandbox pair)
-  and `scripts/archive.sh production` for the App Store (production pair).
-  App Review requires a temporary `APPLE_ENVIRONMENT=both` window on production
-  entitlement; keep it as short as possible and restore `production` after
-  approval.
+- Run `scripts/set-environment.sh testflight` before a TestFlight archive
+  and `scripts/set-environment.sh production` before the App Store archive,
+  then use Product > Archive in Xcode. App Review requires a temporary
+  `APPLE_ENVIRONMENT=both` window on production entitlement; keep it as short
+  as possible and restore `production` after approval.
 - App Group and shared Keychain group identifiers are compile-time settings
   (build settings expand into the Info.plist); the installed app's build must
   match what the Notification Service Extension expects.

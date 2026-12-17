@@ -19,9 +19,10 @@ RAEMOTE_APP_GROUP = group.top.raemote.connector
 RAEMOTE_KEYCHAIN_GROUP = top.raemote.connector.shared
 
 // The official hosted services. Release builds default to production for the
-// App Store; Debug builds use the sandbox pair, and scripts/archive.sh testflight
-// overrides a Release archive to the sandbox pair for TestFlight. Plain HTTP is
-// accepted only for an exact loopback host, for local Workers.
+// App Store; Debug builds use the sandbox pair. Run
+// scripts/set-environment.sh testflight to override Release to the sandbox pair
+// for TestFlight archives. Plain HTTP is accepted only for an exact loopback
+// host, for local Workers.
 //
 // xcconfig treats // as a comment, so break the URL's double slash with $().
 RAEMOTE_PUSH_RELAY_URL = https:/$()/raemote-push.pulsealkaid.com

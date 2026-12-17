@@ -22,11 +22,12 @@ RAEMOTE_KEYCHAIN_GROUP = yourname.raemote.shared
 //              https://raemote-push-sandbox.pulsealkaid.com
 //   Release -> https://raemote-entitlement.pulsealkaid.com
 //              https://raemote-push.pulsealkaid.com
-// Release builds use production APNs in both cases. Use scripts/archive.sh
-// testflight for TestFlight (sandbox pair) and scripts/archive.sh production
-// for App Store Release; the script overrides these URLs explicitly. Override
-// here only if you run your own Workers or loopback services. To keep an
-// override limited to Debug, use the conditional form:
+// Release builds use production APNs in both cases. Run
+// scripts/set-environment.sh testflight before a TestFlight archive or
+// scripts/set-environment.sh production before an App Store archive; it writes
+// a managed Release override block below. Override here only if you run your
+// own Workers or loopback services. To keep an override limited to Debug, use
+// the conditional form:
 //
 // RAEMOTE_PUSH_RELAY_URL[config=Debug] = http:/$()/127.0.0.1:8787
 // RAEMOTE_ENTITLEMENT_URL[config=Debug] = http:/$()/127.0.0.1:8788
