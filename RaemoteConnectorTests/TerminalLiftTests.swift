@@ -32,3 +32,29 @@ struct TerminalLiftTests {
         #expect(TerminalLift.amount(frame: frame, keyboardTop: keyboardTop, caretBottom: 0) == 300)
     }
 }
+
+/// Telling a real software keyboard from iPadOS's accessory-only bar with a
+/// hardware keyboard attached.
+struct TerminalKeyboardTests {
+    private let screen = CGRect(x: 0, y: 0, width: 1180, height: 820)
+
+    @Test func accessoryOnlyBarIsNotASoftwareKeyboard() {
+        // An external keyboard on iPad leaves a ~52 pt bar (plus padding) at
+        // the bottom, which must not reserve room or show the accessory bar.
+        let bar = CGRect(x: 0, y: 740, width: 1180, height: 80)
+        #expect(!TerminalKeyboard.isVisible(frame: bar, screenBounds: screen))
+    }
+
+    @Test func aRealSoftwareKeyboardIsVisible() {
+        let keyboard = CGRect(x: 0, y: 490, width: 1180, height: 330)
+        #expect(TerminalKeyboard.isVisible(frame: keyboard, screenBounds: screen))
+        #expect(TerminalKeyboard.isVisible(height: 216))
+    }
+
+    @Test func aHidingKeyboardFrameBelowTheScreenIsNotVisible() {
+        // keyboardWillChangeFrame on hide can keep the height while moving
+        // the frame off the bottom edge.
+        let offscreen = CGRect(x: 0, y: 820, width: 1180, height: 330)
+        #expect(!TerminalKeyboard.isVisible(frame: offscreen, screenBounds: screen))
+    }
+}

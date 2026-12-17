@@ -24,3 +24,29 @@ enum TerminalLift {
         return min(overlap, max(0, frame.minY + caretBottom - keyboardTop))
     }
 }
+
+/// Distinguishes a real on-screen software keyboard from the accessory-only
+/// bar iPadOS shows at the bottom when an external keyboard is connected.
+///
+/// The terminal's input accessory bar is only useful above a software
+/// keyboard. Left behind on its own — the hardware-keyboard case — it covers
+/// the bottom of the terminal for nothing, so the view hides it unless the
+/// keyboard frame is software-keyboard height. Pure so the cutoff is testable
+/// without a live keyboard notification.
+enum TerminalKeyboard {
+    /// The shortest real software keyboard (even floating/split on iPad) is
+    /// well over 120 pt; an accessory-only bar is around 50–90 pt including
+    /// its bottom padding.
+    static let minimumVisibleHeight: CGFloat = 120
+
+    static func isVisible(height: CGFloat) -> Bool {
+        height >= minimumVisibleHeight
+    }
+
+    /// A keyboard notification frame is in screen coordinates; a hiding
+    /// keyboard sits outside the screen even though its height is unchanged,
+    /// so intersect before deciding.
+    static func isVisible(frame: CGRect, screenBounds: CGRect) -> Bool {
+        isVisible(height: frame.intersection(screenBounds).height)
+    }
+}

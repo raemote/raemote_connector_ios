@@ -942,7 +942,7 @@ actor IrohService {
             // Give the server's 401/503/502 close reason a beat to arrive.
             try? await Task.sleep(for: .milliseconds(200))
             if let reason = opened.closeReason() {
-                throw IrohError.connectionFailed("SSH unavailable: \(reason)")
+                throw IrohError.connectionFailed(Self.sshUnavailableMessage(reason))
             }
             sshConnections[nodeId, default: []].append(opened)
             log("SSH ALPN connected to \(nodeId.prefix(8))", nodeId: nodeId)
@@ -966,6 +966,27 @@ actor IrohService {
             }
             throw error
         }
+    }
+
+    /// The daemon closes the SSH ALPN with a short machine reason (`ssh not
+    /// granted`, `sshd disabled`, ...). Turn each into what the user needs to
+    /// do, keeping unknown reasons verbatim.
+    private static func sshUnavailableMessage(_ reason: String) -> String {
+        let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lower = trimmed.lowercased()
+        if lower.contains("ssh not granted") {
+            return "SSH access is not granted to this device. On the server, grant it with `raemote devices access` (or invite the device again with SSH enabled)."
+        }
+        if lower.contains("sshd disabled") {
+            return "SSH forwarding is turned off on the server. Run `raemote config set sshd.enabled true` there, then try again."
+        }
+        if lower.contains("ssh server unavailable") {
+            return "No local SSH server is listening on the server's configured SSH port (`sshd.port`)."
+        }
+        if lower.contains("unauthorized") || lower.contains("revoked") {
+            return "This device is not authorized on the server anymore. Pair it again (or check `raemote devices` on the server)."
+        }
+        return trimmed.isEmpty ? "The server closed the SSH connection." : "SSH unavailable: \(trimmed)"
     }
 
     /// Drop a finished session's connection from the tracking table.

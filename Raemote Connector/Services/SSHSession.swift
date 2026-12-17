@@ -54,6 +54,9 @@ final class SSHSession {
     let username: String
     let displayName: String
     private(set) var state: State = .connecting
+    /// Whether the shell ever reached the connected state, so the UI can say
+    /// "login failed" rather than "session ended".
+    private(set) var hasConnected = false
 
     /// Whether this session is still (or still becoming) a live shell that can
     /// be resumed rather than a dead one awaiting dismissal.
@@ -142,12 +145,17 @@ final class SSHSession {
                         guard let self else { return }
                         switch status {
                         case .connected:
+                            self.hasConnected = true
                             self.state = .connected
                             ConnectionLog.shared.append("SSH shell connected as \(self.username)", nodeId: self.key.nodeId)
                         case .failed(let reason):
-                            self.failureReason = reason
-                            self.state = .failed(reason)
-                            ConnectionLog.shared.append("SSH failed: \(reason)", nodeId: self.key.nodeId)
+                            // The transport already picks the most specific
+                            // failure; keep the first one even if a teardown
+                            // status races in behind it.
+                            let resolved = self.failureReason ?? reason
+                            self.failureReason = resolved
+                            self.state = .failed(resolved)
+                            ConnectionLog.shared.append("SSH failed: \(resolved)", nodeId: self.key.nodeId)
                         case .closed(let reason):
                             if let failure = self.failureReason {
                                 self.state = .failed(failure)

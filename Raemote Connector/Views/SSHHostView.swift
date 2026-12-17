@@ -33,7 +33,30 @@ struct SSHHostView: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
-                case .failed(let reason), .closed(let reason):
+                case .failed(let reason):
+                    ScrollView {
+                        VStack(spacing: RaemoteMetrics.spacing) {
+                            RaemoteIcon(
+                                systemName: "terminal",
+                                color: .orange,
+                                size: RaemoteMetrics.iconSizeLarge
+                            )
+                            Text(session.hasConnected ? "SSH session failed" : "SSH login failed")
+                                .font(.headline)
+                            Text(reason)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.leading)
+                                .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.horizontal, 24)
+                            RaemotePrimaryButton("Close") { close() }
+                                .frame(maxWidth: 200)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                    }
+                case .closed(let reason):
                     VStack(spacing: RaemoteMetrics.spacing) {
                         RaemoteIcon(
                             systemName: "terminal",
@@ -46,7 +69,7 @@ struct SSHHostView: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
-                            .lineLimit(3)
+                            .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 32)
                         RaemotePrimaryButton("Close") { close() }
                             .frame(maxWidth: 200)
@@ -161,6 +184,13 @@ private struct ConnectedTerminal: View {
         ) { note in
             guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
             else { return }
+            guard Self.isSoftwareKeyboard(frame) else {
+                caretBottom = nil
+                withAnimation(Self.animation(from: note.userInfo)) {
+                    keyboardTop = .infinity
+                }
+                return
+            }
             caretBottom = cursorBottom()
             withAnimation(Self.animation(from: note.userInfo)) {
                 keyboardTop = frame.minY
@@ -211,6 +241,18 @@ private struct ConnectedTerminal: View {
         withAnimation(.easeOut(duration: 0.12)) {
             caretBottom = bottom
         }
+    }
+
+    /// The accessory-only bar of a hardware keyboard is not a keyboard the
+    /// grid should make room for; only a real software keyboard is.
+    private static func isSoftwareKeyboard(_ frame: CGRect) -> Bool {
+        let screenBounds = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first?.screen.bounds
+        if let screenBounds {
+            return TerminalKeyboard.isVisible(frame: frame, screenBounds: screenBounds)
+        }
+        return TerminalKeyboard.isVisible(height: frame.height)
     }
 
     /// The keyboard's own animation, so the terminal slides in step with it.

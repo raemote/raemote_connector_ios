@@ -80,13 +80,101 @@ enum SSHClientError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .authenticationFailed:
-            return "sshd rejected the login (check the username and credentials)"
+            return "sshd rejected the login. Check the username and credentials."
         case .pipe(let reason):
             return "Couldn't set up the SSH transport: \(reason)"
         case .closed(let reason):
             return reason.isEmpty ? "The SSH session ended." : reason
         }
     }
+}
+
+/// Serialises the transport's terminal status changes so one specific failure
+/// cannot be overwritten by the generic errors that trail it.
+///
+/// A rejected login produces a cascade: the authenticator knows exactly what
+/// sshd refused, then NIOSSH completes its pending channel promise with
+/// `ChannelError.eof` while the connection closes, and the pumps report a clean
+/// close. Reporting all of those in order left the user staring at "End of
+/// file" — the last, least useful message. The first failure is the specific
+/// one, so it wins; everything after it is teardown noise.
+final class SSHStatusReporter: @unchecked Sendable {
+    private let lock = NSLock()
+    private let onStatus: (SSHTransport.Status) -> Void
+    private var failureReported = false
+    private var closed = false
+    private var connected = false
+
+    init(onStatus: @escaping (SSHTransport.Status) -> Void) {
+        self.onStatus = onStatus
+    }
+
+    func markConnected() {
+        lock.lock()
+        guard !failureReported, !closed, !connected else {
+            lock.unlock()
+            return
+        }
+        connected = true
+        lock.unlock()
+        onStatus(.connected)
+    }
+
+    /// Report a terminal failure. Only the first one is forwarded, so a
+    /// specific authentication rejection survives the EOF/channel-close errors
+    /// that follow it.
+    func failed(_ reason: String) {
+        let text = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        lock.lock()
+        guard !failureReported, !closed else {
+            lock.unlock()
+            return
+        }
+        failureReported = true
+        lock.unlock()
+        onStatus(.failed(text))
+    }
+
+    /// The transport tore down. A user-requested close, or a shell that had
+    /// already connected, is a clean end; a connection that ends before login
+    /// without any reported failure still deserves an explanation.
+    func ended(userInitiated: Bool) {
+        lock.lock()
+        guard !failureReported, !closed else {
+            lock.unlock()
+            return
+        }
+        if !userInitiated && !connected {
+            failureReported = true
+            lock.unlock()
+            onStatus(.failed(
+                "The SSH connection closed before login completed. sshd sent no error detail; "
+                    + "check the server's SSH log (for example `log show --last 2m --predicate 'process == \"sshd\"' on macOS)."
+            ))
+            return
+        }
+        closed = true
+        lock.unlock()
+        onStatus(.closed(""))
+    }
+
+    func recordBanner(_ message: String) {
+        let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        lock.lock()
+        if banner == nil {
+            banner = String(text.prefix(300))
+        }
+        lock.unlock()
+    }
+
+    func currentBanner() -> String? {
+        lock.lock(); defer { lock.unlock() }
+        return banner
+    }
+
+    private var banner: String?
 }
 
 /// A shell session carried over an iroh bidirectional stream.
@@ -128,7 +216,7 @@ final class SSHTransport: @unchecked Sendable {
     /// reports what we already know) is dropped.
     private var lastReportedSize: (columns: Int, rows: Int)
     private let onData: (Data) -> Void
-    private let onStatus: (Status) -> Void
+    private let reporter: SSHStatusReporter
 
     init(
         stream: IrohService.SSHStream,
@@ -142,7 +230,8 @@ final class SSHTransport: @unchecked Sendable {
     ) async throws {
         self.stream = stream
         self.onData = onData
-        self.onStatus = onStatus
+        let reporter = SSHStatusReporter(onStatus: onStatus)
+        self.reporter = reporter
         lastReportedSize = (columns, rows)
 
         var inFds = [Int32](repeating: 0, count: 2)
@@ -165,9 +254,10 @@ final class SSHTransport: @unchecked Sendable {
         let auth = SSHUserAuthenticator(
             username: username,
             password: password,
-            privateKey: privateKey
+            privateKey: privateKey,
+            banner: { reporter.currentBanner() }
         ) { message in
-            onStatus(.failed(message))
+            reporter.failed(message)
         }
         let sshHandler = NIOSSHHandler(
             role: .client(.init(
@@ -187,9 +277,14 @@ final class SSHTransport: @unchecked Sendable {
             .channelInitializer { channel in
                 channel.pipeline.addHandlers([
                     sshHandler,
-                    TransportErrorHandler { reason in
-                        onStatus(.failed(reason))
-                    },
+                    TransportErrorHandler(
+                        onError: { reason in
+                            reporter.failed(reason)
+                        },
+                        onBanner: { banner in
+                            reporter.recordBanner(banner)
+                        }
+                    ),
                 ])
             }
 
@@ -218,7 +313,7 @@ final class SSHTransport: @unchecked Sendable {
             let promise = loop.makePromise(of: Channel.self)
             sshHandler.createChannel(promise, channelType: .session) { child, _ in
                 let handler = SessionChannelHandler(onData: onData) { reason in
-                    onStatus(.failed(reason))
+                    reporter.failed(reason)
                 }
                 return child.pipeline.addHandler(handler).map {
                     child.triggerUserOutboundEvent(
@@ -241,10 +336,10 @@ final class SSHTransport: @unchecked Sendable {
             }
             promise.futureResult.whenSuccess { [weak self] child in
                 self?.childChannel = child
-                onStatus(.connected)
+                reporter.markConnected()
             }
             promise.futureResult.whenFailure { error in
-                onStatus(.failed(sshErrorDescription(error)))
+                reporter.failed(sshErrorDescription(error))
             }
         }
 
@@ -288,7 +383,7 @@ final class SSHTransport: @unchecked Sendable {
     /// Close every resource: NIO channel, both pipes, pumps and the iroh
     /// connection. Idempotent — the terminal gate and the user can both ask.
     func close() {
-        finish()
+        finish(userInitiated: true)
     }
 
     deinit {
@@ -303,7 +398,7 @@ final class SSHTransport: @unchecked Sendable {
     /// Tear down once. Called from the terminal gate, from a pump's thread and
     /// from `deinit`, so the once-only guard lives under the lock and the
     /// descriptors are released through their owners.
-    private func finish() {
+    private func finish(userInitiated: Bool = false) {
         lock.lock()
         guard !isClosed else { lock.unlock(); return }
         isClosed = true
@@ -319,7 +414,7 @@ final class SSHTransport: @unchecked Sendable {
         incomingWrite.close()
         outgoingRead.close()
         stream.close()
-        onStatus(.closed(""))
+        reporter.ended(userInitiated: userInitiated)
     }
 
     // MARK: - Byte pumps
@@ -416,23 +511,36 @@ final class SSHTransport: @unchecked Sendable {
 /// Offers the device key first, then a password if one was supplied. Either
 /// credential is offered at most once, so a rejection ends the attempt instead
 /// of looping through the same offer.
+///
+/// Every callback after the first means sshd sent USERAUTH_FAILURE for the
+/// credential just offered. SSH deliberately puts no reason in that message
+/// (an unknown user and a missing key look identical), so the most specific
+/// explanation possible is which credential was refused, which methods sshd
+/// still allows, and what the user can check next. That explanation is handed
+/// to the transport immediately, before NIOSSH tears the channel down with a
+/// generic error that would otherwise replace it.
 private final class SSHUserAuthenticator: NIOSSHClientUserAuthenticationDelegate {
     private let username: String
     private let password: String?
     private let privateKey: NIOSSHPrivateKey?
+    private let banner: () -> String?
     private let onFailure: (String) -> Void
     private var didOfferKey = false
     private var didOfferPassword = false
+    private var keyRejected = false
+    private var passwordRejected = false
 
     init(
         username: String,
         password: String?,
         privateKey: NIOSSHPrivateKey?,
+        banner: @escaping () -> String?,
         onFailure: @escaping (String) -> Void
     ) {
         self.username = username
         self.password = password
         self.privateKey = privateKey
+        self.banner = banner
         self.onFailure = onFailure
     }
 
@@ -440,6 +548,10 @@ private final class SSHUserAuthenticator: NIOSSHClientUserAuthenticationDelegate
         availableMethods: NIOSSHAvailableUserAuthenticationMethods,
         nextChallengePromise: EventLoopPromise<NIOSSHUserAuthenticationOffer?>
     ) {
+        // A second callback after an offer is sshd saying "not that one".
+        if didOfferKey { keyRejected = true }
+        if didOfferPassword { passwordRejected = true }
+
         if let privateKey, availableMethods.contains(.publicKey), !didOfferKey {
             didOfferKey = true
             nextChallengePromise.succeed(
@@ -464,31 +576,79 @@ private final class SSHUserAuthenticator: NIOSSHClientUserAuthenticationDelegate
             return
         }
 
-        let offered = Self.describe(availableMethods)
-        let message: String
-        if didOfferKey {
-            message = "sshd rejected this device's SSH key (methods still offered: \(offered)). Add the public key from Raemote's SSH Key screen to the account's ~/.ssh/authorized_keys."
-        } else if availableMethods.contains(.publicKey) {
-            message = "sshd requires public key authentication. Open Raemote's SSH Key screen and add this device's key to ~/.ssh/authorized_keys."
-        } else if didOfferPassword {
-            message = "sshd rejected the password (methods still offered: \(offered))."
-        } else if availableMethods.contains(.password) {
-            message = "sshd requires a password, but none was provided."
-        } else {
-            message = "sshd did not offer a supported authentication method (offered: \(offered))."
-        }
-        onFailure(message)
+        onFailure(failureMessage(availableMethods: availableMethods))
         nextChallengePromise.fail(SSHClientError.authenticationFailed)
     }
 
+    private func failureMessage(
+        availableMethods: NIOSSHAvailableUserAuthenticationMethods
+    ) -> String {
+        var sentences: [String] = []
+        let user = "username '\(username)'"
+        let triedSomething = didOfferKey || didOfferPassword
+
+        if keyRejected && passwordRejected {
+            sentences.append("sshd rejected this device's SSH key and the password for \(user).")
+        } else if keyRejected {
+            sentences.append("sshd rejected this device's SSH key for \(user).")
+        } else if passwordRejected {
+            sentences.append("sshd rejected the password for \(user).")
+        } else if didOfferKey || didOfferPassword {
+            // The credential was offered but the server ended the exchange
+            // without a second challenge; describe it as a rejection too.
+            sentences.append("sshd did not accept the login for \(user).")
+        } else {
+            sentences.append("No SSH key or password was provided for \(user).")
+            return sentences.joined(separator: " ")
+        }
+
+        if keyRejected && passwordRejected {
+            sentences.append("Check the username and password, and make sure this device's public key (SSH Key screen) is in that account's ~/.ssh/authorized_keys.")
+        } else if keyRejected {
+            sentences.append("Make sure this device's public key (SSH Key screen) is in that account's ~/.ssh/authorized_keys, and that ~/.ssh is mode 700 and authorized_keys is mode 600.")
+        } else if passwordRejected {
+            sentences.append("Check the username and password.")
+        }
+        if keyRejected || passwordRejected {
+            sentences.append("sshd deliberately does not say whether the account exists, so a wrong username and a refused credential produce this same message.")
+        }
+
+        if keyRejected && !didOfferPassword && availableMethods.contains(.password) {
+            sentences.append("The server also accepts password login — try Password mode instead of SSH Key.")
+        } else if passwordRejected && !didOfferKey && availableMethods.contains(.publicKey) {
+            sentences.append("The server also accepts public-key login — try SSH Key mode instead of Password.")
+        }
+
+        let offered = Self.describe(availableMethods)
+        if triedSomething {
+            sentences.append("Login methods sshd still offers: \(offered).")
+        }
+        if let text = Self.bannerSnippet(banner()) {
+            sentences.append("Server banner: \(text)")
+        }
+        return sentences.joined(separator: " ")
+    }
+
+    private static func bannerSnippet(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        let collapsed = raw
+            .split(whereSeparator: \.isWhitespace)
+            .joined(separator: " ")
+        guard !collapsed.isEmpty else { return nil }
+        return collapsed.count <= 240 ? collapsed : String(collapsed.prefix(237)) + "…"
+    }
+
     /// NIOSSH ignores methods it doesn't implement (e.g. keyboard-interactive),
-    /// so include the raw bits in diagnostics instead of guessing.
+    /// so an empty set is a real possibility: say what that means instead of
+    /// printing a raw bitmask.
     private static func describe(_ methods: NIOSSHAvailableUserAuthenticationMethods) -> String {
         var names: [String] = []
-        if methods.contains(.password) { names.append("password") }
         if methods.contains(.publicKey) { names.append("publickey") }
+        if methods.contains(.password) { names.append("password") }
         if methods.contains(.hostBased) { names.append("hostbased") }
-        if names.isEmpty { return "none (raw=\(methods.rawValue))" }
+        if names.isEmpty {
+            return "none this app supports (it may require keyboard-interactive, which Raemote does not support; raw=\(methods.rawValue))"
+        }
         return names.joined(separator: ", ")
     }
 }
@@ -507,14 +667,26 @@ private final class TrustPairedServerHostKey: NIOSSHClientServerAuthenticationDe
 private final class TransportErrorHandler: ChannelInboundHandler {
     typealias InboundIn = Any
     private let onError: (String) -> Void
+    private let onBanner: (String) -> Void
 
-    init(onError: @escaping (String) -> Void) {
+    init(
+        onError: @escaping (String) -> Void,
+        onBanner: @escaping (String) -> Void
+    ) {
         self.onError = onError
+        self.onBanner = onBanner
     }
 
     func errorCaught(context: ChannelHandlerContext, error: Error) {
         onError(sshErrorDescription(error))
         context.close(promise: nil)
+    }
+
+    func userInboundEventTriggered(context: ChannelHandlerContext, event: Any) {
+        if let banner = event as? NIOUserAuthBannerEvent {
+            onBanner(banner.message)
+        }
+        context.fireUserInboundEventTriggered(event)
     }
 }
 
@@ -542,17 +714,50 @@ private final class SessionChannelHandler: ChannelInboundHandler {
     }
 }
 
-/// `localizedDescription` erases a Swift error to "(NIOSSH.NIOSSHError error 1.)".
-/// NIOSSHError conforms to CustomStringConvertible and includes its type and
-/// diagnostics in `description`, which is what actually explains the failure.
+/// Turns the errors that reach the transport into something a person can act
+/// on. `localizedDescription` erases NIOSSH errors to "(NIOSSH.NIOSSHError
+/// error 1.)"; `description` keeps the type and diagnostics, and the common
+/// failures get a sentence of context plus the raw detail in parentheses.
 func sshErrorDescription(_ error: Error) -> String {
+    if let clientError = error as? SSHClientError {
+        return clientError.errorDescription ?? String(describing: error)
+    }
+    if let channelError = error as? ChannelError {
+        switch channelError {
+        case .eof, .ioOnClosedChannel, .alreadyClosed, .outputClosed, .inputClosed:
+            return "sshd closed the SSH connection before a shell started (End of file). "
+                + "If this followed a login attempt, sshd likely refused authentication without sending a reason; "
+                + "check the server's SSH log for the refusal."
+        default:
+            break
+        }
+    }
     let description = String(describing: error)
-    if description.contains("keyExchangeNegotiationFailure") {
-        return "\(description) — sshd and this app share no SSH algorithm. On the server check "
-            + "`sshd -T | grep -iE 'kexalgorithms|macs|hostkeyalgorithms'` and include "
-            + "`curve25519-sha256`, `ssh-ed25519` and `hmac-sha2-256` "
-            + "(this app supports ed25519/ECDSA host keys, curve25519/ecdh key exchange and "
-            + "AES-GCM ciphers, not RSA or sntrup761-only servers)."
+    if let sshError = error as? NIOSSHError {
+        switch sshError.type {
+        case .keyExchangeNegotiationFailure:
+            return "\(description) — sshd and this app share no SSH algorithm. On the server check "
+                + "`sshd -T | grep -iE 'kexalgorithms|macs|hostkeyalgorithms'` and include "
+                + "`curve25519-sha256`, `ssh-ed25519` and `hmac-sha2-256` "
+                + "(this app supports ed25519/ECDSA host keys, curve25519/ecdh key exchange and "
+                + "AES-GCM ciphers, not RSA or sntrup761-only servers)."
+        case .unsupportedVersion:
+            return "The server does not speak SSH 2: \(description)"
+        case .channelSetupRejected:
+            return "sshd refused to open a shell session for this account: \(description). "
+                + "The account may have no shell, a ForceCommand/restricted shell, or be excluded by AllowUsers/AllowGroups."
+        case .invalidUserAuthSignature:
+            return "The server rejected this device's SSH key signature: \(description). "
+                + "Check that sshd accepts the key's algorithm (for ECDSA/Ed25519, PubkeyAcceptedAlgorithms)."
+        case .protocolViolation:
+            return "The SSH server violated the protocol: \(description)"
+        case .tcpShutdown:
+            return "The SSH connection was closed abruptly before login completed: \(description)"
+        case .unknownPublicKey, .unknownSignature:
+            return "The server uses an SSH algorithm this app does not support: \(description)"
+        default:
+            break
+        }
     }
     return description
 }

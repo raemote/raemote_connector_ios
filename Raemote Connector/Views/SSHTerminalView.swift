@@ -17,11 +17,83 @@ import UIKit
 /// dedicated button is the only safe way to put the keyboard away.
 final class SSHTerminalView: UITerminalView {
     private lazy var keyboardDismissBar = KeyboardDismissAccessoryBar(target: self)
+    /// Whether the software keyboard is actually on screen. On iPad with an
+    /// external keyboard iPadOS asks for an input accessory bar even though no
+    /// software keyboard appears; showing ours there just covers the terminal,
+    /// so it is only returned while the keyboard frame is keyboard-height.
+    private var softwareKeyboardVisible = false
+    private var observesSoftwareKeyboard = false
 
     override var inputAccessoryView: UIView? {
-        guard let bar = super.inputAccessoryView else { return nil }
+        guard softwareKeyboardVisible, let bar = super.inputAccessoryView else { return nil }
         keyboardDismissBar.install(bar)
         return keyboardDismissBar
+    }
+
+    /// A tap on the terminal toggles the software keyboard. With only a
+    /// hardware keyboard there is no software keyboard to put away, so a tap
+    /// must never resign first responder and cut the hardware keys off; it
+    /// only acquires focus when the terminal does not have it yet.
+    override func toggleSoftwareKeyboard() {
+        if softwareKeyboardVisible {
+            resignFirstResponder()
+        } else if !isFirstResponder {
+            becomeFirstResponder()
+        }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil {
+            observeSoftwareKeyboardIfNeeded()
+        } else {
+            setSoftwareKeyboardVisible(false)
+        }
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    private func observeSoftwareKeyboardIfNeeded() {
+        guard !observesSoftwareKeyboard else { return }
+        observesSoftwareKeyboard = true
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(keyboardFrameWillChange),
+            name: UIResponder.keyboardWillChangeFrameNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(keyboardWillHide),
+            name: UIResponder.keyboardWillHideNotification,
+            object: nil
+        )
+    }
+
+    @objc private func keyboardFrameWillChange(_ note: Notification) {
+        guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+        else { return }
+        let visible: Bool
+        if let screenBounds = window?.windowScene?.screen.bounds {
+            visible = TerminalKeyboard.isVisible(frame: frame, screenBounds: screenBounds)
+        } else {
+            visible = TerminalKeyboard.isVisible(height: frame.height)
+        }
+        setSoftwareKeyboardVisible(visible)
+    }
+
+    @objc private func keyboardWillHide(_: Notification) {
+        setSoftwareKeyboardVisible(false)
+    }
+
+    private func setSoftwareKeyboardVisible(_ visible: Bool) {
+        guard visible != softwareKeyboardVisible else { return }
+        softwareKeyboardVisible = visible
+        if isFirstResponder {
+            reloadInputViews()
+        }
     }
 }
 
