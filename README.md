@@ -24,36 +24,45 @@ Xcode project references those local packages, so builds do not fetch from
 GitHub. `scripts/vendor-deps.lock.json` pins versions and artifact checksums;
 use `python3 scripts/vendor-deps.py --proxy http://127.0.0.1:10808` (or
 `HTTPS_PROXY`) to download/update through a proxy. See
-[BUILDING.md](BUILDING.md) for the two local settings and command-line builds.
+[BUILDING.md](BUILDING.md) for local settings (including self-hosted push URLs)
+and command-line builds.
 
 ## Features
 
 - **Pairing and servers** — persistent Keychain identity, QR or link pairing,
-  per-server aliases, connection status with narrated progress and connection
-  logs. A paired device can invite another device with the same access or a
-  narrowed app allowlist.
+  per-server aliases, connection status with narrated progress, and live
+  connection logs. A paired device can invite another device with the same
+  access or a narrowed app allowlist.
 - **Web apps** — each app opens in `SFSafariViewController` through a stable
   per-app loopback origin, so logins and site data survive relaunches. An app
   exists only while its screen is open; Recent is history, not live tabs.
 - **Local network** — discovers a paired server's iroh endpoint through Bonjour
   (`_irohv1._udp`) for an immediate direct path on the same LAN.
 - **SSH (opt-in)** — when the server enables `sshd.enabled`, opens a Ghostty
-  terminal over iroh. Choose the SSH key type on the **SSH Public Key** screen:
-  ML-DSA-44 + Ed25519 is listed first and recommended (not creatable until the
-  SSH library supports it), followed by ECDSA P-256, Ed25519, and ECDSA P-384;
-  a classic key requires explicit confirmation. **Change Key…** rotates it later.
-  The terminal has a live font picker (monospaced families, 8–32 pt) and recent
-  SSH destinations. Going back hides a shell without disconnecting it, and several servers can keep shells connected at once; backgrounding the app or pressing Disconnect ends them.
+  terminal over iroh with recent SSH destinations. Choose the SSH key type on
+  the **SSH Public Key** screen: ML-DSA-44 + Ed25519 is listed first and
+  recommended (not creatable until the SSH library supports it), followed by
+  ECDSA P-256, Ed25519, and ECDSA P-384; a classic key requires explicit
+  confirmation, and **Change Key…** rotates it later. The terminal has a live
+  font picker (monospaced families, 8–32 pt). Going back hides a shell without
+  disconnecting it, and several servers can keep shells connected at once;
+  backgrounding the app or pressing Disconnect ends them.
 - **Push notifications (opt-in)** — per-server toggle, test notification, and
-  end-to-end encrypted content. A dedicated **Notifications** tab keeps the
-  recent notification history (updated live as notifications arrive), shows
-  today's quota usage, and links to the Raemote Pro subscription. The app
-  supports the hosted push relay or a self-hosted one; see
-  [PushSettingsView](Raemote%20Connector/Views/PushSettingsView.swift).
+  end-to-end encrypted content. The official build uses the hosted Raemote push
+  relay and entitlement service: enabling a server creates an invisible account,
+  asks the server for an enrollment proof, exchanges it for a server credential,
+  installs it into `raemoted` over iroh, and registers the phone's APNs token.
+  A dedicated **Notifications** tab keeps the newest 100 notifications (updated
+  live as they arrive, deduplicated by message id), shows today's account-wide
+  quota through any push-enabled server, and links to Raemote Pro. Self-hosted
+  relays are a build-time override (`RAEMOTE_PUSH_RELAY_URL`,
+  `RAEMOTE_ENTITLEMENT_URL` in `Config/Local.xcconfig`).
 - **Raemote Pro** — an optional auto-renewable subscription for higher daily
-  notification quota and more devices/servers. Limits are read from the relay
-  policy (`GET /v1/plans`), so quota changes do not need an app release. The
-  subscription screen supports Restore Purchases and Manage Subscription.
+  notification quota and more devices/servers (limits come from the relay's
+  plan policy via `GET /v1/plans`, so they are configuration, not an app
+  release). The subscription screen supports Restore Purchases and Manage
+  Subscription; **Delete Raemote Account** removes relay-side account data
+  without cancelling the App Store subscription.
 - **Server updates** — checks at most once a day for a newer server release and
   shows the install command when a paired server is behind.
 
@@ -70,6 +79,9 @@ command.
 - **Missing `GhosttyTerminal` / `NIOSSH` products after pulling changes** —
   run `python3 scripts/vendor-deps.py` (pass `--proxy` or set `HTTPS_PROXY` if
   needed) to populate `Vendor/`, then quit Xcode and reopen the project.
+- **Notifications don't arrive** — confirm the server toggle is on and shows
+  **Registered**, send a test from the app, then check `raemote status` on the
+  server for push plan/relay errors.
 
 ## Docs and license
 

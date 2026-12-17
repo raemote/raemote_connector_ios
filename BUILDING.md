@@ -28,6 +28,8 @@ team id; then select the **Raemote Connector** scheme and run.
 | --- | --- |
 | `RAEMOTE_BUNDLE_ID` | Unique reverse-DNS bundle id, e.g. `com.yourname.raemote`. Leave the placeholder for simulator builds. |
 | `RAEMOTE_DEVELOPMENT_TEAM` | Apple Developer team id for device builds; empty for simulator only. |
+| `RAEMOTE_APP_GROUP` / `RAEMOTE_KEYCHAIN_GROUP` | App Group for the Notification Service Extension and a shared Keychain access group for push keys. Create both for your bundle id in the developer portal. |
+| `RAEMOTE_PUSH_RELAY_URL` / `RAEMOTE_ENTITLEMENT_URL` | Optional overrides for self-hosted push/entitlement Workers; defaults in `Shared.xcconfig` point at the hosted services. Plain HTTP is accepted only for exact loopback hosts. |
 
 The device's iroh identity is generated on first run and stored in the Keychain
 under that bundle id. Changing the bundle id later makes the app look like a
@@ -53,6 +55,9 @@ xcodebuild -project "Raemote Connector.xcodeproj" -scheme "Raemote Connector" \
   entries pointing at `Vendor/...` (not remote package references).
 - Bundle id comes from `Config/Shared.xcconfig` plus the local override; derive
   the Keychain service from `Bundle.main.bundleIdentifier` at runtime.
+- App Group and shared Keychain group identifiers are compile-time settings
+  (build settings expand into the Info.plist); the installed app's build must
+  match what the Notification Service Extension expects.
 
 ## Troubleshooting
 
