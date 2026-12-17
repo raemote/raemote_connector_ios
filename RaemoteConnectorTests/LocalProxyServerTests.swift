@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 import Network
+import Security
 @testable import Raemote_Connector
 
 struct ProxyHTTPTests {
@@ -103,6 +104,7 @@ struct ProxyHTTPTests {
         let text = String(decoding: out, as: UTF8.self)
         #expect(text.hasPrefix("HTTP/1.1 200 OK\r\n"))
         #expect(text.contains("Set-Cookie: \(ProxyAuth.cookieName)=s3cret; Path=/;"))
+        #expect(text.contains("Secure"))
         #expect(text.contains("Content-Length: 0\r\n\r\n"))
     }
 
@@ -231,5 +233,95 @@ struct LocalProxyServerRegistryTests {
         // wedge the registry or double-release anything.
         server.stop()
         #expect(server.trackedTunnelCount == 0)
+    }
+}
+
+/// The loopback listener speaks TLS with the published loopback identity, and
+/// the launch-secret gate still answers 403 over HTTPS before any iroh stream.
+@MainActor
+struct LocalProxyTLSTests {
+    private func exchange(
+        _ connection: NWConnection,
+        port: UInt16,
+        queue: DispatchQueue
+    ) async throws -> String {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            connection.stateUpdateHandler = { state in
+                switch state {
+                case .ready:
+                    continuation.resume()
+                case .failed(let error):
+                    continuation.resume(throwing: error)
+                default:
+                    break
+                }
+            }
+        }
+        let request = Data(
+            ("GET / HTTP/1.1\r\nHost: jellyfin-6f1a2b3c.r.pulsealkaid.com:\(port)\r\n"
+                + "Connection: close\r\n\r\n").utf8
+        )
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            connection.send(content: request, completion: .contentProcessed { error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume()
+                }
+            })
+        }
+        var data = Data()
+        while data.count < 64 * 1024 {
+            let chunk: Data? = try await withCheckedThrowingContinuation {
+                (continuation: CheckedContinuation<Data?, Error>) in
+                connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) {
+                    chunk, _, isComplete, error in
+                    if let error {
+                        continuation.resume(throwing: error)
+                    } else if let chunk, !chunk.isEmpty {
+                        continuation.resume(returning: chunk)
+                    } else if isComplete {
+                        continuation.resume(returning: nil)
+                    } else {
+                        continuation.resume(returning: Data())
+                    }
+                }
+            }
+            guard let chunk else { break }
+            data.append(chunk)
+            if String(decoding: data, as: UTF8.self).contains("\r\n\r\n") { break }
+        }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    @Test func servesTLSAndRejectsUngatedRequestsOverHTTPS() async throws {
+        let identity = try TestOriginFixture.identity()
+        let server = LocalProxyServer(
+            nodeId: "server-a",
+            appName: "jellyfin",
+            service: IrohService(monitor: IrohConnectionMonitor()),
+            tlsIdentity: identity
+        )
+        let port = try await server.start()
+        defer { server.stop() }
+
+        let tls = NWProtocolTLS.Options()
+        sec_protocol_options_set_verify_block(
+            tls.securityProtocolOptions,
+            { _, _, complete in complete(true) },
+            DispatchQueue(label: "test.verify")
+        )
+        let params = NWParameters(tls: tls, tcp: NWProtocolTCP.Options())
+        let connection = NWConnection(
+            host: "127.0.0.1",
+            port: NWEndpoint.Port(rawValue: port)!,
+            using: params
+        )
+        let queue = DispatchQueue(label: "test.tls")
+        connection.start(queue: queue)
+        defer { connection.cancel() }
+
+        let response = try await exchange(connection, port: port, queue: queue)
+        #expect(response.hasPrefix("HTTP/1.1 403"), "expected a gated HTTPS response: \(response)")
     }
 }

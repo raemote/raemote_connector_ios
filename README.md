@@ -34,8 +34,12 @@ and command-line builds.
   connection logs. A paired device can invite another device with the same
   access or a narrowed app allowlist.
 - **Web apps** — each app opens in `SFSafariViewController` through a stable
-  per-app loopback origin, so logins and site data survive relaunches. An app
-  exists only while its screen is open; Recent is history, not live tabs.
+  per-app, publicly trusted HTTPS origin
+  (`https://<app-slug>-<node8>.r.pulsealkaid.com:<port>`, backed by a shared
+  loopback wildcard certificate), so logins, Secure cookies, Passkeys, service
+  workers and site data survive relaunches and Safari shows no “Not Secure”
+  warning. An app exists only while its screen is open; Recent is history, not
+  live tabs.
 - **Local network** — discovers a paired server's iroh endpoint through Bonjour
   (`_irohv1._udp`) for an immediate direct path on the same LAN.
 - **SSH (opt-in)** — when the server enables `sshd.enabled`, opens a Ghostty
@@ -80,10 +84,10 @@ command.
 
 ## Troubleshooting
 
-- **"Not Secure Connection Warning"** — Safari shows this for the plain-HTTP
-  loopback origin. The connection itself is end-to-end encrypted by iroh; turn
-  the warning off in *Settings → Apps → Safari → Privacy & Security → Not
-  Secure Connection Warning*.
+- **“Couldn't download the secure-origin certificate”** — the app fetches the
+  shared loopback certificate bundle (`https://raemote.github.io/origins/r.pulsealkaid.com/identity.p12`)
+  once and caches it in Application Support. Check the device's network
+  connection and tap Try Again; a previously cached bundle is reused offline.
 - **Missing `GhosttyTerminal` / `NIOSSH` products after pulling changes** —
   run `python3 scripts/vendor-deps.py` (pass `--proxy` or set `HTTPS_PROXY` if
   needed) to populate `Vendor/`, then quit Xcode and reopen the project.

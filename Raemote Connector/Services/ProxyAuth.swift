@@ -15,9 +15,10 @@ import Foundation
 /// old `WKWebView` stack did. Instead the launch URL carries the secret; when
 /// the tunnel sees it, it answers with a `Set-Cookie` the browser retains for
 /// every later request (and strips the secret before it reaches the app).
-/// Cookies are scoped by domain, not port: one secret covers every running
-/// session's port, which is exactly what we want (and why the secret is per
-/// *launch*, not per session — sessions come and go, the cookie stays).
+/// Cookies are scoped by **host**, not port: every app now has its own loopback
+/// hostname (`<slug>-<node8>.r.pulsealkaid.com`), so each app's gate cookie is
+/// established by its own first launch request. The secret itself is per
+/// *launch* (sessions come and go, the cookie stays).
 nonisolated enum ProxyAuth {
     /// Cookie the browser presents on every same-origin request once the
     /// launch URL has bootstrapped it.

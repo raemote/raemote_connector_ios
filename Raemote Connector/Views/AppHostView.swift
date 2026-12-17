@@ -210,11 +210,16 @@ struct AppHostView: View {
     private func startProxy() async {
         guard proxyURL == nil, isConnected else { return }
         do {
+            // Every app opens under a stable, publicly trusted HTTPS origin:
+            // `https://<slug>-<node8>.r.pulsealkaid.com:<port>/`.
+            let host = ProxySlugStore.host(nodeId: key.nodeId, app: key.app)
+            let identity = try await OriginIdentity.shared.identity()
             let server = LocalProxyServer(
                 nodeId: key.nodeId,
                 appName: key.app,
                 service: irohService,
-                preferredPort: ProxyPortStore.preferredPort(nodeId: key.nodeId, app: key.app)
+                preferredPort: ProxyPortStore.preferredPort(nodeId: key.nodeId, app: key.app),
+                tlsIdentity: identity
             )
             let port = try await server.start()
             // Remember the port so the origin (and Safari's site data for it)
@@ -223,7 +228,7 @@ struct AppHostView: View {
             // A stored launch path (e.g. `/?token=…`) applies every time, since
             // there is no warm session to reuse.
             let path = AppLaunchStore.path(nodeId: key.nodeId, app: key.app) ?? "/"
-            guard let base = URL(string: "http://127.0.0.1:\(port)\(path)") else {
+            guard let base = URL(string: "https://\(host):\(port)\(path)") else {
                 throw IrohError.connectionFailed("bad proxy URL for \(key.app)")
             }
             proxy = server

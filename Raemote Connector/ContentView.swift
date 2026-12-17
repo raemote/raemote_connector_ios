@@ -742,6 +742,7 @@ struct ContentView: View {
             RecentSSHStore.shared.removeAll(nodeId: server.nodeId)
             SSHSessionStore.shared.closeAll(nodeId: server.nodeId)
             ProxyPortStore.forget(nodeId: server.nodeId)
+            ProxySlugStore.forget(nodeId: server.nodeId)
             NotificationHistoryStore.shared.removeAll(nodeId: server.nodeId)
             PushRegistrationManager.shared.serverRemoved(nodeId: server.nodeId)
         }

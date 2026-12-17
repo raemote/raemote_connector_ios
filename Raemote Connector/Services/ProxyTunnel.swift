@@ -47,7 +47,7 @@ nonisolated enum ProxyHTTP {
     /// status line, so the browser keeps presenting it on later requests.
     static func injectingGateCookie(into responseHead: Data, secret: String) -> Data {
         guard let newline = responseHead.range(of: Data("\r\n".utf8)) else { return responseHead }
-        let cookie = "Set-Cookie: \(ProxyAuth.cookieName)=\(secret); Path=/; "
+        let cookie = "Set-Cookie: \(ProxyAuth.cookieName)=\(secret); Path=/; Secure; "
             + "Max-Age=\(ProxyAuth.cookieMaxAgeSeconds)\r\n"
         var out = Data(responseHead.prefix(newline.lowerBound))
         out.append(Data("\r\n".utf8))

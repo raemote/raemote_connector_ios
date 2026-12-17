@@ -1,14 +1,18 @@
 import Foundation
 import Network
+import Security
 
-/// A tiny loopback HTTP/1.1 proxy.
+/// A tiny loopback HTTPS/1.1 proxy.
 ///
-/// SFSafariViewController is pointed at `http://127.0.0.1:<port>/`; every connection it makes
-/// is handled by a `ProxyTunnel`, which rewrites the path to `/app/<name><path>`
-/// and streams bytes both ways over iroh.
+/// SFSafariViewController is pointed at
+/// `https://<slug>-<node8>.r.pulsealkaid.com:<port>/` (see `OriginDomain`);
+/// every connection it makes is handled by a `ProxyTunnel`, which rewrites the
+/// path to `/app/<name><path>` and streams bytes both ways over iroh. The TLS
+/// listener presents the publicly trusted loopback wildcard certificate
+/// (`OriginIdentity`), so Safari sees a secure origin with no warning.
 ///
-/// This is what makes web apps reachable on a physical device: `127.0.0.1`
-/// inside Safari means this proxy, not the developer's machine.
+/// This is what makes web apps reachable on a physical device: the loopback
+/// host inside Safari means this proxy, not the developer's machine.
 ///
 /// Because iOS shares loopback across apps, the tunnel is gated: a request
 /// must present this launch's secret (`ProxyAuth`) or it is refused with a
@@ -22,6 +26,10 @@ nonisolated final class LocalProxyServer: @unchecked Sendable {
     private let nodeId: String
     private let service: IrohService
     private let preferredPort: UInt16?
+    /// TLS identity (with its intermediate chain) for the loopback listener;
+    /// `nil` keeps a plain listener (tests only — the app always supplies the
+    /// loopback certificate).
+    private let tlsIdentity: TLSIdentity?
     private var listener: NWListener?
     /// Accepted connections still being relayed, tracked so `stop()` can end
     /// every tunnel deterministically (an abandoned pump would keep its NWConnection
@@ -29,19 +37,26 @@ nonisolated final class LocalProxyServer: @unchecked Sendable {
     /// All access is on `queue`.
     private var tunnels: [ObjectIdentifier: NWConnection] = [:]
 
-    init(nodeId: String, appName: String, service: IrohService, preferredPort: UInt16? = nil) {
+    init(
+        nodeId: String,
+        appName: String,
+        service: IrohService,
+        preferredPort: UInt16? = nil,
+        tlsIdentity: TLSIdentity? = nil
+    ) {
         self.nodeId = nodeId
         self.appName = appName
         self.service = service
         self.preferredPort = preferredPort
+        self.tlsIdentity = tlsIdentity
     }
 
     /// Starts listening and resolves once the port is known.
     ///
     /// Tries `preferredPort` first so the page keeps a **stable origin** across
     /// launches — site data (cookies, localStorage, IndexedDB, service workers)
-    /// is scoped to the origin *including the port*. Falls back to an ephemeral
-    /// port if the preferred one is unavailable.
+    /// is scoped to the origin (scheme, host and port). Falls back to an
+    /// ephemeral port if the preferred one is unavailable.
     func start() async throws -> UInt16 {
         if let preferredPort {
             if let port = try? await listen(on: preferredPort) {
@@ -52,7 +67,19 @@ nonisolated final class LocalProxyServer: @unchecked Sendable {
     }
 
     private func listen(on port: UInt16?) async throws -> UInt16 {
-        let params = NWParameters.tcp
+        let params: NWParameters
+        if let identity = tlsIdentity,
+           let secIdentity = identity.makeSecIdentity() {
+            let tls = NWProtocolTLS.Options()
+            sec_protocol_options_set_local_identity(tls.securityProtocolOptions, secIdentity)
+            sec_protocol_options_add_tls_application_protocol(
+                tls.securityProtocolOptions,
+                "http/1.1"
+            )
+            params = NWParameters(tls: tls, tcp: NWProtocolTCP.Options())
+        } else {
+            params = NWParameters.tcp
+        }
         params.allowLocalEndpointReuse = true
         let endpointPort: NWEndpoint.Port = port.flatMap { NWEndpoint.Port(rawValue: $0) } ?? .any
         params.requiredLocalEndpoint = NWEndpoint.hostPort(host: "127.0.0.1", port: endpointPort)
