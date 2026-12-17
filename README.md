@@ -55,15 +55,15 @@ and command-line builds.
   A dedicated **Notifications** tab keeps the newest 100 notifications (updated
   live as they arrive, deduplicated by message id), shows today's account-wide
   quota through any push-enabled server, and links to Raemote Pro. `Shared.xcconfig`
-  chooses the hosted pair by build configuration: Debug uses the sandbox
-  entitlement + push relay (`raemote-entitlement-sandbox`, `raemote-push-sandbox`),
-  while Release builds (TestFlight, App Review, App Store) use the production
-  pair (`raemote-entitlement`, `raemote-push`). Production accepts both
-  Production and Sandbox StoreKit transactions, so TestFlight and App Review
-  purchases work against the production services. `scripts/archive.sh production`
-  locks the production URLs and verifies the built Info.plist and signed APNs
-  entitlement; self-hosted or loopback Workers override the URLs in
-  `Config/Local.xcconfig` (see BUILDING.md).
+  chooses the hosted pair by build configuration: Debug and TestFlight builds
+  use the sandbox entitlement + push relay (`raemote-entitlement-sandbox`,
+  `raemote-push-sandbox`; the sandbox relay accepts TestFlight's production APNs
+  tokens), while the App Store Release build uses the production pair
+  (`raemote-entitlement`, `raemote-push`). `scripts/archive.sh testflight` and
+  `scripts/archive.sh production` lock the matching URLs and verify the built
+  Info.plist and signed APNs entitlement; App Review uses the production build
+  with a temporary server-side Sandbox window. Self-hosted or loopback Workers
+  override the URLs in `Config/Local.xcconfig` (see BUILDING.md).
 - **Raemote Pro** — an optional auto-renewable subscription for higher daily
   notification quota and more devices/servers (limits come from the relay's
   plan policy via `GET /v1/plans`, so they are configuration, not an app

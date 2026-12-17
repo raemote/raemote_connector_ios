@@ -1,8 +1,8 @@
 #!/bin/sh
 # Archive a Release build with explicit hosted-service URLs.
 #
-#   scripts/archive.sh production [archive-path]   # TestFlight, App Review, App Store
-#   scripts/archive.sh sandbox [archive-path]      # optional pre-release sandbox test
+#   scripts/archive.sh production [archive-path]   # App Store Release
+#   scripts/archive.sh testflight [archive-path]   # TestFlight validation
 #
 # Build-setting overrides take precedence over Local.xcconfig, so the archive
 # cannot accidentally pick the wrong environment. After archiving, the script
@@ -11,8 +11,8 @@ set -eu
 
 REPO_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 MODE=${1:-production}
-if [ "$MODE" != "production" ] && [ "$MODE" != "sandbox" ]; then
-  echo "usage: $0 [production|sandbox] [archive-path]" >&2
+if [ "$MODE" != "production" ] && [ "$MODE" != "testflight" ]; then
+  echo "usage: $0 [production|testflight] [archive-path]" >&2
   exit 2
 fi
 if [ "$MODE" = "production" ]; then
@@ -111,4 +111,4 @@ PY
 echo
 echo "Archive ready: $ARCHIVE_PATH"
 echo "Open it with: open \"$ARCHIVE_PATH\""
-echo "Then distribute through Xcode Organizer (TestFlight / App Store)."
+echo "Then distribute through Xcode Organizer (TestFlight or App Store)."

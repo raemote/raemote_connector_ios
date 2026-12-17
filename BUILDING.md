@@ -29,7 +29,7 @@ team id; then select the **Raemote Connector** scheme and run.
 | `RAEMOTE_BUNDLE_ID` | Unique reverse-DNS bundle id, e.g. `com.yourname.raemote`. Leave the placeholder for simulator builds. |
 | `RAEMOTE_DEVELOPMENT_TEAM` | Apple Developer team id for device builds; empty for simulator only. |
 | `RAEMOTE_APP_GROUP` / `RAEMOTE_KEYCHAIN_GROUP` | App Group for the Notification Service Extension and a shared Keychain access group for push keys. Create both for your bundle id in the developer portal. |
-| `RAEMOTE_PUSH_RELAY_URL` / `RAEMOTE_ENTITLEMENT_URL` | Optional overrides for self-hosted or loopback Workers. `Shared.xcconfig` already selects the hosted pair: Debug → `raemote-push-sandbox` + `raemote-entitlement-sandbox`; Release (TestFlight/App Review/App Store) → `raemote-push` + `raemote-entitlement`. Plain HTTP is accepted only for exact loopback hosts. |
+| `RAEMOTE_PUSH_RELAY_URL` / `RAEMOTE_ENTITLEMENT_URL` | Optional overrides for self-hosted or loopback Workers. `Shared.xcconfig` already selects the hosted pair: Debug and TestFlight → `raemote-push-sandbox` + `raemote-entitlement-sandbox`; App Store Release → `raemote-push` + `raemote-entitlement`. Plain HTTP is accepted only for exact loopback hosts. |
 
 The device's iroh identity is generated on first run and stored in the Keychain
 under that bundle id. Changing the bundle id later makes the app look like a
@@ -52,21 +52,25 @@ xcodebuild -project "Raemote Connector.xcodeproj" -scheme "Raemote Connector" \
 Use the archive script rather than editing `Local.xcconfig`:
 
 ```sh
-scripts/archive.sh production
-scripts/archive.sh sandbox [archive-path]   # optional pre-release sandbox test
+scripts/archive.sh testflight [archive-path]   # TestFlight validation
+scripts/archive.sh production [archive-path]   # App Store Release
 ```
 
-The default `production` archive is used for TestFlight, App Review, and the
-App Store. It passes both production URLs as build-setting overrides (so a
-local `Local.xcconfig` override cannot leak in), then verifies that the built
-Info.plist contains the expected relay/entitlement URLs and
+`testflight` passes the sandbox relay + sandbox entitlement URLs, so TestFlight
+purchases stay in the sandbox database and never touch production Pro quotas.
+TestFlight builds still use production APNs, which the sandbox relay accepts
+and routes to the production APNs endpoint.
+
+`production` passes the production URLs for the App Store Release build. Both
+modes use build-setting overrides (so a local `Local.xcconfig` override cannot
+leak in), then verify that the built Info.plist contains the expected URLs and
 `RaemoteAPSEnvironment=production`, and that the signed app has
 `aps-environment=production`.
 
-Release builds use production APNs; production entitlement accepts both
-Production and Sandbox StoreKit transactions, so TestFlight and App Review
-purchases work against the production services without switching URLs. Debug
-builds continue to use the sandbox pair.
+App Review tests the `production` archive with Sandbox StoreKit. Before
+submitting, temporarily set production entitlement `APPLE_ENVIRONMENT=both` for
+the review window and restore `production` after approval; see
+`raemote_entitlement/README.md`.
 
 ## Contributor notes
 
@@ -76,12 +80,11 @@ builds continue to use the sandbox pair.
   entries pointing at `Vendor/...` (not remote package references).
 - Bundle id comes from `Config/Shared.xcconfig` plus the local override; derive
   the Keychain service from `Bundle.main.bundleIdentifier` at runtime.
-- Release archives (TestFlight, App Review, App Store) use the production pair
-  through `scripts/archive.sh production`; production entitlement accepts both
-  Production and Sandbox StoreKit transactions. The sandbox pair remains for
-  Debug builds and optional `scripts/archive.sh sandbox` validation builds.
-  Both App Store Connect Server Notifications URLs point at the production
-  entitlement.
+- Archive with `scripts/archive.sh testflight` for TestFlight (sandbox pair)
+  and `scripts/archive.sh production` for the App Store (production pair).
+  App Review requires a temporary `APPLE_ENVIRONMENT=both` window on production
+  entitlement; keep it as short as possible and restore `production` after
+  approval.
 - App Group and shared Keychain group identifiers are compile-time settings
   (build settings expand into the Info.plist); the installed app's build must
   match what the Notification Service Extension expects.

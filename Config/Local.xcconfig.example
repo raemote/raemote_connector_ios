@@ -22,12 +22,11 @@ RAEMOTE_KEYCHAIN_GROUP = yourname.raemote.shared
 //              https://raemote-push-sandbox.pulsealkaid.com
 //   Release -> https://raemote-entitlement.pulsealkaid.com
 //              https://raemote-push.pulsealkaid.com
-// Release (TestFlight / App Review / App Store) uses production APNs, and the
-// production entitlement accepts both Production and Sandbox StoreKit
-// transactions, so TestFlight and App Review work without URL overrides.
-// Prefer scripts/archive.sh production for release archives. Override here only
-// if you run your own Workers or loopback services. To keep an override limited
-// to Debug, use the conditional form:
+// Release builds use production APNs in both cases. Use scripts/archive.sh
+// testflight for TestFlight (sandbox pair) and scripts/archive.sh production
+// for App Store Release; the script overrides these URLs explicitly. Override
+// here only if you run your own Workers or loopback services. To keep an
+// override limited to Debug, use the conditional form:
 //
 // RAEMOTE_PUSH_RELAY_URL[config=Debug] = http:/$()/127.0.0.1:8787
 // RAEMOTE_ENTITLEMENT_URL[config=Debug] = http:/$()/127.0.0.1:8788
