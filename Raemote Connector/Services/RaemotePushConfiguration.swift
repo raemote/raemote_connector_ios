@@ -5,8 +5,7 @@ import Foundation
 /// entitlement service.
 nonisolated enum RaemotePushConfiguration {
     static let monthlyProductID = "com.raemote.pro.monthly"
-    static let yearlyProductID = "com.raemote.pro.yearly"
-    static let productIDs = [monthlyProductID, yearlyProductID]
+    static let productIDs = [monthlyProductID]
 
     private static func serviceURL(infoKey: String) -> URL? {
         let raw = (Bundle.main.object(forInfoDictionaryKey: infoKey) as? String ?? "")
