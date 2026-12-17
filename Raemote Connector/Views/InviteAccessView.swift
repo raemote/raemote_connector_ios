@@ -22,21 +22,30 @@ struct InviteAccessView: View {
     let nodeId: String
     /// Icon fetching for the app rows (cached, same store as the app list).
     let irohService: IrohService
+    /// Whether this server offers SSH forwarding at all (`/_hub/info`).
+    let sshEnabled: Bool
+    /// Whether this device itself has an SSH grant; a device without one
+    /// cannot pass SSH on.
+    let deviceSshGranted: Bool
     /// An invitation is being minted; the Create button spins and Cancel is
     /// locked so the sheet can't be torn down mid-mint.
     let isMinting: Bool
     /// Mint failure (e.g. the server's `beyond_grant`), shown inline — the
     /// sheet covers the screen, so the root view's alert can't be seen.
     let errorMessage: String?
-    /// Mint the invitation: `nil` inherits this device's access, a port list
-    /// narrows it. The server re-checks either way.
-    let onCreate: ([UInt16]?) -> Void
+    /// Mint the invitation: `nil` ports inherits this device's app scope, a
+    /// port list narrows it, and `ssh` is the explicit shell grant. The
+    /// server re-checks either way.
+    let onCreate: ([UInt16]?, Bool) -> Void
 
     @Environment(\.dismiss) private var dismiss
     /// Whether "Only some apps…" is the active choice.
     @State private var limited = false
     /// Names of the checked apps.
     @State private var checked: Set<String> = []
+    /// Whether the new device may open an SSH terminal (off by default;
+    /// SSH is all-or-nothing and much broader than app access).
+    @State private var sshGranted = false
 
     /// The apps offered in the picker — never wider than this device's
     /// reported scope, even if the stored catalog is stale.
@@ -100,9 +109,22 @@ struct InviteAccessView: View {
                     }
                 }
 
+                if sshEnabled {
+                    Section {
+                        Toggle("Allow SSH terminal", isOn: $sshGranted)
+                            .disabled(isMinting || !deviceSshGranted)
+                    } header: {
+                        Text("SSH")
+                    } footer: {
+                        Text(deviceSshGranted
+                            ? "SSH is separate from app access and grants a shell on this server. Off unless you turn it on."
+                            : "This device doesn't have SSH access, so invitations can't include it.")
+                    }
+                }
+
                 Section {
                     RaemotePrimaryButton("Create Invitation", isLoading: isMinting) {
-                        onCreate(limited ? grantPorts : nil)
+                        onCreate(limited ? grantPorts : nil, sshGranted && deviceSshGranted)
                     }
                     .disabled(isMinting || (limited && grantPorts.isEmpty))
                 }
@@ -230,8 +252,10 @@ struct InviteAccessView: View {
         access: .all,
         nodeId: "abc",
         irohService: IrohService(monitor: IrohConnectionMonitor()),
+        sshEnabled: true,
+        deviceSshGranted: true,
         isMinting: false,
         errorMessage: nil,
-        onCreate: { _ in }
+        onCreate: { _, _ in }
     )
 }

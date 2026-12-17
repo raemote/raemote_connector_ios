@@ -31,6 +31,8 @@ struct ServerDetailView: View {
     /// Whether this server has opted into SSH forwarding (`/_hub/info`).
     /// `false` also covers older servers that don't report the capability.
     @State private var sshEnabled = false
+    /// Whether *this device* has an SSH shell grant (`/_hub/info`).
+    @State private var deviceSshGranted = false
     /// An invitation is being minted (may reconnect first); shows progress.
     @State private var isCreatingInvitation = false
     @State private var refreshError: String?
@@ -294,10 +296,12 @@ struct ServerDetailView: View {
                     access: deviceAccess,
                     nodeId: server.nodeId,
                     irohService: irohService,
+                    sshEnabled: sshEnabled,
+                    deviceSshGranted: deviceSshGranted,
                     isMinting: isCreatingInvitation,
                     errorMessage: inviteError,
-                    onCreate: { ports in
-                        Task { await mintInvitation(ports: ports, inSheet: true) }
+                    onCreate: { ports, ssh in
+                        Task { await mintInvitation(ports: ports, ssh: ssh, inSheet: true) }
                     }
                 )
             }
@@ -370,6 +374,7 @@ struct ServerDetailView: View {
         guard case .connected = connectionState else { return }
         guard let info = try? await irohService.fetchServerInfo(nodeId: server.nodeId) else { return }
         sshEnabled = info.sshdEnabled
+        deviceSshGranted = info.deviceSshGranted
         if let version = info.version, !version.isEmpty, version != serverVersion {
             serverVersion = version
             onVersion(version)
@@ -413,7 +418,7 @@ struct ServerDetailView: View {
             // Release the flag: mintInvitation guards on it (the `defer`
             // below re-clears it, which is a no-op).
             isCreatingInvitation = false
-            if await mintInvitation(ports: nil, inSheet: false) {
+            if await mintInvitation(ports: nil, ssh: false, inSheet: false) {
                 showInviteSheet = true
             }
         }
@@ -425,7 +430,7 @@ struct ServerDetailView: View {
     /// `inSheet` decides where a failure surfaces — inside the access picker,
     /// which covers the screen, or the root view's alert on the direct path.
     /// Can take a few seconds, so it runs behind `isCreatingInvitation`.
-    private func mintInvitation(ports: [UInt16]?, inSheet: Bool) async -> Bool {
+    private func mintInvitation(ports: [UInt16]?, ssh: Bool, inSheet: Bool) async -> Bool {
         guard !isCreatingInvitation else { return false }
         isCreatingInvitation = true
         defer { isCreatingInvitation = false }
@@ -447,7 +452,8 @@ struct ServerDetailView: View {
         do {
             let invite = try await irohService.createInvitation(
                 nodeId: server.nodeId,
-                ports: ports
+                ports: ports,
+                ssh: ssh
             )
             invitation = InvitationPresentation(
                 uri: invite.uri,

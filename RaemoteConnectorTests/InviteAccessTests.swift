@@ -119,8 +119,17 @@ struct InviteAccessTests {
     // MARK: - Request body / error copy
 
     @Test func requestBodyIsCompactAndSorted() throws {
-        let body = try InviteAccess.requestBody(ports: [8080, 3000])
-        #expect(String(decoding: body, as: UTF8.self) == #"{"ports":[3000,8080]}"#)
+        let body = try InviteAccess.requestBody(ports: [8080, 3000], ssh: false)
+        let object = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        #expect(object["ports"] as? [Int] == [3000, 8080])
+        #expect(object["ssh"] as? Bool == false)
+        #expect(object.count == 2)
+
+        let full = try InviteAccess.requestBody(ports: nil, ssh: true)
+        let fullObject = try #require(JSONSerialization.jsonObject(with: full) as? [String: Any])
+        #expect(fullObject["ssh"] as? Bool == true)
+        #expect(fullObject["ports"] == nil)
+        #expect(fullObject.count == 1)
     }
 
     @Test func beyondGrantGetsAFriendlyMessage() {

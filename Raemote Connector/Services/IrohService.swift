@@ -1048,11 +1048,16 @@ actor IrohService {
         private let sshd: SSHDInfo?
         /// Servers before the config rename called this capability `ssh`.
         private let ssh: SSHDInfo?
+        /// Whether *this device* has an SSH shell grant (servers before
+        /// per-device SSH grants omit it; treated as false).
+        private let sshGranted: Bool?
 
         var sshdEnabled: Bool { sshd?.enabled ?? ssh?.enabled ?? false }
+        var deviceSshGranted: Bool { sshGranted ?? false }
 
         private enum CodingKeys: String, CodingKey {
             case name, version, sshd, ssh
+            case sshGranted = "ssh_granted"
         }
 
         init(from decoder: Decoder) throws {
@@ -1061,6 +1066,7 @@ actor IrohService {
             version = try container.decodeIfPresent(String.self, forKey: .version)
             sshd = try container.decodeIfPresent(SSHDInfo.self, forKey: .sshd)
             ssh = try container.decodeIfPresent(SSHDInfo.self, forKey: .ssh)
+            sshGranted = try container.decodeIfPresent(Bool.self, forKey: .sshGranted)
         }
     }
 
@@ -1111,11 +1117,15 @@ actor IrohService {
     /// `ports` narrows the invitation to apps on exactly those ports; the
     /// server re-checks the list against *this* device's own scope and
     /// answers `400 beyond_grant` for anything wider — an invitation can
-    /// never grant more than the inviter has. `nil` sends no body at all,
-    /// which the server reads as "grant the invited device whatever this
-    /// device has" (the classic, inherit-everything link).
-    func createInvitation(nodeId: String? = nil, ports: [UInt16]? = nil) async throws -> Invitation {
-        let body = try ports.map { try InviteAccess.requestBody(ports: $0) }
+    /// never grant more than the inviter has. `nil` ports inherits this
+    /// device's app scope. SSH is opt-in per invitation (`ssh: false` by
+    /// default); servers that predate per-device SSH grants ignore the field.
+    func createInvitation(
+        nodeId: String? = nil,
+        ports: [UInt16]? = nil,
+        ssh: Bool = false
+    ) async throws -> Invitation {
+        let body = try InviteAccess.requestBody(ports: ports, ssh: ssh)
         let (status, responseBody) = try await httpRequest(
             method: "POST",
             path: "/_hub/invite",

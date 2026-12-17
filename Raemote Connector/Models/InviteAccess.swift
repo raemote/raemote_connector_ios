@@ -62,13 +62,16 @@ enum DeviceAccess: Codable, Equatable, Sendable {
 /// one honest caveat of the permission system: the server's allowlist is per
 /// **origin port**, never per app — two apps on the same port travel together.
 enum InviteAccess {
-    /// The body for a *restricted* invitation (`POST /_hub/invite`), sorted
-    /// for a deterministic encoding. "Inherit this device's access" is a
-    /// bodyless request — the absence of a body *is* the inherit signal, so
-    /// this only ever encodes a real list.
-    nonisolated static func requestBody(ports: [UInt16]) throws -> Data {
-        struct Body: Encodable { let ports: [UInt16] }
-        return try JSONEncoder().encode(Body(ports: ports.sorted()))
+    /// The body for an invitation (`POST /_hub/invite`), sorted for a
+    /// deterministic encoding. A `nil` port list omits `ports`, which the
+    /// server reads as "inherit this device's app scope"; `ssh` is always
+    /// explicit so a default invitation never carries SSH.
+    nonisolated static func requestBody(ports: [UInt16]?, ssh: Bool) throws -> Data {
+        struct Body: Encodable {
+            let ports: [UInt16]?
+            let ssh: Bool
+        }
+        return try JSONEncoder().encode(Body(ports: ports?.sorted(), ssh: ssh))
     }
 
     /// The ports granted by checking `selected` (app names): the sorted union

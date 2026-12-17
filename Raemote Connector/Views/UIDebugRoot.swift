@@ -97,9 +97,11 @@ struct UIDebugRoot: View {
                     access: .all,
                     nodeId: Self.nodeId,
                     irohService: service,
+                    sshEnabled: true,
+                    deviceSshGranted: true,
                     isMinting: false,
                     errorMessage: nil,
-                    onCreate: { _ in }
+                    onCreate: { _, _ in }
                 )
             case "update":
                 ServerUpdateSheet(
