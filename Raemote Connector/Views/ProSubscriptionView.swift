@@ -11,6 +11,14 @@ struct ProSubscriptionView: View {
     private let legalText = "Payment is charged to your Apple ID at confirmation. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel it in your Apple ID settings. Refunds immediately return the account to the free plan.\n\nTerms: https://raemote.github.io\nPrivacy: https://raemote.github.io"
 
     var body: some View {
+        if RaemoteFeatures.proEnabled {
+            offer
+        } else {
+            ContentUnavailableView("Not Available", systemImage: "sparkles")
+        }
+    }
+
+    private var offer: some View {
         NavigationStack {
             Form {
                 Section {

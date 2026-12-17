@@ -30,6 +30,7 @@ team id; then select the **Raemote Connector** scheme and run.
 | `RAEMOTE_DEVELOPMENT_TEAM` | Apple Developer team id for device builds; empty for simulator only. |
 | `RAEMOTE_APP_GROUP` / `RAEMOTE_KEYCHAIN_GROUP` | App Group for the Notification Service Extension and a shared Keychain access group for push keys. Create both for your bundle id in the developer portal. |
 | `RAEMOTE_PUSH_RELAY_URL` / `RAEMOTE_ENTITLEMENT_URL` | Optional overrides for self-hosted or loopback Workers. `Shared.xcconfig` already selects the hosted pair: Debug and TestFlight → `raemote-push-sandbox` + `raemote-entitlement-sandbox`; App Store Release → `raemote-push` + `raemote-entitlement`. Plain HTTP is accepted only for exact loopback hosts. |
+| `RAEMOTE_PRO_ENABLED` | Build-time switch for the Raemote Pro subscription UI. `Shared.xcconfig` defaults it to `NO` before launch: the Pro screen, menu entries, and Free/Pro plan wording are hidden, with only the current notification quota shown. Set `YES` (in `Shared.xcconfig` or a `Local.xcconfig` override) to offer Pro. |
 
 The device's iroh identity is generated on first run and stored in the Keychain
 under that bundle id. Changing the bundle id later makes the app look like a

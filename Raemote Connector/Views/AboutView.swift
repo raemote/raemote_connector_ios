@@ -52,15 +52,17 @@ struct AboutView: View {
                 }
 
                 Section("Features") {
-                    VStack(spacing: 6) {
-                        RaemoteSecondaryButton("Raemote Pro", systemImage: "sparkles") {
-                            showPro = true
+                    if RaemoteFeatures.proEnabled {
+                        VStack(spacing: 6) {
+                            RaemoteSecondaryButton("Raemote Pro", systemImage: "sparkles") {
+                                showPro = true
+                            }
+                            Text("5,000 notifications/day · 10 devices · 10 servers")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(2)
+                                .frame(maxWidth: .infinity, alignment: .center)
                         }
-                        Text("5,000 notifications/day · 10 devices · 10 servers")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                            .frame(maxWidth: .infinity, alignment: .center)
                     }
 
                     VStack(spacing: 6) {

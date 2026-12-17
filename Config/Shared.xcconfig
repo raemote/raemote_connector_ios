@@ -30,5 +30,12 @@ RAEMOTE_ENTITLEMENT_URL = https:/$()/raemote-entitlement.pulsealkaid.com
 RAEMOTE_PUSH_RELAY_URL[config=Debug] = https:/$()/raemote-push-sandbox.pulsealkaid.com
 RAEMOTE_ENTITLEMENT_URL[config=Debug] = https:/$()/raemote-entitlement-sandbox.pulsealkaid.com
 
+// Master switch for the Raemote Pro subscription UI. NO (the pre-launch
+// default) hides the Pro page and its entries, leaves Free/Pro plan wording
+// out of the app, and shows only the current notification quota. Flip to YES
+// when the subscription is ready to be offered. Can be overridden in
+// Local.xcconfig.
+RAEMOTE_PRO_ENABLED = NO
+
 
 #include? "Local.xcconfig"

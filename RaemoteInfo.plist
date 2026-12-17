@@ -18,6 +18,8 @@
 	<string>$(RAEMOTE_ENTITLEMENT_URL)</string>
 	<key>RaemoteAPSEnvironment</key>
 	<string>$(RAEMOTE_APS_ENVIRONMENT)</string>
+	<key>RaemoteProEnabled</key>
+	<string>$(RAEMOTE_PRO_ENABLED)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

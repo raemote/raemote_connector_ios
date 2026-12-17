@@ -1,7 +1,8 @@
 import StoreKit
 import SwiftUI
 
-/// Per-server notification controls plus the invisible-account Pro plan.
+/// Per-server notification controls, with the invisible-account Pro plan
+/// section only when `RaemoteFeatures.proEnabled` is on.
 struct PushSettingsView: View {
     let server: Server
     let irohService: IrohService
@@ -102,7 +103,9 @@ struct PushSettingsView: View {
                     }
                 }
 
-                proSection
+                if RaemoteFeatures.proEnabled {
+                    proSection
+                }
 
                 Section {
                     RaemoteSecondaryButton("Delete Raemote Account", role: .destructive) {
@@ -112,7 +115,9 @@ struct PushSettingsView: View {
                     RaemoteNote(
                         "Removes your invisible account and push keys.",
                         helpTitle: "Delete Raemote account",
-                        helpMessage: "This deletes the invisible account, server credentials, device bindings, and notification keys held by Raemote. It does not cancel an App Store subscription; manage that from your Apple ID."
+                        helpMessage: RaemoteFeatures.proEnabled
+                            ? "This deletes the invisible account, server credentials, device bindings, and notification keys held by Raemote. It does not cancel an App Store subscription; manage that from your Apple ID."
+                            : "This deletes the invisible account, server credentials, device bindings, and notification keys held by Raemote."
                     )
                 }
             }
@@ -131,14 +136,18 @@ struct PushSettingsView: View {
             }
             .task {
                 enabled = manager.isPushEnabled(nodeId: server.nodeId)
-                store.start()
+                if RaemoteFeatures.proEnabled {
+                    store.start()
+                }
                 await refreshServerStatus()
             }
             .alert("Delete Raemote account?", isPresented: $showDeleteAccount) {
                 Button("Delete", role: .destructive) { deleteAccount() }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Your App Store subscription stays with Apple. This cannot be undone.")
+                Text(RaemoteFeatures.proEnabled
+                    ? "Your App Store subscription stays with Apple. This cannot be undone."
+                    : "This cannot be undone.")
             }
         }
     }

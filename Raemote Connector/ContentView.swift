@@ -143,8 +143,10 @@ struct ContentView: View {
                             showManualSetup = true
                         }
                         Divider()
-                        Button("Raemote Pro", systemImage: "sparkles") {
-                            showPro = true
+                        if RaemoteFeatures.proEnabled {
+                            Button("Raemote Pro", systemImage: "sparkles") {
+                                showPro = true
+                            }
                         }
                         Button("About Raemote", systemImage: "info.circle") {
                             showAbout = true
@@ -773,7 +775,9 @@ struct ContentView: View {
         NotificationHistoryStore.shared.start()
         NotificationHistoryStore.shared.reload()
         PushRegistrationManager.shared.serversDidChange(servers)
-        RaemoteStoreKitManager.shared.start()
+        if RaemoteFeatures.proEnabled {
+            RaemoteStoreKitManager.shared.start()
+        }
         if !didChooseInitialTab {
             didChooseInitialTab = true
             if RecentAppStore.shared.entries.isEmpty {

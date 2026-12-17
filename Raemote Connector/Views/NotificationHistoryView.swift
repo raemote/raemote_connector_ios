@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The **Notifications** tab: recent notification history, newest first, with
-/// today's quota and a subscription entry at the top.
+/// today's quota at the top. The subscription entry is only shown when
+/// `RaemoteFeatures.proEnabled` is on.
 ///
 /// Rows arrive live: the Notification Service Extension posts a Darwin
 /// notification after appending, and the store reloads when the app returns to
@@ -24,15 +25,17 @@ struct NotificationHistoryView: View {
                 quotaRow
             }
 
-            Section("Subscription") {
-                VStack(spacing: 8) {
-                    RaemotePrimaryButton(
-                        planLabel == "Pro" ? "Manage Raemote Pro" : "Upgrade to Raemote Pro",
-                        systemImage: "sparkles"
-                    ) {
-                        showPro = true
+            if RaemoteFeatures.proEnabled {
+                Section("Subscription") {
+                    VStack(spacing: 8) {
+                        RaemotePrimaryButton(
+                            planLabel == "Pro" ? "Manage Raemote Pro" : "Upgrade to Raemote Pro",
+                            systemImage: "sparkles"
+                        ) {
+                            showPro = true
+                        }
+                        RaemoteNote("Current plan: \(planLabel)")
                     }
-                    RaemoteNote("Current plan: \(planLabel)")
                 }
             }
 
@@ -68,7 +71,9 @@ struct NotificationHistoryView: View {
             await loadUsage()
         }
         .sheet(isPresented: $showPro) {
-            ProSubscriptionView()
+            if RaemoteFeatures.proEnabled {
+                ProSubscriptionView()
+            }
         }
         .confirmationDialog(
             "Clear notification history?",

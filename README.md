@@ -58,7 +58,9 @@ and command-line builds.
   installs it into `raemoted` over iroh, and registers the phone's APNs token.
   A dedicated **Notifications** tab keeps the newest 100 notifications (updated
   live as they arrive, deduplicated by message id), shows today's account-wide
-  quota through any push-enabled server, and links to Raemote Pro. `Shared.xcconfig`
+  quota through any push-enabled server, and only links to Raemote Pro when
+  `RAEMOTE_PRO_ENABLED` is `YES` (the pre-launch default is `NO`, which hides
+  the Pro page/entries and all Free/Pro plan wording). `Shared.xcconfig`
   chooses the hosted pair by build configuration: Debug and TestFlight builds
   use the sandbox entitlement + push relay (`raemote-entitlement-sandbox`,
   `raemote-push-sandbox`; the sandbox relay accepts TestFlight's production APNs
@@ -74,7 +76,9 @@ and command-line builds.
   plan policy via `GET /v1/plans`, so they are configuration, not an app
   release). The subscription screen supports Restore Purchases and Manage
   Subscription; **Delete Raemote Account** removes relay-side account data
-  without cancelling the App Store subscription.
+  without cancelling the App Store subscription. The whole Pro surface is
+  gated by the build-time `RAEMOTE_PRO_ENABLED` switch (default `NO` until
+  launch); when off, the app mentions only the current notification quota.
 - **Server updates** — checks at most once a day for a newer server release and
   shows the install command when a paired server is behind.
 
