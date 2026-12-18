@@ -26,7 +26,7 @@ struct ProSubscriptionView: View {
                         RaemoteIcon(systemName: "sparkles", color: .accentColor, size: RaemoteMetrics.iconSizeLarge)
                         Text("Raemote Pro")
                             .font(.title2.weight(.semibold))
-                        Text("More notifications for your paired computers.")
+                        Text("More notifications, devices and servers for your homelab.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
@@ -47,6 +47,8 @@ struct ProSubscriptionView: View {
                         systemImage: "server.rack",
                         color: .blue
                     )
+                } footer: {
+                    Text("Core tunnelling, SSH and encryption stay free. Pro only raises push, device and server limits.")
                 }
 
                 Section {
@@ -138,7 +140,7 @@ struct ProSubscriptionView: View {
     }
 
     private var notificationDetail: String {
-        guard let limits = planPolicy?.freeLimits else { return "More notifications for your computers." }
+        guard let limits = planPolicy?.freeLimits else { return "More room for notifications from your paired servers." }
         return "Free plan: \(limits.pushPerDay.formatted()) per day."
     }
 
@@ -148,7 +150,7 @@ struct ProSubscriptionView: View {
     }
 
     private var devicesDetail: String {
-        guard let limits = planPolicy?.freeLimits else { return "Connect more devices and computers." }
+        guard let limits = planPolicy?.freeLimits else { return "Connect more devices and servers." }
         let serverWord = limits.servers == 1 ? "server" : "servers"
         return "Free plan: \(limits.devices.formatted()) devices and \(limits.servers.formatted()) \(serverWord)."
     }
