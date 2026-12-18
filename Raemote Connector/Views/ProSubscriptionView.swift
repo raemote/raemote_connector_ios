@@ -8,7 +8,7 @@ struct ProSubscriptionView: View {
     @State private var store = RaemoteStoreKitManager.shared
     @State private var planPolicy: RaemotePlanPolicy?
 
-    private let legalText = "Payment is charged to your Apple ID at confirmation. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel it in your Apple ID settings. Refunds immediately return the account to the free plan.\n\nTerms: https://raemote.github.io\nPrivacy: https://raemote.github.io"
+    private let legalText: LocalizedStringKey = "Payment is charged to your Apple ID at confirmation. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel it in your Apple ID settings. Refunds immediately return the account to the free plan.\n\nTerms: https://raemote.github.io\nPrivacy: https://raemote.github.io"
 
     var body: some View {
         if RaemoteFeatures.proEnabled {
@@ -88,7 +88,7 @@ struct ProSubscriptionView: View {
 
                 if let entitlement = store.entitlement {
                     Section("Current Plan") {
-                        LabeledContent("Plan", value: entitlement.isPro ? "Pro" : "Free")
+                        LabeledContent("Plan", value: entitlement.isPro ? String(localized: "Pro") : String(localized: "Free"))
                         if let limits = entitlement.limits {
                             LabeledContent("Daily notifications", value: "\(limits.pushPerDay)")
                             LabeledContent("Devices / servers", value: "\(limits.devices) / \(limits.servers)")
@@ -134,25 +134,27 @@ struct ProSubscriptionView: View {
         }
     }
 
-    private var notificationTitle: String {
+    private var notificationTitle: LocalizedStringKey {
         guard let limits = planPolicy?.proLimits else { return "Higher daily notification quota" }
         return "\(limits.pushPerDay.formatted()) notifications per day"
     }
 
-    private var notificationDetail: String {
+    private var notificationDetail: LocalizedStringKey {
         guard let limits = planPolicy?.freeLimits else { return "More room for notifications from your paired servers." }
         return "Free plan: \(limits.pushPerDay.formatted()) per day."
     }
 
-    private var devicesTitle: String {
+    private var devicesTitle: LocalizedStringKey {
         guard let limits = planPolicy?.proLimits else { return "More devices and servers" }
         return "\(limits.devices.formatted()) devices and \(limits.servers.formatted()) servers"
     }
 
-    private var devicesDetail: String {
+    private var devicesDetail: LocalizedStringKey {
         guard let limits = planPolicy?.freeLimits else { return "Connect more devices and servers." }
-        let serverWord = limits.servers == 1 ? "server" : "servers"
-        return "Free plan: \(limits.devices.formatted()) devices and \(limits.servers.formatted()) \(serverWord)."
+        if limits.servers == 1 {
+            return "Free plan: \(limits.devices.formatted()) devices and 1 server."
+        }
+        return "Free plan: \(limits.devices.formatted()) devices and \(limits.servers.formatted()) servers."
     }
 
     private func loadPlanPolicy() async {
@@ -165,7 +167,7 @@ struct ProSubscriptionView: View {
         }
     }
 
-    private func benefit(_ title: String, detail: String, systemImage: String, color: Color) -> some View {
+    private func benefit(_ title: LocalizedStringKey, detail: LocalizedStringKey, systemImage: String, color: Color) -> some View {
         HStack(alignment: .top, spacing: RaemoteMetrics.spacing) {
             RaemoteIcon(systemName: systemImage, color: color)
             VStack(alignment: .leading, spacing: 2) {

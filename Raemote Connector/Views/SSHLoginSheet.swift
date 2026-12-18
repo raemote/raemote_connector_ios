@@ -108,10 +108,9 @@ struct SSHLoginSheet: View {
                                 ? "Private key stays in the Secure Enclave."
                                 : "Private key stays in this device's Keychain.",
                             helpTitle: "SSH key login",
-                            helpMessage: (keyInfo.protection == .secureEnclave
-                                ? "The private key stays in this device's Secure Enclave. "
-                                : "The private key is a software key in this device's Keychain. ")
-                                + "The server account must have this public key in ~/.ssh/authorized_keys. SSH runs through the same encrypted peer-to-peer tunnel as your apps; the server must have sshd forwarding enabled (raemote config set sshd.enabled true)."
+                            helpMessage: keyInfo.protection == .secureEnclave
+                                ? "The private key stays in this device's Secure Enclave. The server account must have this public key in ~/.ssh/authorized_keys. SSH runs through the same encrypted peer-to-peer tunnel as your apps; the server must have sshd forwarding enabled (raemote config set sshd.enabled true)."
+                                : "The private key is a software key in this device's Keychain. The server account must have this public key in ~/.ssh/authorized_keys. SSH runs through the same encrypted peer-to-peer tunnel as your apps; the server must have sshd forwarding enabled (raemote config set sshd.enabled true)."
                         )
                     } else {
                         RaemoteNote(

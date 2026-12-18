@@ -37,8 +37,8 @@ struct RaemoteIcon: View {
 /// A question mark that opens the detailed explanation behind an alert.
 /// The glyph is compact but the hit target is the full 44 pt minimum.
 struct RaemoteHelpButton: View {
-    let title: String
-    let message: String
+    let title: LocalizedStringKey
+    let message: LocalizedStringKey
     @State private var showing = false
 
     var body: some View {
@@ -64,11 +64,11 @@ struct RaemoteHelpButton: View {
 /// A one- or two-line caption; pass a help title/message to expose the full
 /// explanation behind a "?" instead of writing a paragraph on the screen.
 struct RaemoteNote: View {
-    let text: String
-    let helpTitle: String?
-    let helpMessage: String?
+    let text: LocalizedStringKey
+    let helpTitle: LocalizedStringKey?
+    let helpMessage: LocalizedStringKey?
 
-    init(_ text: String, helpTitle: String? = nil, helpMessage: String? = nil) {
+    init(_ text: LocalizedStringKey, helpTitle: LocalizedStringKey? = nil, helpMessage: LocalizedStringKey? = nil) {
         self.text = text
         self.helpTitle = helpTitle
         self.helpMessage = helpMessage
@@ -134,14 +134,14 @@ private struct RaemoteActionButtonStyle: ButtonStyle {
 
 /// Full-width primary action with a centered label.
 struct RaemotePrimaryButton: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String?
     let role: ButtonRole?
     let isLoading: Bool
     let action: () -> Void
 
     init(
-        _ title: String,
+        _ title: LocalizedStringKey,
         systemImage: String? = nil,
         role: ButtonRole? = nil,
         isLoading: Bool = false,
@@ -177,14 +177,14 @@ struct RaemotePrimaryButton: View {
 
 /// Full-width secondary action with a centered label.
 struct RaemoteSecondaryButton: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String?
     let role: ButtonRole?
     let isLoading: Bool
     let action: () -> Void
 
     init(
-        _ title: String,
+        _ title: LocalizedStringKey,
         systemImage: String? = nil,
         role: ButtonRole? = nil,
         isLoading: Bool = false,

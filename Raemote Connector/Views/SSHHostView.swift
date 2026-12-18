@@ -65,7 +65,7 @@ struct SSHHostView: View {
                         )
                         Text("SSH session ended")
                             .font(.headline)
-                        Text(reason.isEmpty ? "The server closed the connection." : reason)
+                        Text(reason.isEmpty ? String(localized: "The server closed the connection.") : reason)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)

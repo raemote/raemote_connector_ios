@@ -80,11 +80,11 @@ enum SSHClientError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .authenticationFailed:
-            return "sshd rejected the login. Check the username and credentials."
+            return String(localized: "sshd rejected the login. Check the username and credentials.")
         case .pipe(let reason):
-            return "Couldn't set up the SSH transport: \(reason)"
+            return String(format: String(localized: "Couldn't set up the SSH transport: %@"), reason)
         case .closed(let reason):
-            return reason.isEmpty ? "The SSH session ended." : reason
+            return reason.isEmpty ? String(localized: "The SSH session ended.") : reason
         }
     }
 }
@@ -149,8 +149,7 @@ final class SSHStatusReporter: @unchecked Sendable {
             failureReported = true
             lock.unlock()
             onStatus(.failed(
-                "The SSH connection closed before login completed. sshd sent no error detail; "
-                    + "check the server's SSH log (for example `log show --last 2m --predicate 'process == \"sshd\"' on macOS)."
+                String(localized: "The SSH connection closed before login completed. sshd sent no error detail; check the server's SSH log (for example `log show --last 2m --predicate 'process == \"sshd\"' on macOS).")
             ))
             return
         }
@@ -236,10 +235,10 @@ final class SSHTransport: @unchecked Sendable {
 
         var inFds = [Int32](repeating: 0, count: 2)
         var outFds = [Int32](repeating: 0, count: 2)
-        guard pipe(&inFds) == 0 else { throw SSHClientError.pipe("pipe() failed") }
+        guard pipe(&inFds) == 0 else { throw SSHClientError.pipe(String(localized: "pipe() failed")) }
         guard pipe(&outFds) == 0 else {
             closeFd(inFds[0]); closeFd(inFds[1])
-            throw SSHClientError.pipe("pipe() failed")
+            throw SSHClientError.pipe(String(localized: "pipe() failed"))
         }
         // A closed SSH channel must not kill the app with SIGPIPE.
         _ = fcntl(inFds[1], F_SETNOSIGPIPE, 1)
@@ -584,47 +583,47 @@ private final class SSHUserAuthenticator: NIOSSHClientUserAuthenticationDelegate
         availableMethods: NIOSSHAvailableUserAuthenticationMethods
     ) -> String {
         var sentences: [String] = []
-        let user = "username '\(username)'"
+        let user = String(format: String(localized: "username '%@'"), username)
         let triedSomething = didOfferKey || didOfferPassword
 
         if keyRejected && passwordRejected {
-            sentences.append("sshd rejected this device's SSH key and the password for \(user).")
+            sentences.append(String(format: String(localized: "sshd rejected this device's SSH key and the password for %@."), user))
         } else if keyRejected {
-            sentences.append("sshd rejected this device's SSH key for \(user).")
+            sentences.append(String(format: String(localized: "sshd rejected this device's SSH key for %@."), user))
         } else if passwordRejected {
-            sentences.append("sshd rejected the password for \(user).")
+            sentences.append(String(format: String(localized: "sshd rejected the password for %@."), user))
         } else if didOfferKey || didOfferPassword {
             // The credential was offered but the server ended the exchange
             // without a second challenge; describe it as a rejection too.
-            sentences.append("sshd did not accept the login for \(user).")
+            sentences.append(String(format: String(localized: "sshd did not accept the login for %@."), user))
         } else {
-            sentences.append("No SSH key or password was provided for \(user).")
+            sentences.append(String(format: String(localized: "No SSH key or password was provided for %@."), user))
             return sentences.joined(separator: " ")
         }
 
         if keyRejected && passwordRejected {
-            sentences.append("Check the username and password, and make sure this device's public key (SSH Key screen) is in that account's ~/.ssh/authorized_keys.")
+            sentences.append(String(localized: "Check the username and password, and make sure this device's public key (SSH Key screen) is in that account's ~/.ssh/authorized_keys."))
         } else if keyRejected {
-            sentences.append("Make sure this device's public key (SSH Key screen) is in that account's ~/.ssh/authorized_keys, and that ~/.ssh is mode 700 and authorized_keys is mode 600.")
+            sentences.append(String(localized: "Make sure this device's public key (SSH Key screen) is in that account's ~/.ssh/authorized_keys, and that ~/.ssh is mode 700 and authorized_keys is mode 600."))
         } else if passwordRejected {
-            sentences.append("Check the username and password.")
+            sentences.append(String(localized: "Check the username and password."))
         }
         if keyRejected || passwordRejected {
-            sentences.append("sshd deliberately does not say whether the account exists, so a wrong username and a refused credential produce this same message.")
+            sentences.append(String(localized: "sshd deliberately does not say whether the account exists, so a wrong username and a refused credential produce this same message."))
         }
 
         if keyRejected && !didOfferPassword && availableMethods.contains(.password) {
-            sentences.append("The server also accepts password login — try Password mode instead of SSH Key.")
+            sentences.append(String(localized: "The server also accepts password login — try Password mode instead of SSH Key."))
         } else if passwordRejected && !didOfferKey && availableMethods.contains(.publicKey) {
-            sentences.append("The server also accepts public-key login — try SSH Key mode instead of Password.")
+            sentences.append(String(localized: "The server also accepts public-key login — try SSH Key mode instead of Password."))
         }
 
         let offered = Self.describe(availableMethods)
         if triedSomething {
-            sentences.append("Login methods sshd still offers: \(offered).")
+            sentences.append(String(format: String(localized: "Login methods sshd still offers: %@."), offered))
         }
         if let text = Self.bannerSnippet(banner()) {
-            sentences.append("Server banner: \(text)")
+            sentences.append(String(format: String(localized: "Server banner: %@"), text))
         }
         return sentences.joined(separator: " ")
     }
@@ -647,7 +646,10 @@ private final class SSHUserAuthenticator: NIOSSHClientUserAuthenticationDelegate
         if methods.contains(.password) { names.append("password") }
         if methods.contains(.hostBased) { names.append("hostbased") }
         if names.isEmpty {
-            return "none this app supports (it may require keyboard-interactive, which Raemote does not support; raw=\(methods.rawValue))"
+            return String(
+                format: String(localized: "none this app supports (it may require keyboard-interactive, which Raemote does not support; raw=%lld)"),
+                Int64(methods.rawValue)
+            )
         }
         return names.joined(separator: ", ")
     }
@@ -725,9 +727,7 @@ func sshErrorDescription(_ error: Error) -> String {
     if let channelError = error as? ChannelError {
         switch channelError {
         case .eof, .ioOnClosedChannel, .alreadyClosed, .outputClosed, .inputClosed:
-            return "sshd closed the SSH connection before a shell started (End of file). "
-                + "If this followed a login attempt, sshd likely refused authentication without sending a reason; "
-                + "check the server's SSH log for the refusal."
+            return String(localized: "sshd closed the SSH connection before a shell started (End of file). If this followed a login attempt, sshd likely refused authentication without sending a reason; check the server's SSH log for the refusal.")
         default:
             break
         }
@@ -736,25 +736,19 @@ func sshErrorDescription(_ error: Error) -> String {
     if let sshError = error as? NIOSSHError {
         switch sshError.type {
         case .keyExchangeNegotiationFailure:
-            return "\(description) — sshd and this app share no SSH algorithm. On the server check "
-                + "`sshd -T | grep -iE 'kexalgorithms|macs|hostkeyalgorithms'` and include "
-                + "`curve25519-sha256`, `ssh-ed25519` and `hmac-sha2-256` "
-                + "(this app supports ed25519/ECDSA host keys, curve25519/ecdh key exchange and "
-                + "AES-GCM ciphers, not RSA or sntrup761-only servers)."
+            return String(format: String(localized: "%@ — sshd and this app share no SSH algorithm. On the server check `sshd -T | grep -iE 'kexalgorithms|macs|hostkeyalgorithms'` and include `curve25519-sha256`, `ssh-ed25519` and `hmac-sha2-256` (this app supports ed25519/ECDSA host keys, curve25519/ecdh key exchange and AES-GCM ciphers, not RSA or sntrup761-only servers)."), description)
         case .unsupportedVersion:
-            return "The server does not speak SSH 2: \(description)"
+            return String(format: String(localized: "The server does not speak SSH 2: %@"), description)
         case .channelSetupRejected:
-            return "sshd refused to open a shell session for this account: \(description). "
-                + "The account may have no shell, a ForceCommand/restricted shell, or be excluded by AllowUsers/AllowGroups."
+            return String(format: String(localized: "sshd refused to open a shell session for this account: %@. The account may have no shell, a ForceCommand/restricted shell, or be excluded by AllowUsers/AllowGroups."), description)
         case .invalidUserAuthSignature:
-            return "The server rejected this device's SSH key signature: \(description). "
-                + "Check that sshd accepts the key's algorithm (for ECDSA/Ed25519, PubkeyAcceptedAlgorithms)."
+            return String(format: String(localized: "The server rejected this device's SSH key signature: %@. Check that sshd accepts the key's algorithm (for ECDSA/Ed25519, PubkeyAcceptedAlgorithms)."), description)
         case .protocolViolation:
-            return "The SSH server violated the protocol: \(description)"
+            return String(format: String(localized: "The SSH server violated the protocol: %@"), description)
         case .tcpShutdown:
-            return "The SSH connection was closed abruptly before login completed: \(description)"
+            return String(format: String(localized: "The SSH connection was closed abruptly before login completed: %@"), description)
         case .unknownPublicKey, .unknownSignature:
-            return "The server uses an SSH algorithm this app does not support: \(description)"
+            return String(format: String(localized: "The server uses an SSH algorithm this app does not support: %@"), description)
         default:
             break
         }

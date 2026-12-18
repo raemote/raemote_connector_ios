@@ -17,9 +17,9 @@ nonisolated struct SSHKeyInfo: Sendable, Equatable {
         var label: String {
             switch self {
             case .secureEnclave:
-                return "Secure Enclave"
+                return String(localized: "Secure Enclave")
             case .software:
-                return "Software key (Keychain)"
+                return String(localized: "Software key (Keychain)")
             }
         }
     }
@@ -61,21 +61,22 @@ enum SSHKeyStoreError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .secureEnclaveUnavailable:
-            return "The Secure Enclave is not available on this device. Raemote will not silently fall back to a software key — pick Ed25519 or ECDSA P-384 instead."
+            return String(localized: "The Secure Enclave is not available on this device. Raemote will not silently fall back to a software key — pick Ed25519 or ECDSA P-384 instead.")
         case .keychain(let status):
             let message = SecCopyErrorMessageString(status, nil) as String? ?? "OSStatus \(status)"
-            return "The Keychain could not store the SSH key: \(message)"
+            return String(format: String(localized: "The Keychain could not store the SSH key: %@"), message)
         case .keyGeneration(let reason):
-            return "Could not generate the SSH key: \(reason)"
+            return String(format: String(localized: "Could not generate the SSH key: %@"), reason)
         case .storedKeyUnreadable:
-            return "The saved SSH key can't be read. Change it to create a new key."
+            return String(localized: "The saved SSH key can't be read. Change it to create a new key.")
         case .publicKeyExportFailed:
-            return "The SSH key was created, but its public key could not be exported."
+            return String(localized: "The SSH key was created, but its public key could not be exported.")
         case .noKey:
-            return "No SSH key on this device yet. Create one first."
+            return String(localized: "No SSH key on this device yet. Create one first.")
         case .unsupportedAlgorithm(let algorithm):
-            return "This build cannot create a \(algorithm.title) key. \(algorithm.unavailableReason ?? "")"
-                .trimmingCharacters(in: .whitespaces)
+            let base = String(format: String(localized: "This build cannot create a %@ key."), algorithm.title)
+            let reason = (algorithm.unavailableReason ?? "").trimmingCharacters(in: .whitespaces)
+            return reason.isEmpty ? base : "\(base) \(reason)"
         }
     }
 }

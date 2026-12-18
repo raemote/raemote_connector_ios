@@ -92,6 +92,21 @@ final class ServerUpdateChecker {
         return numbers
     }
 
+    /// Pick the highest parseable version from a set of release tags.
+    /// Unparseable tags are ignored; ties keep the first candidate.
+    nonisolated static func newest(_ versions: [String]) -> String? {
+        var best: (String, [Int])?
+        for version in versions {
+            guard let parsed = parse(version) else { continue }
+            if let current = best,
+               parsed.lexicographicallyPrecedes(current.1) || parsed == current.1 {
+                continue
+            }
+            best = (version, parsed)
+        }
+        return best?.0
+    }
+
     private struct Release: Decodable {
         let tagName: String
 
@@ -105,28 +120,42 @@ final class ServerUpdateChecker {
         URL(string: "https://api.github.com/repos/raemote/raemote_cli/releases/latest")!,
     ]
 
-    private func fetchLatestVersion() async throws -> String {
-        var lastError: Error?
-        for url in Self.releaseURLs {
-            do {
-                var request = URLRequest(url: url)
-                request.timeoutInterval = 4
-                request.setValue("raemote-connector-ios", forHTTPHeaderField: "User-Agent")
-                let (data, response) = try await session.data(for: request)
-                guard let http = response as? HTTPURLResponse,
-                      (200..<300).contains(http.statusCode)
-                else {
-                    throw URLError(.badServerResponse)
-                }
-                let release = try JSONDecoder().decode(Release.self, from: data)
-                var tag = release.tagName.trimmingCharacters(in: .whitespacesAndNewlines)
-                if tag.hasPrefix("v") { tag.removeFirst() }
-                guard !tag.isEmpty else { throw URLError(.cannotParseResponse) }
-                return tag
-            } catch {
-                lastError = error
-            }
+    /// Fetch one release tag. Gitee can lag behind GitHub when the mirror sync
+    /// job fails, so both sources are queried and the newest tag wins.
+    private nonisolated static func fetchTag(from url: URL, session: URLSession) async -> String? {
+        do {
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 4
+            request.setValue("raemote-connector-ios", forHTTPHeaderField: "User-Agent")
+            let (data, response) = try await session.data(for: request)
+            guard let http = response as? HTTPURLResponse,
+                  (200..<300).contains(http.statusCode)
+            else { return nil }
+            let release = try JSONDecoder().decode(Release.self, from: data)
+            var tag = release.tagName.trimmingCharacters(in: .whitespacesAndNewlines)
+            if tag.hasPrefix("v") { tag.removeFirst() }
+            guard !tag.isEmpty, parse(tag) != nil else { return nil }
+            return tag
+        } catch {
+            return nil
         }
-        throw lastError ?? URLError(.unknown)
+    }
+
+    private func fetchLatestVersion() async throws -> String {
+        let session = self.session
+        let tags = await withTaskGroup(of: String?.self) { group -> [String] in
+            for url in Self.releaseURLs {
+                group.addTask { await Self.fetchTag(from: url, session: session) }
+            }
+            var found: [String] = []
+            for await tag in group {
+                if let tag { found.append(tag) }
+            }
+            return found
+        }
+        guard let best = Self.newest(tags) else {
+            throw URLError(.cannotParseResponse)
+        }
+        return best
     }
 }

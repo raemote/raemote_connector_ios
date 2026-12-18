@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Raemote Connector";
+"NSCameraUsageDescription" = "扫描服务器的二维码进行连接，并允许你打开的网页应用使用相机。";
+"NSMicrophoneUsageDescription" = "允许你打开的网页应用使用麦克风（例如自托管应用中的视频通话）。";
+"NSLocalNetworkUsageDescription" = "Raemote 使用本地网络直接连接同一 Wi-Fi 下已配对的服务器，让打开应用更快，并在服务器无法连接中继服务时继续工作。";

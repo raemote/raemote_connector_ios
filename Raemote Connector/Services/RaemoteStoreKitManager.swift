@@ -39,7 +39,7 @@ final class RaemoteStoreKitManager {
             products = try await Product.products(for: RaemotePushConfiguration.productIDs)
                 .sorted { lhs, rhs in lhs.price < rhs.price }
         } catch {
-            errorMessage = "Could not load subscription options: \(error.localizedDescription)"
+            errorMessage = String(format: String(localized: "Could not load subscription options: %@"), error.localizedDescription)
         }
     }
 
@@ -59,7 +59,7 @@ final class RaemoteStoreKitManager {
             case .success(let verification):
                 try await apply(verification, account: account, service: service)
             case .pending:
-                errorMessage = "The purchase is pending approval. Raemote will unlock Pro after Apple confirms it."
+                errorMessage = String(localized: "The purchase is pending approval. Raemote will unlock Pro after Apple confirms it.")
             case .userCancelled:
                 break
             @unknown default:
@@ -77,7 +77,7 @@ final class RaemoteStoreKitManager {
             try await AppStore.sync()
             await refreshOwnedTransactions(quietly: false)
         } catch {
-            errorMessage = "Could not restore purchases: \(error.localizedDescription)"
+            errorMessage = String(format: String(localized: "Could not restore purchases: %@"), error.localizedDescription)
         }
     }
 
@@ -88,7 +88,7 @@ final class RaemoteStoreKitManager {
                 let service = try RaemoteEntitlementClient.configured()
                 try await service.deleteAccount(account)
             } catch {
-                errorMessage = "Could not delete the Raemote account: \(error.localizedDescription)"
+                errorMessage = String(format: String(localized: "Could not delete the Raemote account: %@"), error.localizedDescription)
                 return
             }
         }
@@ -142,7 +142,7 @@ final class RaemoteStoreKitManager {
             throw RaemoteEntitlementError(
                 status: nil,
                 code: "unverified_transaction",
-                message: "Apple could not verify this purchase on this device."
+                message: String(localized: "Apple could not verify this purchase on this device.")
             )
         case .verified(let transaction):
             let result = try await service.verifyPurchase(

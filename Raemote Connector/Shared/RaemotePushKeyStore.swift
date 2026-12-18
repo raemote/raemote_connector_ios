@@ -149,11 +149,11 @@ nonisolated enum RaemotePushKeyStoreError: LocalizedError {
         switch self {
         case .keychain(let status):
             let message = SecCopyErrorMessageString(status, nil) as String? ?? "OSStatus \(status)"
-            return "The notification key could not be read from the shared Keychain: \(message)"
+            return String(format: String(localized: "The notification key could not be read from the shared Keychain: %@"), message)
         case .malformedRecord:
-            return "The stored notification key is unreadable."
+            return String(localized: "The stored notification key is unreadable.")
         case .keyGenerationFailed:
-            return "Could not generate a notification key."
+            return String(localized: "Could not generate a notification key.")
         }
     }
 }

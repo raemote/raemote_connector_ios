@@ -155,7 +155,7 @@ private final class KeyboardDismissAccessoryBar: UIView {
             ),
             for: .normal
         )
-        dismissButton.accessibilityLabel = "Hide keyboard"
+        dismissButton.accessibilityLabel = String(localized: "Hide keyboard")
         dismissButton.addTarget(self, action: #selector(hideKeyboard), for: .touchUpInside)
         addSubview(dismissButton)
 

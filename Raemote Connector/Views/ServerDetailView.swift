@@ -400,7 +400,7 @@ struct ServerDetailView: View {
 
         await irohService.validateConnection(nodeId: server.nodeId)
         guard case .connected = connectionState else {
-            refreshError = "Not connected to the server. Try again once it reconnects."
+            refreshError = String(localized: "Not connected to the server. Try again once it reconnects.")
             return
         }
 
@@ -447,7 +447,7 @@ struct ServerDetailView: View {
         if inSheet { inviteError = nil }
         await irohService.validateConnection(nodeId: server.nodeId)
         guard case .connected = connectionState else {
-            return fail("Not connected to the server. Try again once it reconnects.")
+            return fail(String(localized: "Not connected to the server. Try again once it reconnects."))
         }
         do {
             let invite = try await irohService.createInvitation(
@@ -472,7 +472,7 @@ struct ServerDetailView: View {
 
         await irohService.validateConnection(nodeId: server.nodeId)
         guard case .connected = connectionState else {
-            refreshError = "Not connected to the server. Try again once it reconnects."
+            refreshError = String(localized: "Not connected to the server. Try again once it reconnects.")
             return
         }
         await loadServerInfo()
@@ -616,12 +616,12 @@ struct ServerDetailView: View {
 
     private var statusText: String {
         switch connectionState {
-        case .connected: return "Connected"
-        case .connecting: return "Connecting…"
-        case .disconnected: return "Disconnected"
+        case .connected: return String(localized: "Connected")
+        case .connecting: return String(localized: "Connecting…")
+        case .disconnected: return String(localized: "Disconnected")
         // Before the first check the state is genuinely unknown; say so in a
         // way that reads as "working on it" rather than as a failure.
-        case .unknown: return "Checking…"
+        case .unknown: return String(localized: "Checking…")
         }
     }
 
@@ -629,10 +629,10 @@ struct ServerDetailView: View {
         let trimmed = alias.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty { return trimmed }
         if let reported = reportedName, !reported.isEmpty { return reported }
-        return "Server \(server.nodeId.prefix(8))"
+        return String(format: String(localized: "Server %@"), String(server.nodeId.prefix(8)))
     }
 
-    private var aliasFooter: String {
+    private var aliasFooter: LocalizedStringKey {
         if let reported = reportedName, !reported.isEmpty {
             return "The server calls itself \"\(reported)\". Leave this empty to use that name."
         }
@@ -648,8 +648,8 @@ struct ServerDetailView: View {
     private func featureRow(
         icon: String,
         color: Color,
-        title: String,
-        subtitle: String
+        title: LocalizedStringKey,
+        subtitle: LocalizedStringKey
     ) -> some View {
         HStack(spacing: RaemoteMetrics.spacing) {
             RaemoteIcon(systemName: icon, color: color)

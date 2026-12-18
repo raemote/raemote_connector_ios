@@ -75,17 +75,17 @@ nonisolated enum SSHKeyAlgorithm: String, CaseIterable, Sendable, Identifiable {
 
         var label: String {
             switch self {
-            case .secureEnclave: return "Secure Enclave"
-            case .keychain: return "Software (Keychain)"
+            case .secureEnclave: return String(localized: "Secure Enclave")
+            case .keychain: return String(localized: "Software (Keychain)")
             }
         }
 
         var detail: String {
             switch self {
             case .secureEnclave:
-                return "The private key never leaves the Secure Enclave and cannot be exported."
+                return String(localized: "The private key never leaves the Secure Enclave and cannot be exported.")
             case .keychain:
-                return "The private key is a software key kept in this device's Keychain. It can be unlocked, but not hardware-bound."
+                return String(localized: "The private key is a software key kept in this device's Keychain. It can be unlocked, but not hardware-bound.")
             }
         }
     }
@@ -94,7 +94,7 @@ nonisolated enum SSHKeyAlgorithm: String, CaseIterable, Sendable, Identifiable {
     var unavailableReason: String? {
         switch self {
         case .mldsa44Ed25519:
-            return "Waiting on ssh-mldsa44-ed25519 support in the SSH client library (apple/swift-nio-ssh#269)."
+            return String(localized: "Waiting on ssh-mldsa44-ed25519 support in the SSH client library (apple/swift-nio-ssh#269).")
         case .ecdsaP256, .ed25519, .ecdsaP384:
             return nil
         }
@@ -106,7 +106,7 @@ nonisolated enum SSHKeyAlgorithm: String, CaseIterable, Sendable, Identifiable {
     /// modern sshd will do.
     var serverRequirement: String? {
         switch self {
-        case .mldsa44Ed25519: return "Server needs OpenSSH 10.6 or newer."
+        case .mldsa44Ed25519: return String(localized: "Server needs OpenSSH 10.6 or newer.")
         case .ecdsaP256, .ed25519, .ecdsaP384: return nil
         }
     }

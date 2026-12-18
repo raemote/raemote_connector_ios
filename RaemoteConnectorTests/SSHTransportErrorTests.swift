@@ -54,9 +54,12 @@ struct SSHTransportErrorTests {
         reporter.failed("late error")
 
         let recorded = events()
+        let expected = String(
+            localized: "The SSH connection closed before login completed. sshd sent no error detail; check the server's SSH log (for example `log show --last 2m --predicate 'process == \"sshd\"' on macOS).",
+            bundle: .main
+        )
         #expect(recorded.count == 1)
-        #expect(recorded.first?.hasPrefix("failed:") == true)
-        #expect(recorded.first?.contains("closed before login completed") == true)
+        #expect(recorded.first == "failed:\(expected)")
     }
 
     @Test func userCloseDuringLoginIsCleanAndIgnoresLaterErrors() {
@@ -71,12 +74,17 @@ struct SSHTransportErrorTests {
     @Test func eofAloneIsExplainedInsteadOfJustEndOfFile() {
         let message = sshErrorDescription(ChannelError.eof)
         #expect(message != "End of file")
-        #expect(message.contains("End of file"))
-        #expect(message.contains("closed the SSH connection"))
+        #expect(message == String(
+            localized: "sshd closed the SSH connection before a shell started (End of file). If this followed a login attempt, sshd likely refused authentication without sending a reason; check the server's SSH log for the refusal.",
+            bundle: .main
+        ))
     }
 
     @Test func sentinelAuthErrorHasAReadableFallback() {
         let message = sshErrorDescription(SSHClientError.authenticationFailed)
-        #expect(message == "sshd rejected the login. Check the username and credentials.")
+        #expect(message == String(
+            localized: "sshd rejected the login. Check the username and credentials.",
+            bundle: .main
+        ))
     }
 }

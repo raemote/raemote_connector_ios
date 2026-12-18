@@ -66,7 +66,7 @@ final class SSHSessionStore {
             // survive as a hidden background shell.
             guard UIApplication.shared.applicationState != .background else {
                 session.end()
-                throw SSHClientError.closed("The app left the foreground before the SSH session started.")
+                throw SSHClientError.closed(String(localized: "The app left the foreground before the SSH session started."))
             }
             sessions[key] = session
             lastOpened[key] = .now

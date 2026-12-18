@@ -130,7 +130,7 @@ enum InviteAccess {
            case .httpError(let code, let message) = irohError,
            code == 400,
            message.contains("beyond_grant") {
-            return "The server refused this selection: it grants more than this device has. Tap Refresh Apps to reload the list, then try again."
+            return String(localized: "The server refused this selection: it grants more than this device has. Tap Refresh Apps to reload the list, then try again.")
         }
         return error.localizedDescription
     }

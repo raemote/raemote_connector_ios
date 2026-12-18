@@ -59,28 +59,28 @@ nonisolated enum ConnectionCopy {
         switch stage {
         case .waking:
             [
-                "Waking up…",
-                "Gearing up…",
-                "Stretching the network legs…",
-                "Finding our bearings…",
+                String(localized: "Waking up…"),
+                String(localized: "Gearing up…"),
+                String(localized: "Stretching the network legs…"),
+                String(localized: "Finding our bearings…"),
             ]
         case .knocking:
             [
-                "Working it out with the network…",
-                "Punching through…",
-                "Looking for your server…",
-                "Poking a few NATs, politely…",
-                "Asking a relay for directions…",
-                "Knocking on your server’s door…",
-                "Opening a tunnel…",
-                "Shaking hands…",
+                String(localized: "Working it out with the network…"),
+                String(localized: "Punching through…"),
+                String(localized: "Looking for your server…"),
+                String(localized: "Poking a few NATs, politely…"),
+                String(localized: "Asking a relay for directions…"),
+                String(localized: "Knocking on your server’s door…"),
+                String(localized: "Opening a tunnel…"),
+                String(localized: "Shaking hands…"),
             ]
         case .greeted:
             [
-                "Saying hello…",
-                "Waiting for a nod…",
-                "Confirming your server is home…",
-                "Making sure it’s really awake…",
+                String(localized: "Saying hello…"),
+                String(localized: "Waiting for a nod…"),
+                String(localized: "Confirming your server is home…"),
+                String(localized: "Making sure it’s really awake…"),
             ]
         }
     }
@@ -100,10 +100,10 @@ nonisolated enum ConnectionCopy {
     /// an explanation. `nil` while things are still ordinary.
     static func hint(elapsed: TimeInterval) -> String? {
         if elapsed >= stuckAfter {
-            return "Still trying. Make sure the computer is awake and online — a sleeping laptop is the usual reason this takes this long."
+            return String(localized: "Still trying. Make sure the computer is awake and online — a sleeping laptop is the usual reason this takes this long.")
         }
         if elapsed >= patienceAfter {
-            return "Some networks take a while to find a path between two devices. This part is normal."
+            return String(localized: "Some networks take a while to find a path between two devices. This part is normal.")
         }
         return nil
     }

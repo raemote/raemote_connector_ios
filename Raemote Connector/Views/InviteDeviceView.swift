@@ -88,12 +88,17 @@ struct InviteDeviceView: View {
 
     private var expiryText: String {
         let remaining = Int(expiresAt.timeIntervalSince(now))
-        guard remaining > 0 else { return "This invitation has expired." }
-        return String(format: "Expires in %d:%02d", remaining / 60, remaining % 60)
+        guard remaining > 0 else { return String(localized: "This invitation has expired.") }
+        return String(format: String(localized: "Expires in %d:%02d"), remaining / 60, remaining % 60)
     }
 
     private var shareItems: [Any] {
-        [serverName.isEmpty ? "Raemote invitation" : "Raemote invitation for \(serverName)", uri]
+        [
+            serverName.isEmpty
+                ? String(localized: "Raemote invitation")
+                : String(format: String(localized: "Raemote invitation for %@"), serverName),
+            uri,
+        ]
     }
 }
 

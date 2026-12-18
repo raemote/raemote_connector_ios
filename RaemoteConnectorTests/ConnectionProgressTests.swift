@@ -63,7 +63,11 @@ struct ConnectionCopyTests {
         let stuck = ConnectionCopy.hint(elapsed: ConnectionCopy.stuckAfter)
         #expect(stuck != nil)
         // Late in the wait, name the usual cause rather than staying vague.
-        #expect(stuck?.lowercased().contains("awake") == true)
+        let expectedStuck = String(
+            localized: "Still trying. Make sure the computer is awake and online — a sleeping laptop is the usual reason this takes this long.",
+            bundle: .main
+        )
+        #expect(stuck == expectedStuck)
         // And the two hints say different things, so the screen keeps developing.
         #expect(patient != stuck)
     }

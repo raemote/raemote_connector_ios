@@ -1,0 +1,4801 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    " · commit %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · 提交 %@"
+          }
+        }
+      }
+    },
+    "/?token=…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/?token=…"
+          }
+        }
+      }
+    },
+    "%@ — sshd and this app share no SSH algorithm. On the server check `sshd -T | grep -iE 'kexalgorithms|macs|hostkeyalgorithms'` and include `curve25519-sha256`, `ssh-ed25519` and `hmac-sha2-256` (this app supports ed25519/ECDSA host keys, curve25519/ecdh key exchange and AES-GCM ciphers, not RSA or sntrup761-only servers)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@——sshd 与此应用没有共同的 SSH 算法。请在服务器上检查 `sshd -T | grep -iE 'kexalgorithms|macs|hostkeyalgorithms'`，并加入 `curve25519-sha256`、`ssh-ed25519` 和 `hmac-sha2-256`（此应用支持 ed25519/ECDSA 主机密钥、curve25519/ecdh 密钥交换和 AES-GCM 加密算法，不支持 RSA 或仅 sntrup761 的服务器）。"
+          }
+        }
+      }
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %@"
+          }
+        }
+      }
+    },
+    "%@ (entitlement HTTP %lld, %@)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（entitlement HTTP %lld，%@）"
+          }
+        }
+      }
+    },
+    "%@ (HTTP %lld)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（HTTP %lld）"
+          }
+        }
+      }
+    },
+    "%@ → %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ → %@"
+          }
+        }
+      }
+    },
+    "%@ devices and %@ servers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 台设备、%@ 台服务器"
+          }
+        }
+      }
+    },
+    "%@ is not quantum-resistant; a future quantum computer could forge it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 不具备抗量子能力；未来的量子计算机可以伪造它。"
+          }
+        }
+      }
+    },
+    "%@ key" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 密钥"
+          }
+        }
+      }
+    },
+    "%@ notifications per day" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天 %@ 条通知"
+          }
+        }
+      }
+    },
+    "%@ update available" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 有可用更新"
+          }
+        }
+      }
+    },
+    "%lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld"
+          }
+        }
+      }
+    },
+    "%lld / %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld / %lld"
+          }
+        }
+      }
+    },
+    "%lld app%@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个应用"
+          }
+        }
+      }
+    },
+    "%lld left" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩余 %lld 条"
+          }
+        }
+      }
+    },
+    "%lld pt" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pt"
+          }
+        }
+      }
+    },
+    "5,000 notifications/day · 10 devices · 10 servers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天 5,000 条通知 · 10 台设备 · 10 台服务器"
+          }
+        }
+      }
+    },
+    "A" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A"
+          }
+        }
+      }
+    },
+    "A quantum computer running Shor's algorithm could forge signatures made with this key." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行 Shor 算法的量子计算机可以伪造用此密钥生成的签名。"
+          }
+        }
+      }
+    },
+    "About %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关于%@"
+          }
+        }
+      }
+    },
+    "About Raemote" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关于 Raemote"
+          }
+        }
+      }
+    },
+    "About these notices" : {
+
+    },
+    "Account" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "账号"
+          }
+        }
+      }
+    },
+    "Add the authorized_keys line to the account you want to reach: ~/.ssh/authorized_keys. Verify with `ssh-keygen -lf ~/.ssh/authorized_keys`." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把 authorized_keys 行加到你想登录的账号的 ~/.ssh/authorized_keys。可以用 `ssh-keygen -lf ~/.ssh/authorized_keys` 校验。"
+          }
+        }
+      }
+    },
+    "Add this line to ~/.ssh/authorized_keys on the server." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把这行加到服务器上的 ~/.ssh/authorized_keys。"
+          }
+        }
+      }
+    },
+    "all servers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有服务器"
+          }
+        }
+      }
+    },
+    "Allow camera access in Settings to scan the pairing QR code." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在设置中允许相机访问，以扫描配对二维码。"
+          }
+        }
+      }
+    },
+    "Allow SSH terminal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许 SSH 终端"
+          }
+        }
+      }
+    },
+    "Apple could not verify this purchase on this device." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 未能在本设备上验证这笔购买。"
+          }
+        }
+      }
+    },
+    "Apps" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用"
+          }
+        }
+      }
+    },
+    "Apps Missing?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到应用？"
+          }
+        }
+      }
+    },
+    "Apps to open" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可打开的应用"
+          }
+        }
+      }
+    },
+    "Asking a relay for directions…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在向中继问路…"
+          }
+        }
+      }
+    },
+    "Authentication" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "认证方式"
+          }
+        }
+      }
+    },
+    "authorized_keys line" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "authorized_keys 行"
+          }
+        }
+      }
+    },
+    "Auto-renews until cancelled. Manage in your Apple ID." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动续订，直至取消。可在 Apple ID 中管理。"
+          }
+        }
+      }
+    },
+    "Back" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回"
+          }
+        }
+      }
+    },
+    "bad proxy URL for %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的代理 URL 无效"
+          }
+        }
+      }
+    },
+    "Bad status line: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "状态行无效：%@"
+          }
+        }
+      }
+    },
+    "Binding Failed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配对失败"
+          }
+        }
+      }
+    },
+    "Camera Access Needed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要相机权限"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
+          }
+        }
+      }
+    },
+    "Cancel Pairing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消配对"
+          }
+        }
+      }
+    },
+    "Change Key…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改密钥…"
+          }
+        }
+      }
+    },
+    "Change SSH key" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改 SSH 密钥"
+          }
+        }
+      }
+    },
+    "Change SSH Key" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改 SSH 密钥"
+          }
+        }
+      }
+    },
+    "Changes apply live to every session." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改会即时应用到所有会话。"
+          }
+        }
+      }
+    },
+    "Check the username and password, and make sure this device's public key (SSH Key screen) is in that account's ~/.ssh/authorized_keys." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查用户名和密码，并确认此设备的公钥（“SSH 密钥”页面）已放入该账号的 ~/.ssh/authorized_keys。"
+          }
+        }
+      }
+    },
+    "Check the username and password." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查用户名和密码。"
+          }
+        }
+      }
+    },
+    "Checking for an SSH key…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查 SSH 密钥…"
+          }
+        }
+      }
+    },
+    "Checking quota…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查配额…"
+          }
+        }
+      }
+    },
+    "Checking…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查中…"
+          }
+        }
+      }
+    },
+    "Choose a Plan" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择套餐"
+          }
+        }
+      }
+    },
+    "Choose Key…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择密钥…"
+          }
+        }
+      }
+    },
+    "Choose SSH Key" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择 SSH 密钥"
+          }
+        }
+      }
+    },
+    "Choosing a classic key asks for confirmation first; changing the key signs out every server that trusts the current one." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择经典密钥会先要求确认；更改密钥会让所有信任当前密钥的服务器退出登录。"
+          }
+        }
+      }
+    },
+    "Classic" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "经典"
+          }
+        }
+      }
+    },
+    "Clear" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除"
+          }
+        }
+      }
+    },
+    "Clear History" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除历史"
+          }
+        }
+      }
+    },
+    "Clear Launch URL" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除启动 URL"
+          }
+        }
+      }
+    },
+    "Clear notification history?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除通知历史？"
+          }
+        }
+      }
+    },
+    "Clears this list only." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只清除这个列表。"
+          }
+        }
+      }
+    },
+    "Close" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        }
+      }
+    },
+    "Confirming your server is home…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在确认服务器在家…"
+          }
+        }
+      }
+    },
+    "Connect" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接"
+          }
+        }
+      }
+    },
+    "Connect & Open" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接并打开"
+          }
+        }
+      }
+    },
+    "Connect more devices and servers." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接更多设备和服务器。"
+          }
+        }
+      }
+    },
+    "Connect to Server" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接到服务器"
+          }
+        }
+      }
+    },
+    "Connect to the server ending in …%@?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接到以 …%@ 结尾的服务器？"
+          }
+        }
+      }
+    },
+    "Connected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接"
+          }
+        }
+      }
+    },
+    "Connected to %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接到 %@"
+          }
+        }
+      }
+    },
+    "Connecting…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在连接…"
+          }
+        }
+      }
+    },
+    "Connection Logs" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接日志"
+          }
+        }
+      }
+    },
+    "connection lost" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接已断开"
+          }
+        }
+      }
+    },
+    "Copied" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已复制"
+          }
+        }
+      }
+    },
+    "Copy" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制"
+          }
+        }
+      }
+    },
+    "Copy Install Command" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制安装命令"
+          }
+        }
+      }
+    },
+    "Copy Link" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制链接"
+          }
+        }
+      }
+    },
+    "Copy Node ID" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制节点 ID"
+          }
+        }
+      }
+    },
+    "Copy Public Key" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制公钥"
+          }
+        }
+      }
+    },
+    "Core tunnelling, SSH and encryption stay free. Pro only raises push, device and server limits." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "核心隧道、SSH 和加密始终免费；Pro 只提高推送、设备和服务器额度。"
+          }
+        }
+      }
+    },
+    "Could not delete the Raemote account: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法删除 Raemote 账号：%@"
+          }
+        }
+      }
+    },
+    "Could not generate a notification key." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法生成通知密钥。"
+          }
+        }
+      }
+    },
+    "Could not generate the SSH key: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法生成 SSH 密钥：%@"
+          }
+        }
+      }
+    },
+    "Could not get an APNs token from iOS." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法从 iOS 获取 APNs 令牌。"
+          }
+        }
+      }
+    },
+    "Could not install the server push credential: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法安装服务器推送凭据：%@"
+          }
+        }
+      }
+    },
+    "Could not load subscription options: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载订阅选项：%@"
+          }
+        }
+      }
+    },
+    "Could not reach the Raemote entitlement service: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接 Raemote 权益服务：%@"
+          }
+        }
+      }
+    },
+    "Could not read or save the Raemote account in the Keychain." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法在钥匙串中读取或保存 Raemote 账号。"
+          }
+        }
+      }
+    },
+    "Could not restore purchases: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法恢复购买：%@"
+          }
+        }
+      }
+    },
+    "Couldn’t connect" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接"
+          }
+        }
+      }
+    },
+    "Couldn't connect: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接：%@"
+          }
+        }
+      }
+    },
+    "Couldn’t download the secure-origin certificate. Check your network connection and try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法下载安全源证书。请检查网络连接后重试。"
+          }
+        }
+      }
+    },
+    "Couldn't reach the app." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接到应用。"
+          }
+        }
+      }
+    },
+    "Couldn't set up the SSH transport: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法建立 SSH 传输：%@"
+          }
+        }
+      }
+    },
+    "Couldn't store this device's key securely: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法安全保存此设备的密钥：%@"
+          }
+        }
+      }
+    },
+    "Create Invitation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建邀请"
+          }
+        }
+      }
+    },
+    "Create Key" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建密钥"
+          }
+        }
+      }
+    },
+    "Current" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前"
+          }
+        }
+      }
+    },
+    "Current Plan" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前套餐"
+          }
+        }
+      }
+    },
+    "Current plan: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前套餐：%@"
+          }
+        }
+      }
+    },
+    "Current: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前：%@"
+          }
+        }
+      }
+    },
+    "Daily notifications" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每日通知"
+          }
+        }
+      }
+    },
+    "Default" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认"
+          }
+        }
+      }
+    },
+    "Default leaves the choice to the terminal emulator. Only monospaced fonts this device can render are listed — anything else would break the grid." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认交给终端模拟器选择。这里只列出此设备能渲染的等宽字体——其它字体会破坏网格。"
+          }
+        }
+      }
+    },
+    "Delete" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除"
+          }
+        }
+      }
+    },
+    "Delete Raemote account" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除 Raemote 账号"
+          }
+        }
+      }
+    },
+    "Delete Raemote Account" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除 Raemote 账号"
+          }
+        }
+      }
+    },
+    "Delete Raemote account?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除 Raemote 账号？"
+          }
+        }
+      }
+    },
+    "Details" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "详情"
+          }
+        }
+      }
+    },
+    "Device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备"
+          }
+        }
+      }
+    },
+    "Device name" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备名称"
+          }
+        }
+      }
+    },
+    "Devices / servers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备 / 服务器"
+          }
+        }
+      }
+    },
+    "Disconnect" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开连接"
+          }
+        }
+      }
+    },
+    "Disconnected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已断开"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
+          }
+        }
+      }
+    },
+    "Each app opens on its own trusted HTTPS address." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个应用都在自己受信任的 HTTPS 地址上打开。"
+          }
+        }
+      }
+    },
+    "Encrypted" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端到端加密"
+          }
+        }
+      }
+    },
+    "Encrypted end to end. Only this iPhone can read content." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端到端加密，只有这台 iPhone 能读取内容。"
+          }
+        }
+      }
+    },
+    "End-to-end encrypted; relays cannot read traffic." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端到端加密；中继读不到流量内容。"
+          }
+        }
+      }
+    },
+    "End-to-end encrypted. The relay sees only metadata." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端到端加密。中继只看得到元数据。"
+          }
+        }
+      }
+    },
+    "Events" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "事件"
+          }
+        }
+      }
+    },
+    "Events appear here while the app connects." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 连接时会在这里显示事件。"
+          }
+        }
+      }
+    },
+    "Every app opens in Safari on its own stable https://…r.pulsealkaid.com origin, backed by a publicly trusted certificate. Logins, Secure cookies, Passkeys and service workers behave as they do on the server, and Safari shows no \"Not Secure\" warning." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个应用都在 Safari 中以自己稳定的 https://…r.pulsealkaid.com 源打开，背后是公开受信任的证书。登录状态、Secure Cookie、Passkey 和 Service Worker 都和服务器上表现一致，Safari 不会显示“不安全”警告。"
+          }
+        }
+      }
+    },
+    "Exactly the access this device has." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与此设备完全相同的权限。"
+          }
+        }
+      }
+    },
+    "Exactly this device's access: ports %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与此设备完全相同的权限：端口 %@。"
+          }
+        }
+      }
+    },
+    "Expires in %d:%02d" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d:%02d 后过期"
+          }
+        }
+      }
+    },
+    "Export this device's key" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出此设备的密钥"
+          }
+        }
+      }
+    },
+    "Features" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "功能"
+          }
+        }
+      }
+    },
+    "Finding our bearings…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在找准方向…"
+          }
+        }
+      }
+    },
+    "Fingerprint" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指纹"
+          }
+        }
+      }
+    },
+    "Font" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字体"
+          }
+        }
+      }
+    },
+    "Forget This Entry" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "忘记此条目"
+          }
+        }
+      }
+    },
+    "Free" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费"
+          }
+        }
+      }
+    },
+    "Free plan: %@ devices and %@ servers." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费档：%@ 台设备、%@ 台服务器。"
+          }
+        }
+      }
+    },
+    "Free plan: %@ devices and 1 server." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费档：%@ 台设备、1 台服务器。"
+          }
+        }
+      }
+    },
+    "Free plan: %@ per day." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费档：每天 %@ 条。"
+          }
+        }
+      }
+    },
+    "Gearing up…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备…"
+          }
+        }
+      }
+    },
+    "Give this server a name you'll recognize. Leave empty to use its own name." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "给这台服务器起个你认得出的名字。留空则使用它自己的名字。"
+          }
+        }
+      }
+    },
+    "Got it" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "知道了"
+          }
+        }
+      }
+    },
+    "Grants ports %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "授予端口 %@。"
+          }
+        }
+      }
+    },
+    "Grants ports %@. Also opens: %@ (same port)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "授予端口 %@。同时可打开：%@（同一端口）。"
+          }
+        }
+      }
+    },
+    "Hide keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏键盘"
+          }
+        }
+      }
+    },
+    "Higher daily notification quota" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更高的每日通知配额"
+          }
+        }
+      }
+    },
+    "History" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "历史"
+          }
+        }
+      }
+    },
+    "How It Works" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作原理"
+          }
+        }
+      }
+    },
+    "Identity" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "身份"
+          }
+        }
+      }
+    },
+    "Install on Server" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装到服务器"
+          }
+        }
+      }
+    },
+    "Invalid entitlement URL." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无效的权益 URL。"
+          }
+        }
+      }
+    },
+    "Invalid URI" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无效的 URI"
+          }
+        }
+      }
+    },
+    "Invitation QR code" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "邀请二维码"
+          }
+        }
+      }
+    },
+    "Invite Device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "邀请设备"
+          }
+        }
+      }
+    },
+    "Invite Device…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "邀请设备…"
+          }
+        }
+      }
+    },
+    "It connects to a Raemote server on your computer and shows the web UIs it finds there — dashboards, admin panels, dev servers — so you can open them anywhere. Apps with their own phone app, like Jellyfin or Home Assistant, work too." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它连接到电脑上的 Raemote 服务器，并列出找到的 Web 界面——仪表盘、管理面板、开发服务器——让你随处打开。已经有自己手机 App 的（比如 Jellyfin 或 Home Assistant）也能用。"
+          }
+        }
+      }
+    },
+    "It may have just restarted — reload to try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它可能刚重启——重新加载后再试。"
+          }
+        }
+      }
+    },
+    "Key storage" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密钥存储"
+          }
+        }
+      }
+    },
+    "Key Type" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密钥类型"
+          }
+        }
+      }
+    },
+    "Knocking on your server’s door…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在敲服务器的门…"
+          }
+        }
+      }
+    },
+    "Launch URL" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动 URL"
+          }
+        }
+      }
+    },
+    "Launch URL…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动 URL…"
+          }
+        }
+      }
+    },
+    "License texts" : {
+
+    },
+    "Loading plans…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加载套餐…"
+          }
+        }
+      }
+    },
+    "Log in to %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录 %@"
+          }
+        }
+      }
+    },
+    "Login methods sshd still offers: %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sshd 仍提供这些登录方式：%@。"
+          }
+        }
+      }
+    },
+    "Looking for your server…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在寻找你的服务器…"
+          }
+        }
+      }
+    },
+    "Make sure they're running on the computer and answer an HTTP or HTTPS request. On the server, run `raemote discover`, add one by hand with `raemote apps add myserver 8080`, or expose a dev server or reverse-proxied vhost with `raemote expose 3000 --name dev` / `raemote expose https://app.example --name app`." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认它们正在电脑上运行并能响应 HTTP 或 HTTPS 请求。在服务器上运行 `raemote discover`，用 `raemote apps add myserver 8080` 手动添加，或用 `raemote expose 3000 --name dev` / `raemote expose https://app.example --name app` 暴露开发服务器或反向代理虚拟主机。"
+          }
+        }
+      }
+    },
+    "Make sure this device's public key (SSH Key screen) is in that account's ~/.ssh/authorized_keys, and that ~/.ssh is mode 700 and authorized_keys is mode 600." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请确认此设备的公钥（“SSH 密钥”页面）在 ~/.ssh/authorized_keys 中，且 ~/.ssh 权限为 700、authorized_keys 权限为 600。"
+          }
+        }
+      }
+    },
+    "Making sure it’s really awake…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在确认它真的醒着…"
+          }
+        }
+      }
+    },
+    "Manage Raemote Pro" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理 Raemote Pro"
+          }
+        }
+      }
+    },
+    "Manage Subscription" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理订阅"
+          }
+        }
+      }
+    },
+    "Manual install" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手动安装"
+          }
+        }
+      }
+    },
+    "Manual setup" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手动设置"
+          }
+        }
+      }
+    },
+    "Manual Setup" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手动设置"
+          }
+        }
+      }
+    },
+    "Missing header terminator" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺少头部终止符"
+          }
+        }
+      }
+    },
+    "Monospaced fonts only." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅列出等宽字体。"
+          }
+        }
+      }
+    },
+    "More devices and servers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更多设备和服务器"
+          }
+        }
+      }
+    },
+    "More notifications, devices and servers for your homelab." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为你的 Homelab 提供更多通知、设备和服务器。"
+          }
+        }
+      }
+    },
+    "More room for notifications from your paired servers." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为已配对服务器的通知留出更多空间。"
+          }
+        }
+      }
+    },
+    "Name" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名称"
+          }
+        }
+      }
+    },
+    "New Raemote notification" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新的 Raemote 通知"
+          }
+        }
+      }
+    },
+    "No Apps" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有应用"
+          }
+        }
+      }
+    },
+    "No apps are available to restrict to." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可限制的应用。"
+          }
+        }
+      }
+    },
+    "No Connection Events" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有连接事件"
+          }
+        }
+      }
+    },
+    "No extra monospaced fonts on this device." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备上没有额外的等宽字体。"
+          }
+        }
+      }
+    },
+    "no iroh service" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有 iroh 服务"
+          }
+        }
+      }
+    },
+    "No local SSH server is listening on the server's configured SSH port (`sshd.port`)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器的配置 SSH 端口（`sshd.port`）上没有本地 SSH 服务在监听。"
+          }
+        }
+      }
+    },
+    "No matching notification key is available." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配的通知密钥可用。"
+          }
+        }
+      }
+    },
+    "No Notifications" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有通知"
+          }
+        }
+      }
+    },
+    "No Recent Apps" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有最近应用"
+          }
+        }
+      }
+    },
+    "No Servers Yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有服务器"
+          }
+        }
+      }
+    },
+    "No SSH key on this device yet. Create one first." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备上还没有 SSH 密钥。请先创建一个。"
+          }
+        }
+      }
+    },
+    "No SSH key or password was provided for %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未为 %@ 提供 SSH 密钥或密码。"
+          }
+        }
+      }
+    },
+    "No SSH Key Yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有 SSH 密钥"
+          }
+        }
+      }
+    },
+    "Node ID" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "节点 ID"
+          }
+        }
+      }
+    },
+    "none this app supports (it may require keyboard-interactive, which Raemote does not support; raw=%lld)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此应用不支持的方式（它可能要求 keyboard-interactive，Raemote 不支持；raw=%lld）"
+          }
+        }
+      }
+    },
+    "Not Available" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不可用"
+          }
+        }
+      }
+    },
+    "Not available in this build — %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本暂不支持——%@"
+          }
+        }
+      }
+    },
+    "Not available in this build yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本暂不支持"
+          }
+        }
+      }
+    },
+    "Not bound" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未绑定"
+          }
+        }
+      }
+    },
+    "Not configured" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未配置"
+          }
+        }
+      }
+    },
+    "Not connected to the server. Try again once it reconnects." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未连接到服务器。请在重新连接后重试。"
+          }
+        }
+      }
+    },
+    "Not Now" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂不"
+          }
+        }
+      }
+    },
+    "Not quantum-resistant; you'll confirm first." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不具备抗量子能力；继续前会先让你确认。"
+          }
+        }
+      }
+    },
+    "Nothing selected yet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未选择任何应用。"
+          }
+        }
+      }
+    },
+    "Notification permission has not been granted yet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未授予通知权限。"
+          }
+        }
+      }
+    },
+    "Notifications" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知"
+          }
+        }
+      }
+    },
+    "Notifications are end-to-end encrypted between this server and this iPhone. The Raemote relay sees routing metadata and ciphertext, never the content." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知在这台服务器和这台 iPhone 之间端到端加密。Raemote 中继只看得到路由元数据和密文，永远看不到内容。"
+          }
+        }
+      }
+    },
+    "Notifications are off for Raemote. Turn them on in iOS Settings to receive server notifications." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raemote 的通知已关闭。请在 iOS 设置中开启以接收服务器通知。"
+          }
+        }
+      }
+    },
+    "Notifications from your servers appear here." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自你服务器的通知会显示在这里。"
+          }
+        }
+      }
+    },
+    "Notifications off." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知已关闭。"
+          }
+        }
+      }
+    },
+    "Notifications on." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知已开启。"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "好"
+          }
+        }
+      }
+    },
+    "On" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启"
+          }
+        }
+      }
+    },
+    "on %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "于 %@"
+          }
+        }
+      }
+    },
+    "On each server" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在每台服务器上"
+          }
+        }
+      }
+    },
+    "On for this server" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已为此服务器开启"
+          }
+        }
+      }
+    },
+    "On the server, run “raemote pair” to print a QR code and a link like raemote://bind?node=…&token=… Paste the whole link here." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在服务器上运行“raemote pair”，它会打印二维码和类似 raemote://bind?node=…&token=… 的链接。把整条链接粘贴到这里。"
+          }
+        }
+      }
+    },
+    "On your computer run “raemote pair”, then tap + and scan." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在电脑上运行“raemote pair”，然后点 + 并扫码。"
+          }
+        }
+      }
+    },
+    "One device · one use." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一台设备 · 仅用一次。"
+          }
+        }
+      }
+    },
+    "Only devices you paired can connect." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有你配对过的设备才能连接。"
+          }
+        }
+      }
+    },
+    "Only some apps…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只选部分应用…"
+          }
+        }
+      }
+    },
+    "Only the apps you pick below." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只包含你在下面勾选的应用。"
+          }
+        }
+      }
+    },
+    "Open an app from a server and it appears here." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从服务器打开一个应用，它就会出现在这里。"
+          }
+        }
+      }
+    },
+    "Open Notification Settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开通知设置"
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开设置"
+          }
+        }
+      }
+    },
+    "Open the app inside Raemote Connector." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在 Raemote Connector 内打开该应用。"
+          }
+        }
+      }
+    },
+    "Open web apps on your computer from your phone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在手机上打开电脑里的网页应用。"
+          }
+        }
+      }
+    },
+    "Opening %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在打开 %@"
+          }
+        }
+      }
+    },
+    "Opening a tunnel…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在打开隧道…"
+          }
+        }
+      }
+    },
+    "Opens every app on this server, including ones added later." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可打开此服务器上的所有应用，包括之后新加的。"
+          }
+        }
+      }
+    },
+    "Opens with a launch URL" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会带启动 URL 打开"
+          }
+        }
+      }
+    },
+    "Optional path or query from the server. Leave empty to clear." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可选的、来自服务器的路径或查询参数。留空则清除。"
+          }
+        }
+      }
+    },
+    "Pair" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配对"
+          }
+        }
+      }
+    },
+    "Pair to this server?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要配对到这台服务器吗？"
+          }
+        }
+      }
+    },
+    "Paired" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已配对"
+          }
+        }
+      }
+    },
+    "Pairing link" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配对链接"
+          }
+        }
+      }
+    },
+    "Password" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密码"
+          }
+        }
+      }
+    },
+    "Passwordless logins; key stays on this device." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免密码登录；密钥留在本设备上。"
+          }
+        }
+      }
+    },
+    "Payment is charged to your Apple ID at confirmation. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel it in your Apple ID settings. Refunds immediately return the account to the free plan.\n\nTerms: https://raemote.github.io\nPrivacy: https://raemote.github.io" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认购买时会从你的 Apple ID 扣款。订阅会自动续订，除非在当前周期结束前至少 24 小时取消。你可以在 Apple ID 设置中管理或取消订阅。退款后账号会立即回到免费档。\n\n条款：https://raemote.github.io\n隐私：https://raemote.github.io"
+          }
+        }
+      }
+    },
+    "Pick a key type" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择密钥类型"
+          }
+        }
+      }
+    },
+    "Pick a key type to start." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先选一种密钥类型开始。"
+          }
+        }
+      }
+    },
+    "Pinching the terminal changes the size of that session for as long as it stays open; a size chosen here applies to every session and replaces it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在终端上捏合只会改变当前会话打开期间的字号；在这里选择的字号会应用到所有会话并覆盖它。"
+          }
+        }
+      }
+    },
+    "pipe() failed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pipe() 失败"
+          }
+        }
+      }
+    },
+    "Plan" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套餐"
+          }
+        }
+      }
+    },
+    "Plans unavailable right now." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时无法获取套餐。"
+          }
+        }
+      }
+    },
+    "Point the camera at the server's QR code" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把相机对准服务器的二维码"
+          }
+        }
+      }
+    },
+    "Poking a few NATs, politely…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "礼貌地戳几个 NAT…"
+          }
+        }
+      }
+    },
+    "Post-quantum" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抗量子"
+          }
+        }
+      }
+    },
+    "Post-quantum (ML-DSA-44 + Ed25519) is preferred, but this build cannot create one yet. Changing the key signs out every server that trusts the current one." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "优先推荐抗量子密钥（ML-DSA-44 + Ed25519），但此版本还不能创建。更改密钥会让所有信任当前密钥的服务器退出登录。"
+          }
+        }
+      }
+    },
+    "Preparing SSH key…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备 SSH 密钥…"
+          }
+        }
+      }
+    },
+    "Preview" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预览"
+          }
+        }
+      }
+    },
+    "Private key stays in the Secure Enclave." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "私钥留在安全隔区（Secure Enclave）中。"
+          }
+        }
+      }
+    },
+    "Private key stays in this device's Keychain." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "私钥留在此设备的钥匙串中。"
+          }
+        }
+      }
+    },
+    "Private notifications" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "私有通知"
+          }
+        }
+      }
+    },
+    "Pro" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro"
+          }
+        }
+      }
+    },
+    "proxy cancelled" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代理已取消"
+          }
+        }
+      }
+    },
+    "Public Key" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公钥"
+          }
+        }
+      }
+    },
+    "Punching through…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在打洞…"
+          }
+        }
+      }
+    },
+    "Quantum-resistant signatures." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抗量子签名。"
+          }
+        }
+      }
+    },
+    "Quota" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配额"
+          }
+        }
+      }
+    },
+    "Raemote" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raemote"
+          }
+        }
+      }
+    },
+    "Raemote %@ → %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raemote %@ → %@"
+          }
+        }
+      }
+    },
+    "Raemote %@ → %@. Tap to open this server." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raemote %@ → %@。点按以打开此服务器。"
+          }
+        }
+      }
+    },
+    "Raemote account deleted." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raemote 账号已删除。"
+          }
+        }
+      }
+    },
+    "Raemote asks before creating a classic key — the post-quantum option is preferred, and this screen defaults to it as soon as it can sign." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raemote 在创建经典密钥前会先询问——优先推荐抗量子方案，一旦它能签名，这个页面就会默认选择它。"
+          }
+        }
+      }
+    },
+    "Raemote Connector %@ (%@)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raemote Connector %@（%@）"
+          }
+        }
+      }
+    },
+    "Raemote Connector is AGPL-3.0-or-later." : {
+
+    },
+    "Raemote invitation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raemote 邀请"
+          }
+        }
+      }
+    },
+    "Raemote invitation for %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "针对 %@ 的 Raemote 邀请"
+          }
+        }
+      }
+    },
+    "Raemote Pro" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raemote Pro"
+          }
+        }
+      }
+    },
+    "raemote://bind?node=...&token=..." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "raemote://bind?node=...&token=..."
+          }
+        }
+      }
+    },
+    "Recent" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近"
+          }
+        }
+      }
+    },
+    "Recent usernames" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近使用的用户名"
+          }
+        }
+      }
+    },
+    "Recommended" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推荐"
+          }
+        }
+      }
+    },
+    "Reconnect" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新连接"
+          }
+        }
+      }
+    },
+    "Refresh Apps" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刷新应用"
+          }
+        }
+      }
+    },
+    "Refresh Failed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刷新失败"
+          }
+        }
+      }
+    },
+    "Registered" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已注册"
+          }
+        }
+      }
+    },
+    "Relay" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中继"
+          }
+        }
+      }
+    },
+    "Relay not configured" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未配置中继"
+          }
+        }
+      }
+    },
+    "Reload" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新加载"
+          }
+        }
+      }
+    },
+    "Removes your invisible account and push keys." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除你的隐形账号和推送密钥。"
+          }
+        }
+      }
+    },
+    "Rename Server" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重命名服务器"
+          }
+        }
+      }
+    },
+    "Rename…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重命名…"
+          }
+        }
+      }
+    },
+    "Replace Key" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "替换密钥"
+          }
+        }
+      }
+    },
+    "Replace this device's key" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "替换此设备的密钥"
+          }
+        }
+      }
+    },
+    "Reset to Default" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复默认"
+          }
+        }
+      }
+    },
+    "Resets %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置时间 %@"
+          }
+        }
+      }
+    },
+    "Restore Purchases" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复购买"
+          }
+        }
+      }
+    },
+    "Rotate Key" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轮换密钥"
+          }
+        }
+      }
+    },
+    "Rotate to a classic key?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轮换为经典密钥？"
+          }
+        }
+      }
+    },
+    "Rotating signs out servers that trust the old key." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轮换会让信任旧密钥的服务器退出登录。"
+          }
+        }
+      }
+    },
+    "Run “raemote pair” on the server to get this link." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在服务器上运行“raemote pair”来获取这个链接。"
+          }
+        }
+      }
+    },
+    "Run `raemote discover` or `raemote expose` on the server." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在服务器上运行 `raemote discover` 或 `raemote expose`。"
+          }
+        }
+      }
+    },
+    "Run on the server to upgrade in place." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在服务器上运行即可原地升级。"
+          }
+        }
+      }
+    },
+    "Run this in a terminal on the server (or its SSH Shell). It verifies the release checksum and upgrades in place. The installer returns immediately; the daemon switches versions when live sessions disconnect (or after about 15 minutes). Newer CLI versions also support `raemote update`." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在服务器的终端（或它的 SSH 终端）里运行。它会校验发布包校验和并原地升级。安装器会立即返回；守护进程会在活跃会话断开时切换版本（或大约 15 分钟后）。较新的 CLI 版本也支持 `raemote update`。"
+          }
+        }
+      }
+    },
+    "Same as this device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与此设备相同"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存"
+          }
+        }
+      }
+    },
+    "Saying hello…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在打招呼…"
+          }
+        }
+      }
+    },
+    "Scan Again" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新扫描"
+          }
+        }
+      }
+    },
+    "Scan QR Code" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扫描二维码"
+          }
+        }
+      }
+    },
+    "Scan this code on the other device." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在另一台设备上扫描这个码。"
+          }
+        }
+      }
+    },
+    "Secure Enclave" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安全隔区（Secure Enclave）"
+          }
+        }
+      }
+    },
+    "Selected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选择"
+          }
+        }
+      }
+    },
+    "Selects %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择 %@"
+          }
+        }
+      }
+    },
+    "Send Test Notification" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送测试通知"
+          }
+        }
+      }
+    },
+    "Sent directly to sshd; never stored." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直接发送给 sshd；不会被保存。"
+          }
+        }
+      }
+    },
+    "Server" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器"
+          }
+        }
+      }
+    },
+    "Server %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器 %@"
+          }
+        }
+      }
+    },
+    "Server actions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器操作"
+          }
+        }
+      }
+    },
+    "Server banner: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器横幅：%@"
+          }
+        }
+      }
+    },
+    "Server Info" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器信息"
+          }
+        }
+      }
+    },
+    "Server Info…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器信息…"
+          }
+        }
+      }
+    },
+    "Server needs OpenSSH 10.6 or newer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器需要 OpenSSH 10.6 或更新版本。"
+          }
+        }
+      }
+    },
+    "server rejected the connection (node not authorized) — set up the server link again [%@]" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器拒绝了连接（节点未授权）——请重新设置服务器链接 [%@]"
+          }
+        }
+      }
+    },
+    "Server update" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器更新"
+          }
+        }
+      }
+    },
+    "Server Update" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器更新"
+          }
+        }
+      }
+    },
+    "Server Update Available" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有可用的服务器更新"
+          }
+        }
+      }
+    },
+    "Servers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器"
+          }
+        }
+      }
+    },
+    "Set Up SSH Key…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置 SSH 密钥…"
+          }
+        }
+      }
+    },
+    "Setup Guide & Docs" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置指南与文档"
+          }
+        }
+      }
+    },
+    "Shaking hands…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在握手…"
+          }
+        }
+      }
+    },
+    "Share" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享"
+          }
+        }
+      }
+    },
+    "Show Password" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示密码"
+          }
+        }
+      }
+    },
+    "Shown on your servers." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会显示在你的服务器上。"
+          }
+        }
+      }
+    },
+    "Signatures stay unforgeable even to a future quantum computer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即使面对未来的量子计算机，签名也无法伪造。"
+          }
+        }
+      }
+    },
+    "Size" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大小"
+          }
+        }
+      }
+    },
+    "Slow GitHub? Use the Gitee mirror." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub 慢？用 Gitee 镜像。"
+          }
+        }
+      }
+    },
+    "Software (Keychain)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "软件密钥（钥匙串）"
+          }
+        }
+      }
+    },
+    "Software key (Keychain)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "软件密钥（钥匙串）"
+          }
+        }
+      }
+    },
+    "Some networks take a while to find a path between two devices. This part is normal." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有些网络需要一会儿才能在两台设备之间找到路径。这很正常。"
+          }
+        }
+      }
+    },
+    "SSH" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH"
+          }
+        }
+      }
+    },
+    "SSH access is not granted to this device. On the server, grant it with `raemote devices access` (or invite the device again with SSH enabled)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备未获授予 SSH 访问权限。请在服务器上用 `raemote devices access` 授权（或在重新邀请设备时开启 SSH）。"
+          }
+        }
+      }
+    },
+    "SSH as %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以 %@ 身份 SSH"
+          }
+        }
+      }
+    },
+    "SSH forwarding is turned off on the server. Run `raemote config set sshd.enabled true` there, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器上的 SSH 转发已关闭。请在那里运行 `raemote config set sshd.enabled true`，然后重试。"
+          }
+        }
+      }
+    },
+    "SSH is separate from app access and grants a shell on this server. Off unless you turn it on." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 与应用访问权限分开管理，会授予此服务器上的终端。除非你开启，否则默认关闭。"
+          }
+        }
+      }
+    },
+    "SSH key" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 密钥"
+          }
+        }
+      }
+    },
+    "SSH Key" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 密钥"
+          }
+        }
+      }
+    },
+    "SSH key login" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 密钥登录"
+          }
+        }
+      }
+    },
+    "SSH login" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 登录"
+          }
+        }
+      }
+    },
+    "SSH login failed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 登录失败"
+          }
+        }
+      }
+    },
+    "SSH password login" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 密码登录"
+          }
+        }
+      }
+    },
+    "SSH Public Key" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 公钥"
+          }
+        }
+      }
+    },
+    "SSH session closed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 会话已关闭"
+          }
+        }
+      }
+    },
+    "SSH session ended" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 会话已结束"
+          }
+        }
+      }
+    },
+    "SSH session failed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 会话失败"
+          }
+        }
+      }
+    },
+    "SSH Sessions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 会话"
+          }
+        }
+      }
+    },
+    "SSH Shell" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 终端"
+          }
+        }
+      }
+    },
+    "SSH unavailable: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 不可用：%@"
+          }
+        }
+      }
+    },
+    "sshd closed the SSH connection before a shell started (End of file). If this followed a login attempt, sshd likely refused authentication without sending a reason; check the server's SSH log for the refusal." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sshd 在 shell 启动前关闭了 SSH 连接（End of file）。如果这发生在一次登录尝试之后，sshd 很可能拒绝了认证但没有发送原因；请检查服务器的 SSH 日志中的拒绝记录。"
+          }
+        }
+      }
+    },
+    "sshd deliberately does not say whether the account exists, so a wrong username and a refused credential produce this same message." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sshd 有意不透露账号是否存在，因此错误的用户名和被拒绝的凭据会产生同样的提示。"
+          }
+        }
+      }
+    },
+    "sshd did not accept the login for %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sshd 未接受 %@ 的登录。"
+          }
+        }
+      }
+    },
+    "sshd refused to open a shell session for this account: %@. The account may have no shell, a ForceCommand/restricted shell, or be excluded by AllowUsers/AllowGroups." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sshd 拒绝为此账号打开 shell 会话：%@。该账号可能没有 shell、配置了 ForceCommand/受限 shell，或未被 AllowUsers/AllowGroups 包含。"
+          }
+        }
+      }
+    },
+    "sshd rejected the login. Check the username and credentials." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sshd 拒绝了登录。请检查用户名和凭据。"
+          }
+        }
+      }
+    },
+    "sshd rejected the password for %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sshd 拒绝了 %@ 的密码。"
+          }
+        }
+      }
+    },
+    "sshd rejected this device's SSH key and the password for %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sshd 拒绝了 %@ 的此设备 SSH 密钥和密码。"
+          }
+        }
+      }
+    },
+    "sshd rejected this device's SSH key for %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sshd 拒绝了 %@ 的此设备 SSH 密钥。"
+          }
+        }
+      }
+    },
+    "Starting SSH session…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在启动 SSH 会话…"
+          }
+        }
+      }
+    },
+    "State" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "状态"
+          }
+        }
+      }
+    },
+    "Still connecting…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍在连接…"
+          }
+        }
+      }
+    },
+    "Still trying. Make sure the computer is awake and online — a sleeping laptop is the usual reason this takes this long." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍在尝试。请确认电脑醒着且在线——笔记本休眠通常就是耗时这么久的 原因。"
+          }
+        }
+      }
+    },
+    "Stored in the Keychain." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储在钥匙串中。"
+          }
+        }
+      }
+    },
+    "Stored in the Secure Enclave." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储在安全隔区（Secure Enclave）中。"
+          }
+        }
+      }
+    },
+    "Stretching the network legs…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在活动网络腿脚…"
+          }
+        }
+      }
+    },
+    "Subscription" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "订阅"
+          }
+        }
+      }
+    },
+    "Subscription terms" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "订阅条款"
+          }
+        }
+      }
+    },
+    "Tap Scan Again to look for apps on this server." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点“重新扫描”来查找这台服务器上的应用。"
+          }
+        }
+      }
+    },
+    "Terminal Font" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端字体"
+          }
+        }
+      }
+    },
+    "Terminal font size" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端字体大小"
+          }
+        }
+      }
+    },
+    "Terminal fonts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端字体"
+          }
+        }
+      }
+    },
+    "Terminal on this computer" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这台电脑上打开终端"
+          }
+        }
+      }
+    },
+    "Test notification sent." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "测试通知已发送。"
+          }
+        }
+      }
+    },
+    "The app didn't respond." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用没有响应。"
+          }
+        }
+      }
+    },
+    "the app is not connected to its iroh service" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用未连接到其 iroh 服务"
+          }
+        }
+      }
+    },
+    "The app left the foreground before the SSH session started." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用在 SSH 会话开始前离开了前台。"
+          }
+        }
+      }
+    },
+    "The app request looked malformed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用请求格式似乎不正确。"
+          }
+        }
+      }
+    },
+    "The components below are used unmodified as Swift package dependencies; their license texts are reproduced in full." : {
+
+    },
+    "The connection is end-to-end encrypted. It goes directly between your phone and computer when possible; otherwise a relay forwards the encrypted traffic without being able to read it. Nothing is exposed to the public Internet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接是端到端加密的。网络允许时，手机和电脑会直接通信；否则由中继转发加密流量，它读不到内容。不会有任何东西暴露到公网。"
+          }
+        }
+      }
+    },
+    "The current key is deleted, and servers trusting it will reject this device until you install the new public key." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前密钥会被删除，在安装新的公钥之前，信任它的服务器会拒绝此设备。"
+          }
+        }
+      }
+    },
+    "The downloaded secure-origin certificate couldn’t be read." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取下载的安全源证书。"
+          }
+        }
+      }
+    },
+    "The entitlement service rejected the request." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "权益服务拒绝了该请求。"
+          }
+        }
+      }
+    },
+    "The entitlement service returned no HTTP response." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "权益服务未返回 HTTP 响应。"
+          }
+        }
+      }
+    },
+    "The Keychain could not store the SSH key: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "钥匙串无法保存 SSH 密钥：%@"
+          }
+        }
+      }
+    },
+    "the Keychain rejected the new key" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "钥匙串拒绝了新密钥"
+          }
+        }
+      }
+    },
+    "The new device can never get more than this device has." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新设备永远不会获得超过此设备的权限。"
+          }
+        }
+      }
+    },
+    "The notification contains invalid base64url." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知包含无效的 base64url。"
+          }
+        }
+      }
+    },
+    "The notification could not be authenticated." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法验证通知身份。"
+          }
+        }
+      }
+    },
+    "The notification envelope is malformed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知信封格式不正确。"
+          }
+        }
+      }
+    },
+    "The notification has expired." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知已过期。"
+          }
+        }
+      }
+    },
+    "The notification key could not be read from the shared Keychain: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法从共享钥匙串读取通知密钥：%@"
+          }
+        }
+      }
+    },
+    "The notification plaintext is malformed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知明文格式不正确。"
+          }
+        }
+      }
+    },
+    "The notification target is invalid." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知目标无效。"
+          }
+        }
+      }
+    },
+    "The password goes straight to this server's sshd over the paired iroh connection. Raemote does not store it. SSH runs through the same encrypted peer-to-peer tunnel as your apps; the server must have sshd forwarding enabled (raemote config set sshd.enabled true)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密码会经由已配对的 iroh 连接直接发送给这台服务器的 sshd，Raemote 不会保存它。SSH 与应用走同一条端到端加密的点对点隧道；服务器必须开启 sshd 转发（raemote config set sshd.enabled true）。"
+          }
+        }
+      }
+    },
+    "The private key is a software key in this device's Keychain. The server account must have this public key in ~/.ssh/authorized_keys. SSH runs through the same encrypted peer-to-peer tunnel as your apps; the server must have sshd forwarding enabled (raemote config set sshd.enabled true)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "私钥是此设备钥匙串中的软件密钥。服务器账号的 ~/.ssh/authorized_keys 里必须有这个公钥。SSH 与应用走同一条加密点对点隧道；服务器必须开启 sshd 转发（raemote config set sshd.enabled true）。"
+          }
+        }
+      }
+    },
+    "The private key is a software key kept in this device's Keychain." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "私钥是保存在此设备钥匙串中的软件密钥。"
+          }
+        }
+      }
+    },
+    "The private key is a software key kept in this device's Keychain. It can be unlocked, but not hardware-bound." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "私钥是保存在此设备钥匙串中的软件密钥。它可以被解锁，但没有硬件绑定。"
+          }
+        }
+      }
+    },
+    "The private key never leaves the Secure Enclave and cannot be exported." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "私钥永远不会离开安全隔区（Secure Enclave），也无法导出。"
+          }
+        }
+      }
+    },
+    "The private key never leaves this device's Secure Enclave." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "私钥永远不会离开此设备的安全隔区（Secure Enclave）。"
+          }
+        }
+      }
+    },
+    "The private key stays in this device's Secure Enclave. The server account must have this public key in ~/.ssh/authorized_keys. SSH runs through the same encrypted peer-to-peer tunnel as your apps; the server must have sshd forwarding enabled (raemote config set sshd.enabled true)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "私钥留在安全隔区（Secure Enclave）中。服务器账号的 ~/.ssh/authorized_keys 里必须有这个公钥。SSH 与应用走同一条加密点对点隧道；服务器必须开启 sshd 转发（raemote config set sshd.enabled true）。"
+          }
+        }
+      }
+    },
+    "The purchase is pending approval. Raemote will unlock Pro after Apple confirms it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "购买正在等待批准。Apple 确认后 Raemote 将解锁 Pro。"
+          }
+        }
+      }
+    },
+    "The request failed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求失败。"
+          }
+        }
+      }
+    },
+    "The saved Raemote account is unreadable." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存的 Raemote 账号无法读取。"
+          }
+        }
+      }
+    },
+    "The saved SSH key can't be read. Change it to create a new key." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存的 SSH 密钥无法读取。请更改密钥以创建新的密钥。"
+          }
+        }
+      }
+    },
+    "The Secure Enclave is not available on this device. Raemote will not silently fall back to a software key — pick Ed25519 or ECDSA P-384 instead." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备上没有可用的安全隔区。Raemote 不会悄悄回退到软件密钥——请改选 Ed25519 或 ECDSA P-384。"
+          }
+        }
+      }
+    },
+    "The server also accepts password login — try Password mode instead of SSH Key." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器也接受密码登录——请改用密码模式而不是 SSH 密钥。"
+          }
+        }
+      }
+    },
+    "The server also accepts public-key login — try SSH Key mode instead of Password." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器也接受公钥登录——请改用 SSH 密钥模式而不是密码。"
+          }
+        }
+      }
+    },
+    "The server calls itself \"%@\". Leave this empty to use that name." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器自称“%@”。留空则使用这个名字。"
+          }
+        }
+      }
+    },
+    "The server closed the connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器关闭了连接。"
+          }
+        }
+      }
+    },
+    "The server closed the SSH connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器关闭了 SSH 连接。"
+          }
+        }
+      }
+    },
+    "The server does not speak SSH 2: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器不支持 SSH 2：%@"
+          }
+        }
+      }
+    },
+    "The server refused this selection: it grants more than this device has. Tap Refresh Apps to reload the list, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器拒绝了这个选择：它授予的权限超过此设备拥有的权限。点“刷新应用”重新加载列表，然后重试。"
+          }
+        }
+      }
+    },
+    "The server rejected pairing: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器拒绝了配对：%@"
+          }
+        }
+      }
+    },
+    "The server rejected push registration: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器拒绝了推送注册：%@"
+          }
+        }
+      }
+    },
+    "The server rejected this device's SSH key signature: %@. Check that sshd accepts the key's algorithm (for ECDSA/Ed25519, PubkeyAcceptedAlgorithms)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器拒绝了此设备的 SSH 密钥签名：%@。请确认 sshd 接受该密钥算法（对于 ECDSA/Ed25519，请检查 PubkeyAcceptedAlgorithms）。"
+          }
+        }
+      }
+    },
+    "the server returned an unreadable enrollment proof" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器返回了无法读取的注册证明"
+          }
+        }
+      }
+    },
+    "the server returned an unreadable usage report" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器返回了无法读取的用量报告"
+          }
+        }
+      }
+    },
+    "The server uses an SSH algorithm this app does not support: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器使用了此应用不支持的 SSH 算法：%@"
+          }
+        }
+      }
+    },
+    "The shell uses this device's SSH key when the server account trusts it, with the account password as a fallback. Add the public key to ~/.ssh/authorized_keys for key-only servers." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当服务器账号信任此设备的 SSH 密钥时，终端会使用它；否则回退到账号密码。只允许密钥登录的服务器，请把公钥加到 ~/.ssh/authorized_keys。"
+          }
+        }
+      }
+    },
+    "The SSH connection closed before login completed. sshd sent no error detail; check the server's SSH log (for example `log show --last 2m --predicate 'process == \"sshd\"' on macOS)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 连接在登录完成前关闭。sshd 未提供错误详情；请检查服务器的 SSH 日志（例如在 macOS 上运行 `log show --last 2m --predicate 'process == \"sshd\"'`）。"
+          }
+        }
+      }
+    },
+    "The SSH connection was closed abruptly before login completed: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 连接在登录完成前突然关闭：%@"
+          }
+        }
+      }
+    },
+    "The SSH key was created, but its public key could not be exported." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 密钥已创建，但无法导出其公钥。"
+          }
+        }
+      }
+    },
+    "The SSH server violated the protocol: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 服务器违反了协议：%@"
+          }
+        }
+      }
+    },
+    "The SSH session ended." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 会话已结束。"
+          }
+        }
+      }
+    },
+    "The stored notification key is unreadable." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储的通知密钥无法读取。"
+          }
+        }
+      }
+    },
+    "The title, body, and tap destination are encrypted on this server with a key that only this iPhone holds. The relay sees routing metadata and ciphertext, never the content." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标题、正文和点开后的目标都会用只有这台 iPhone 持有的密钥在服务器上加密。中继只看得到路由元数据和密文，永远看不到内容。"
+          }
+        }
+      }
+    },
+    "Third-party licenses" : {
+
+    },
+    "Third-party Licenses" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第三方许可"
+          }
+        }
+      }
+    },
+    "This app couldn’t start" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此应用无法启动"
+          }
+        }
+      }
+    },
+    "This build cannot create a %@ key." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本无法创建 %@ 密钥。"
+          }
+        }
+      }
+    },
+    "this build has no push relay URL configured" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本未配置推送中继 URL"
+          }
+        }
+      }
+    },
+    "This build has no Raemote entitlement URL configured." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本未配置 Raemote 权益 URL。"
+          }
+        }
+      }
+    },
+    "This cannot be undone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此操作无法撤销。"
+          }
+        }
+      }
+    },
+    "This deletes the invisible account, server credentials, device bindings, and notification keys held by Raemote." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这会删除 Raemote 持有的隐形账号、服务器凭据、设备绑定和通知密钥。"
+          }
+        }
+      }
+    },
+    "This deletes the invisible account, server credentials, device bindings, and notification keys held by Raemote. It does not cancel an App Store subscription; manage that from your Apple ID." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这会删除 Raemote 持有的隐形账号、服务器凭据、设备绑定和通知密钥。它不会取消 App Store 订阅；请在 Apple ID 中管理订阅。"
+          }
+        }
+      }
+    },
+    "This Device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备"
+          }
+        }
+      }
+    },
+    "This device already has a key. Changing it makes a new one — the old public key stops working everywhere it was installed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备已有一个密钥。更改会生成新密钥——旧的公钥在所有安装处都会失效。"
+          }
+        }
+      }
+    },
+    "This device doesn't have SSH access, so invitations can't include it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备没有 SSH 访问权限，因此邀请不能包含 SSH。"
+          }
+        }
+      }
+    },
+    "This device has no apps to grant." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备没有可授予的应用。"
+          }
+        }
+      }
+    },
+    "This device is not authorized on the server anymore. Pair it again (or check `raemote devices` on the server)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备已不再被服务器授权。请重新配对（或在服务器上检查 `raemote devices`）。"
+          }
+        }
+      }
+    },
+    "This device reports no extra monospaced fonts, so the terminal keeps its own." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备没有报告额外的等宽字体，因此终端使用自带的字体。"
+          }
+        }
+      }
+    },
+    "This invitation has expired." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此邀请已过期。"
+          }
+        }
+      }
+    },
+    "This key identifies this device when it logs in over SSH. Pick the type you want; you can change it later." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此密钥用于在 SSH 登录时标识这台设备。选择你想要的类型，之后可以更改。"
+          }
+        }
+      }
+    },
+    "This key is not post-quantum safe" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此密钥不具备抗量子安全性"
+          }
+        }
+      }
+    },
+    "This port belongs to Raemote Connector." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此端口属于 Raemote Connector。"
+          }
+        }
+      }
+    },
+    "This Server" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此服务器"
+          }
+        }
+      }
+    },
+    "this server is already linked to a different Raemote account" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此服务器已关联到另一个 Raemote 账号"
+          }
+        }
+      }
+    },
+    "This server's cryptographic identity." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台服务器的密码学身份。"
+          }
+        }
+      }
+    },
+    "timed out after %llds — make sure your computer is awake and online" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %lld 秒后超时——请确认你的电脑醒着且在线"
+          }
+        }
+      }
+    },
+    "Today" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天"
+          }
+        }
+      }
+    },
+    "Trusted Devices" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受信任设备"
+          }
+        }
+      }
+    },
+    "Trusted HTTPS Origins" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受信任的 HTTPS 源"
+          }
+        }
+      }
+    },
+    "Try Again" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试"
+          }
+        }
+      }
+    },
+    "Try again now" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即重试"
+          }
+        }
+      }
+    },
+    "Try opening this server on both Wi-Fi and cellular to confirm it works." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "试试在 Wi-Fi 和蜂窝网络下都打开这台服务器，确认它能用。"
+          }
+        }
+      }
+    },
+    "Turn on notifications for a server to see quota." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为某台服务器开启通知以查看配额。"
+          }
+        }
+      }
+    },
+    "Unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不可用"
+          }
+        }
+      }
+    },
+    "Unexpected response from the server: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器返回了意外响应：%@"
+          }
+        }
+      }
+    },
+    "unknown" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未知"
+          }
+        }
+      }
+    },
+    "Unknown" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未知"
+          }
+        }
+      }
+    },
+    "Unsupported notification version %lld." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持的通知版本 %lld。"
+          }
+        }
+      }
+    },
+    "Update available" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有可用更新"
+          }
+        }
+      }
+    },
+    "Upgrade to Raemote Pro" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "升级到 Raemote Pro"
+          }
+        }
+      }
+    },
+    "Use Default Size" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用默认大小"
+          }
+        }
+      }
+    },
+    "Username" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用户名"
+          }
+        }
+      }
+    },
+    "username '%@'" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用户名“%@”"
+          }
+        }
+      }
+    },
+    "Uses your device key first; password fallback." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "优先使用设备密钥，失败时回退到密码。"
+          }
+        }
+      }
+    },
+    "Version" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本"
+          }
+        }
+      }
+    },
+    "View SSH Key…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看 SSH 密钥…"
+          }
+        }
+      }
+    },
+    "Wait & Open" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待并打开"
+          }
+        }
+      }
+    },
+    "Waiting for a nod…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待对方点头…"
+          }
+        }
+      }
+    },
+    "Waiting for this iPhone" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在等待这台 iPhone"
+          }
+        }
+      }
+    },
+    "Waiting on ssh-mldsa44-ed25519 support in the SSH client library (apple/swift-nio-ssh#269)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在等待 SSH 客户端库支持 ssh-mldsa44-ed25519（apple/swift-nio-ssh#269）。"
+          }
+        }
+      }
+    },
+    "Waking up…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在唤醒…"
+          }
+        }
+      }
+    },
+    "When you scan the server's pairing code, your phone and the server recognize each other by a private key kept on each device. There is no account and no password. The server only accepts devices you paired. You can remove any device from the server at any time with `raemote devices revoke <id>`." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扫描服务器的配对码时，手机和服务器会通过各自保存的私钥互相识别。没有账号，也没有密码。服务器只接受你配对过的设备。你可以随时用 `raemote devices revoke <id>` 从服务器移除任何设备。"
+          }
+        }
+      }
+    },
+    "Working it out with the network…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在和网络协商线路…"
+          }
+        }
+      }
+    },
+    "You can change it later." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后可以更改。"
+          }
+        }
+      }
+    },
+    "You never type this id — it is useful in bug reports and when re-pairing a device." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你从来不需要手动输入这个 ID——它在提交问题报告或重新配对设备时有用。"
+          }
+        }
+      }
+    },
+    "Your App Store subscription stays with Apple. This cannot be undone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 App Store 订阅由 Apple 管理。此操作无法撤销。"
+          }
+        }
+      }
+    },
+    "Your Apps" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的应用"
+          }
+        }
+      }
+    },
+    "Your computer's apps, anywhere." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的电脑应用，随处可用。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.3"
+}

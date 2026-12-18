@@ -12,8 +12,8 @@ nonisolated struct RaemotePushProcessedNotification: Equatable, Sendable {
     /// True when the same envelope id had already been seen (APNs replay).
     let isDuplicate: Bool
 
-    static let genericTitle = "Raemote"
-    static let genericBody = "New Raemote notification"
+    static let genericTitle = String(localized: "Raemote")
+    static let genericBody = String(localized: "New Raemote notification")
 }
 
 /// Pure decision logic shared by the NSE and the app's foreground/tap path.

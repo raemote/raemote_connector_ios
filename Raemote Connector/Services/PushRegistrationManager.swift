@@ -13,17 +13,18 @@ nonisolated enum RaemotePushRegistrationError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .permissionDenied:
-            return "Notifications are off for Raemote. Turn them on in iOS Settings to receive server notifications."
+            return String(localized: "Notifications are off for Raemote. Turn them on in iOS Settings to receive server notifications.")
         case .permissionNotDetermined:
-            return "Notification permission has not been granted yet."
+            return String(localized: "Notification permission has not been granted yet.")
         case .apnsTokenUnavailable(let detail):
-            return "Could not get an APNs token from iOS.\(detail.map { " \($0)" } ?? "")"
+            let base = String(localized: "Could not get an APNs token from iOS.")
+            return detail.map { "\(base) \($0)" } ?? base
         case .entitlementUnavailable(let detail):
-            return "Could not reach the Raemote entitlement service: \(detail)"
+            return String(format: String(localized: "Could not reach the Raemote entitlement service: %@"), detail)
         case .serverRejected(let detail):
-            return "The server rejected push registration: \(detail)"
+            return String(format: String(localized: "The server rejected push registration: %@"), detail)
         case .credentialFailed(let detail):
-            return "Could not install the server push credential: \(detail)"
+            return String(format: String(localized: "Could not install the server push credential: %@"), detail)
         }
     }
 }
@@ -155,7 +156,7 @@ final class PushRegistrationManager {
 
     func sendTest(to server: Server) async throws {
         guard let irohService else {
-            throw RaemotePushRegistrationError.serverRejected("the app is not connected to its iroh service")
+            throw RaemotePushRegistrationError.serverRejected(String(localized: "the app is not connected to its iroh service"))
         }
         let (status, body) = try await irohService.httpRequest(
             method: "POST",
@@ -178,7 +179,7 @@ final class PushRegistrationManager {
 
     func fetchUsage(for server: Server) async throws -> PushUsage {
         guard let irohService else {
-            throw RaemotePushRegistrationError.serverRejected("the app is not connected to its iroh service")
+            throw RaemotePushRegistrationError.serverRejected(String(localized: "the app is not connected to its iroh service"))
         }
         let (status, body) = try await irohService.httpRequest(
             method: "GET",
@@ -191,7 +192,7 @@ final class PushRegistrationManager {
         do {
             return try JSONDecoder().decode(PushUsage.self, from: body)
         } catch {
-            throw RaemotePushRegistrationError.serverRejected("the server returned an unreadable usage report")
+            throw RaemotePushRegistrationError.serverRejected(String(localized: "the server returned an unreadable usage report"))
         }
     }
 
@@ -265,7 +266,7 @@ final class PushRegistrationManager {
     }
 
     private func installServerCredential(_ server: Server) async throws {
-        guard let irohService else { throw RaemotePushRegistrationError.credentialFailed("no iroh service") }
+        guard let irohService else { throw RaemotePushRegistrationError.credentialFailed(String(localized: "no iroh service")) }
         let entitlement: RaemoteEntitlementClient
         do {
             entitlement = try RaemoteEntitlementClient.configured()
@@ -287,7 +288,7 @@ final class PushRegistrationManager {
         do {
             proof = try JSONDecoder().decode(RaemoteEnrollmentProof.self, from: proofBody)
         } catch {
-            throw RaemotePushRegistrationError.credentialFailed("the server returned an unreadable enrollment proof")
+            throw RaemotePushRegistrationError.credentialFailed(String(localized: "the server returned an unreadable enrollment proof"))
         }
 
         let credential: RaemoteServerCredential
@@ -303,7 +304,7 @@ final class PushRegistrationManager {
         } catch let error as RaemoteEntitlementError {
             if error.code == "node_already_enrolled" {
                 throw RaemotePushRegistrationError.credentialFailed(
-                    "this server is already linked to a different Raemote account"
+                    String(localized: "this server is already linked to a different Raemote account")
                 )
             }
             throw RaemotePushRegistrationError.entitlementUnavailable(error.localizedDescription)
@@ -320,7 +321,7 @@ final class PushRegistrationManager {
             }
         }
         guard let relayURL = RaemotePushConfiguration.relayURLString else {
-            throw RaemotePushRegistrationError.credentialFailed("this build has no push relay URL configured")
+            throw RaemotePushRegistrationError.credentialFailed(String(localized: "this build has no push relay URL configured"))
         }
         let body = try JSONEncoder().encode(InstallBody(
             serverId: credential.serverId,
@@ -339,7 +340,7 @@ final class PushRegistrationManager {
     }
 
     private func register(_ server: Server, token: String, key: RaemotePushKey) async throws {
-        guard let irohService else { throw RaemotePushRegistrationError.serverRejected("no iroh service") }
+        guard let irohService else { throw RaemotePushRegistrationError.serverRejected(String(localized: "no iroh service")) }
         struct RegisterBody: Encodable {
             let apnsToken: String
             let environment: String

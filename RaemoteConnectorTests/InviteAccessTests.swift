@@ -135,8 +135,10 @@ struct InviteAccessTests {
     @Test func beyondGrantGetsAFriendlyMessage() {
         let refused = IrohError.httpError(400, "beyond_grant")
         let message = InviteAccess.mintErrorMessage(refused)
-        #expect(message.contains("more than this device has"))
-        #expect(message.contains("Refresh Apps"))
+        #expect(message == String(
+            localized: "The server refused this selection: it grants more than this device has. Tap Refresh Apps to reload the list, then try again.",
+            bundle: .main
+        ))
 
         let other = IrohError.httpError(400, "bad_request")
         #expect(InviteAccess.mintErrorMessage(other) == other.localizedDescription)

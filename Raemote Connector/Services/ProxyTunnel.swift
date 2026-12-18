@@ -265,7 +265,7 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
 
     func start() async {
         guard let (headData, rest) = try? await readRequestHead() else {
-            await sendError(status: 400, reason: "Bad Request", message: "The app request looked malformed.", hint: nil)
+            await sendError(status: 400, reason: "Bad Request", message: String(localized: "The app request looked malformed."), hint: nil)
             return
         }
 
@@ -280,15 +280,15 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
             await sendError(
                 status: 403,
                 reason: "Forbidden",
-                message: "This port belongs to Raemote Connector.",
-                hint: "Open the app inside Raemote Connector."
+                message: String(localized: "This port belongs to Raemote Connector."),
+                hint: String(localized: "Open the app inside Raemote Connector.")
             )
             return
         }
         let setCookie = match == .query
 
         guard let rewritten = ProxyHTTP.rewriteHead(headData, appName: appName) else {
-            await sendError(status: 400, reason: "Bad Request", message: "The app request looked malformed.", hint: nil)
+            await sendError(status: 400, reason: "Bad Request", message: String(localized: "The app request looked malformed."), hint: nil)
             return
         }
 
@@ -312,8 +312,8 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
                 await sendError(
                     status: 504,
                     reason: "Gateway Timeout",
-                    message: "The app didn't respond.",
-                    hint: "It may have just restarted — reload to try again.",
+                    message: String(localized: "The app didn't respond."),
+                    hint: String(localized: "It may have just restarted — reload to try again."),
                     setCookie: setCookie
                 )
                 return
@@ -331,8 +331,8 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
             await sendError(
                 status: 502,
                 reason: "Bad Gateway",
-                message: "Couldn't reach the app.",
-                hint: "\(error)",
+                message: String(localized: "Couldn't reach the app."),
+                hint: error.localizedDescription,
                 setCookie: setCookie
             )
             return .finished

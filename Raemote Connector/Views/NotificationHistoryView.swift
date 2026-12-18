@@ -131,16 +131,16 @@ struct NotificationHistoryView: View {
 
     private var planLabel: String {
         if store.entitlement?.isPro == true || usage?.plan == "pro" {
-            return "Pro"
+            return String(localized: "Pro")
         }
-        return "Free"
+        return String(localized: "Free")
     }
 
     private func loadUsage() async {
         guard !isLoadingUsage else { return }
         guard let server = PushRegistrationManager.shared.firstPushEnabledServer() else {
             usage = nil
-            usageError = "Turn on notifications for a server to see quota."
+            usageError = String(localized: "Turn on notifications for a server to see quota.")
             return
         }
         isLoadingUsage = true

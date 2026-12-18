@@ -30,7 +30,7 @@ struct ServerUpdateSheet: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(entry.name)
                                 .font(.headline)
-                            Text("\(entry.currentVersion ?? "unknown") → \(latestVersion)")
+                            Text("\(entry.currentVersion ?? String(localized: "unknown")) → \(latestVersion)")
                                 .font(.footnote.monospaced())
                                 .foregroundStyle(.secondary)
                         }

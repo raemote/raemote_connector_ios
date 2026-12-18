@@ -10,11 +10,11 @@ enum IrohError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .bindDenied(let reason): return "The server rejected pairing: \(reason)"
-        case .connectionFailed(let msg): return "Couldn't connect: \(msg)"
-        case .httpError(let code, let message): return "\(message) (HTTP \(code))"
-        case .decodeFailed(let msg): return "Unexpected response from the server: \(msg)"
-        case .keyStoreFailed(let msg): return "Couldn't store this device's key securely: \(msg)"
+        case .bindDenied(let reason): return String(format: String(localized: "The server rejected pairing: %@"), reason)
+        case .connectionFailed(let msg): return String(format: String(localized: "Couldn't connect: %@"), msg)
+        case .httpError(let code, let message): return String(format: String(localized: "%@ (HTTP %lld)"), message, code)
+        case .decodeFailed(let msg): return String(format: String(localized: "Unexpected response from the server: %@"), msg)
+        case .keyStoreFailed(let msg): return String(format: String(localized: "Couldn't store this device's key securely: %@"), msg)
         }
     }
 
@@ -32,7 +32,7 @@ enum IrohError: LocalizedError {
             return .httpError(status, server.error)
         }
         let raw = String(decoding: body, as: UTF8.self)
-        return .httpError(status, raw.isEmpty ? "The request failed." : raw)
+        return .httpError(status, raw.isEmpty ? String(localized: "The request failed.") : raw)
     }
 }
 
@@ -323,7 +323,7 @@ actor IrohService {
         let sk = SecretKey.generate()
         let bytes = sk.toBytes()
         guard KeychainSecretStore.save(bytes) else {
-            throw IrohError.keyStoreFailed("the Keychain rejected the new key")
+            throw IrohError.keyStoreFailed(String(localized: "the Keychain rejected the new key"))
         }
         return sk
     }
@@ -727,7 +727,7 @@ actor IrohService {
         // The server closes unauthorized connections immediately (code 401).
         if let reason = conn.closeReason() {
             throw IrohError.bindDenied(
-                "server rejected the connection (node not authorized) — set up the server link again [\(reason)]"
+                String(format: String(localized: "server rejected the connection (node not authorized) — set up the server link again [%@]"), reason)
             )
         }
         connections[nodeId] = ServeConnection(nodeId: nodeId, conn: conn, lastUsed: .now)
@@ -823,7 +823,7 @@ actor IrohService {
         nodeId explicitNodeId: String?
     ) async throws -> Data {
         guard let nodeId = explicitNodeId ?? activeNodeId else {
-            throw IrohError.connectionFailed("Not bound")
+            throw IrohError.connectionFailed(String(localized: "Not bound"))
         }
         // A recently used connection is reused as-is; an idle one gets a short
         // liveness probe first. Only an actually dead connection is replaced,
@@ -846,7 +846,7 @@ actor IrohService {
 
         _ = try await connectAndAdopt(nodeId: nodeId, timeout: Self.connectTimeout)
         guard let replaced = connections[nodeId]?.conn else {
-            throw IrohError.connectionFailed("connection lost")
+            throw IrohError.connectionFailed(String(localized: "connection lost"))
         }
         do {
             let data = try await withTimeout(timeout) {
@@ -975,18 +975,18 @@ actor IrohService {
         let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         let lower = trimmed.lowercased()
         if lower.contains("ssh not granted") {
-            return "SSH access is not granted to this device. On the server, grant it with `raemote devices access` (or invite the device again with SSH enabled)."
+            return String(localized: "SSH access is not granted to this device. On the server, grant it with `raemote devices access` (or invite the device again with SSH enabled).")
         }
         if lower.contains("sshd disabled") {
-            return "SSH forwarding is turned off on the server. Run `raemote config set sshd.enabled true` there, then try again."
+            return String(localized: "SSH forwarding is turned off on the server. Run `raemote config set sshd.enabled true` there, then try again.")
         }
         if lower.contains("ssh server unavailable") {
-            return "No local SSH server is listening on the server's configured SSH port (`sshd.port`)."
+            return String(localized: "No local SSH server is listening on the server's configured SSH port (`sshd.port`).")
         }
         if lower.contains("unauthorized") || lower.contains("revoked") {
-            return "This device is not authorized on the server anymore. Pair it again (or check `raemote devices` on the server)."
+            return String(localized: "This device is not authorized on the server anymore. Pair it again (or check `raemote devices` on the server).")
         }
-        return trimmed.isEmpty ? "The server closed the SSH connection." : "SSH unavailable: \(trimmed)"
+        return trimmed.isEmpty ? String(localized: "The server closed the SSH connection.") : String(format: String(localized: "SSH unavailable: %@"), trimmed)
     }
 
     /// Drop a finished session's connection from the tracking table.
@@ -1209,7 +1209,7 @@ actor IrohService {
 
     private static func parseHttpResponse(_ data: Data) throws -> (Int, Data) {
         guard let headerEnd = data.range(of: Data("\r\n\r\n".utf8)) else {
-            throw IrohError.decodeFailed("Missing header terminator")
+            throw IrohError.decodeFailed(String(localized: "Missing header terminator"))
         }
 
         let headerData = data[..<headerEnd.lowerBound]
@@ -1218,7 +1218,7 @@ actor IrohService {
         let statusLine = headerStr.components(separatedBy: "\r\n").first ?? ""
         let parts = statusLine.split(separator: " ")
         guard parts.count >= 2, let code = Int(parts[1]) else {
-            throw IrohError.decodeFailed("Bad status line: \(statusLine)")
+            throw IrohError.decodeFailed(String(format: String(localized: "Bad status line: %@"), statusLine))
         }
 
         let body = Data(data[headerEnd.upperBound...])
@@ -1307,7 +1307,10 @@ private func withTimeout<T: Sendable>(
             }
             Task {
                 try? await Task.sleep(for: .seconds(seconds))
-                box.resume(.failure(IrohError.connectionFailed("timed out after \(Int(seconds))s — make sure your computer is awake and online")))
+                box.resume(.failure(IrohError.connectionFailed(String(
+                    format: String(localized: "timed out after %llds — make sure your computer is awake and online"),
+                    Int64(seconds)
+                ))))
             }
         }
     } onCancel: {

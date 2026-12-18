@@ -97,7 +97,7 @@ struct ConnectionLogView: View {
         }
     }
 
-    private var statusText: String {
+    private var statusText: LocalizedStringKey {
         switch monitor.state(for: nodeId) {
         case .connected: "Connected"
         case .connecting: "Connecting…"

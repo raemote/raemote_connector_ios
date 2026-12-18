@@ -7,7 +7,7 @@ nonisolated struct RaemoteEntitlementError: LocalizedError, Equatable, Sendable 
 
     var errorDescription: String? {
         if let status {
-            return "\(message) (entitlement HTTP \(status), \(code))"
+            return String(format: String(localized: "%@ (entitlement HTTP %lld, %@)"), message, status, code)
         }
         return message
     }
@@ -87,7 +87,7 @@ nonisolated final class RaemoteEntitlementClient: @unchecked Sendable {
             throw RaemoteEntitlementError(
                 status: nil,
                 code: "entitlement_not_configured",
-                message: "This build has no Raemote entitlement URL configured."
+                message: String(localized: "This build has no Raemote entitlement URL configured.")
             )
         }
         return RaemoteEntitlementClient(baseURL: url)
@@ -181,7 +181,7 @@ nonisolated final class RaemoteEntitlementClient: @unchecked Sendable {
         body: Data?
     ) async throws -> Data {
         guard let url = URL(string: path, relativeTo: baseURL) else {
-            throw RaemoteEntitlementError(status: nil, code: "invalid_url", message: "Invalid entitlement URL.")
+            throw RaemoteEntitlementError(status: nil, code: "invalid_url", message: String(localized: "Invalid entitlement URL."))
         }
         var request = URLRequest(url: url)
         request.httpMethod = method
@@ -202,14 +202,14 @@ nonisolated final class RaemoteEntitlementClient: @unchecked Sendable {
             throw RaemoteEntitlementError(
                 status: nil,
                 code: "entitlement_unreachable",
-                message: "Could not reach the Raemote entitlement service: \(error.localizedDescription)"
+                message: String(format: String(localized: "Could not reach the Raemote entitlement service: %@"), error.localizedDescription)
             )
         }
         guard let http = response as? HTTPURLResponse else {
             throw RaemoteEntitlementError(
                 status: nil,
                 code: "invalid_response",
-                message: "The entitlement service returned no HTTP response."
+                message: String(localized: "The entitlement service returned no HTTP response.")
             )
         }
         guard (200..<300).contains(http.statusCode) else {
@@ -221,7 +221,7 @@ nonisolated final class RaemoteEntitlementClient: @unchecked Sendable {
             throw RaemoteEntitlementError(
                 status: http.statusCode,
                 code: parsed?.error ?? "entitlement_error",
-                message: parsed?.message ?? "The entitlement service rejected the request."
+                message: parsed?.message ?? String(localized: "The entitlement service rejected the request.")
             )
         }
         return data

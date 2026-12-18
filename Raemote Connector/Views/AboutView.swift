@@ -149,9 +149,9 @@ struct AboutView: View {
     private func infoRow(
         icon: String,
         color: Color,
-        title: String,
-        summary: String,
-        detail: String
+        title: LocalizedStringKey,
+        summary: LocalizedStringKey,
+        detail: LocalizedStringKey
     ) -> some View {
         HStack(alignment: .center, spacing: RaemoteMetrics.spacing) {
             RaemoteIcon(systemName: icon, color: color)
@@ -184,11 +184,11 @@ struct AboutView: View {
     private var version: String {
         let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
-        var text = "Raemote Connector \(short) (\(build))"
+        var text = String(format: String(localized: "Raemote Connector %@ (%@)"), short, build)
         if let commit = Bundle.main.infoDictionary?["GitCommit"] as? String,
            !commit.isEmpty,
            commit != "unknown" {
-            text += " · commit \(commit)"
+            text += String(format: String(localized: " · commit %@"), commit)
         }
         return text
     }

@@ -4,8 +4,9 @@ import Foundation
 
 struct ServerTests {
     @Test func displayNamePrefersAliasThenReportedThenId() {
+        let fallback = String(format: String(localized: "Server %@", bundle: .main), "abcdef01")
         var server = Server(nodeId: "abcdef0123456789", name: "  ", reportedName: nil)
-        #expect(server.displayName == "Server abcdef01")
+        #expect(server.displayName == fallback)
 
         server.reportedName = "mac-mini"
         #expect(server.displayName == "mac-mini")

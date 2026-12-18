@@ -157,8 +157,8 @@ struct InviteAccessView: View {
 
     private func choiceRow(
         selected: Bool,
-        title: String,
-        subtitle: String,
+        title: LocalizedStringKey,
+        subtitle: LocalizedStringKey,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -212,7 +212,7 @@ struct InviteAccessView: View {
 
     // MARK: - Copy
 
-    private var inheritCaption: String {
+    private var inheritCaption: LocalizedStringKey {
         switch access {
         case .some(.all):
             return "Opens every app on this server, including ones added later."
@@ -225,12 +225,12 @@ struct InviteAccessView: View {
         }
     }
 
-    private var limitedCaption: String {
+    private var limitedCaption: LocalizedStringKey {
         if selectableApps.isEmpty { return "No apps are available to restrict to." }
         return "Only the apps you pick below."
     }
 
-    private var grantSummary: String {
+    private var grantSummary: LocalizedStringKey {
         guard !grantPorts.isEmpty else { return "Nothing selected yet." }
         let list = grantPorts.map(String.init).joined(separator: ", ")
         let along = InviteAccess.alsoGrantedApps(apps: apps, selected: checked)

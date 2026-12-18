@@ -20,6 +20,14 @@ struct ServerUpdateCheckerTests {
         #expect(ServerUpdateChecker.parse("1.2.3.4") == nil)
     }
 
+    @Test func picksTheNewestReleaseAcrossSources() {
+        #expect(ServerUpdateChecker.newest(["0.4.2", "0.5.0"]) == "0.5.0")
+        #expect(ServerUpdateChecker.newest(["v0.5.0", "0.4.2"]) == "v0.5.0")
+        #expect(ServerUpdateChecker.newest(["0.4.2", "0.4.2"]) == "0.4.2")
+        #expect(ServerUpdateChecker.newest(["not-a-version"]) == nil)
+        #expect(ServerUpdateChecker.newest([]) == nil)
+    }
+
     @Test func checksAtMostOncePerDay() {
         let now = Date(timeIntervalSince1970: 1_700_000_000)
         #expect(ServerUpdateChecker.isDue(lastChecked: nil, now: now))

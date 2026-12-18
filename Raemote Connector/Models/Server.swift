@@ -35,6 +35,6 @@ struct Server: Identifiable, Codable, Hashable {
            !reported.isEmpty {
             return reported
         }
-        return "Server \(nodeId.prefix(8))"
+        return String(format: String(localized: "Server %@"), String(nodeId.prefix(8)))
     }
 }

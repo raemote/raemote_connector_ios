@@ -229,7 +229,7 @@ struct AppHostView: View {
             // there is no warm session to reuse.
             let path = AppLaunchStore.path(nodeId: key.nodeId, app: key.app) ?? "/"
             guard let base = URL(string: "https://\(host):\(port)\(path)") else {
-                throw IrohError.connectionFailed("bad proxy URL for \(key.app)")
+                throw IrohError.connectionFailed(String(format: String(localized: "bad proxy URL for %@"), key.app))
             }
             proxy = server
             proxyError = nil

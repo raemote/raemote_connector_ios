@@ -56,8 +56,8 @@ final class ServerUpdateNotifier {
             nodeId: server.nodeId,
             latestVersion: latestVersion,
             identifier: "raemote.server-update.\(server.nodeId).\(latestVersion)",
-            title: "\(server.displayName) update available",
-            body: "Raemote \(current) → \(latestVersion). Tap to open this server."
+            title: String(format: String(localized: "%@ update available"), server.displayName),
+            body: String(format: String(localized: "Raemote %@ → %@. Tap to open this server."), current, latestVersion)
         )
     }
 
@@ -67,7 +67,9 @@ final class ServerUpdateNotifier {
     /// its stale notification.
     func refresh(servers: [Server], latestVersion: String?) async {
         let notices = servers.compactMap { Self.notice(for: $0, latestVersion: latestVersion) }
-        pruneNotifications(keeping: Set(notices.map(\.nodeId)))
+        let keeping = Set(notices.map(\.nodeId))
+        let staleNodeIds = Set(notified.keys).union(servers.map(\.nodeId)).subtracting(keeping)
+        await pruneNotifications(nodeIds: staleNodeIds)
 
         guard !notices.isEmpty, await ensureAuthorization() else { return }
 
@@ -75,6 +77,11 @@ final class ServerUpdateNotifier {
             guard !delivering.contains(notice.identifier) else { continue }
             delivering.insert(notice.identifier)
             defer { delivering.remove(notice.identifier) }
+
+            // A server that was prompted for an older release may still have
+            // that banner pending or delivered; remove it before posting the
+            // new one so the notification center never shows two versions.
+            await removeStaleNotifications(for: notice.nodeId, keeping: notice.identifier)
 
             let content = UNMutableNotificationContent()
             content.title = notice.title
@@ -120,18 +127,27 @@ final class ServerUpdateNotifier {
     }
 
     /// A server no longer needs its notification after it updates, is deleted,
-    /// or stops reporting a version. Delivered banners are removed too, so the
-    /// notification center does not keep pointing at a stale state.
-    private func pruneNotifications(keeping nodeIds: Set<String>) {
-        let stale = notified.filter { !nodeIds.contains($0.key) }
-        guard !stale.isEmpty else { return }
-        for (nodeId, version) in stale {
-            let identifier = "raemote.server-update.\(nodeId).\(version)"
-            center.removePendingNotificationRequests(withIdentifiers: [identifier])
-            center.removeDeliveredNotifications(withIdentifiers: [identifier])
+    /// or stops reporting a version. Remove every pending and delivered banner
+    /// for those node ids (not just the latest recorded version), so an older
+    /// release's notification cannot outlive the upgrade.
+    private func pruneNotifications(nodeIds: Set<String>) async {
+        guard !nodeIds.isEmpty else { return }
+        for nodeId in nodeIds {
+            await removeStaleNotifications(for: nodeId, keeping: nil)
             notified[nodeId] = nil
         }
         save()
+    }
+
+    private func removeStaleNotifications(for nodeId: String, keeping identifier: String?) async {
+        let prefix = "raemote.server-update.\(nodeId)."
+        let pending = await center.pendingNotificationRequests()
+        let delivered = await center.deliveredNotifications()
+        let stale = (pending.map(\.identifier) + delivered.map(\.request.identifier))
+            .filter { $0.hasPrefix(prefix) && $0 != identifier }
+        guard !stale.isEmpty else { return }
+        center.removePendingNotificationRequests(withIdentifiers: stale)
+        center.removeDeliveredNotifications(withIdentifiers: stale)
     }
 
     private func save() {

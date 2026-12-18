@@ -9,9 +9,9 @@ nonisolated enum OriginIdentityError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .fetchFailed:
-            "Couldn’t download the secure-origin certificate. Check your network connection and try again."
+            String(localized: "Couldn’t download the secure-origin certificate. Check your network connection and try again.")
         case .importFailed:
-            "The downloaded secure-origin certificate couldn’t be read."
+            String(localized: "The downloaded secure-origin certificate couldn’t be read.")
         }
     }
 }

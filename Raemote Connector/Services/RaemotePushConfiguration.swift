@@ -87,8 +87,8 @@ nonisolated enum RaemotePushAccountStoreError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .keychain: return "Could not read or save the Raemote account in the Keychain."
-        case .malformed: return "The saved Raemote account is unreadable."
+        case .keychain: return String(localized: "Could not read or save the Raemote account in the Keychain.")
+        case .malformed: return String(localized: "The saved Raemote account is unreadable.")
         }
     }
 }

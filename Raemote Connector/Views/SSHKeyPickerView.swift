@@ -21,9 +21,14 @@ struct SSHKeyPickerView: View {
 
     private var isRotating: Bool { currentKey != nil }
 
-    private var actionTitle: String {
+    private var actionTitle: LocalizedStringKey {
         guard isRotating else { return "Create Key" }
         return selection == currentKey?.algorithm ? "Replace Key" : "Rotate Key"
+    }
+
+    private var currentKeyDescription: LocalizedStringKey {
+        guard let currentKey else { return "You can change it later." }
+        return "Current: \(currentKey.algorithm.title)"
     }
 
     var body: some View {
@@ -35,7 +40,7 @@ struct SSHKeyPickerView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(isRotating ? "Replace this device's key" : "Pick a key type")
                                 .font(.body.weight(.medium))
-                            Text(currentKey.map { "Current: \($0.algorithm.title)" } ?? "You can change it later.")
+                            Text(currentKeyDescription)
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
@@ -75,8 +80,8 @@ struct SSHKeyPickerView: View {
                         }
                         Spacer(minLength: 8)
                         RaemoteHelpButton(
-                            title: selection.title,
-                            message: detailMessage(for: selection)
+                            title: LocalizedStringKey(selection.title),
+                            message: LocalizedStringKey(detailMessage(for: selection))
                         )
                     }
                     .padding(.vertical, 2)
@@ -136,7 +141,7 @@ struct SSHKeyPickerView: View {
                     .padding(.top, 1)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(algorithm.title)
+                    Text(LocalizedStringKey(algorithm.title))
                         .font(.body.weight(.medium))
                         .foregroundStyle(algorithm.isCreatable ? .primary : .secondary)
                         .lineLimit(1)
@@ -166,7 +171,7 @@ struct SSHKeyPickerView: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     } else if let requirement = algorithm.serverRequirement {
-                        Text(requirement)
+                        Text(LocalizedStringKey(requirement))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
@@ -182,8 +187,8 @@ struct SSHKeyPickerView: View {
         .disabled(!algorithm.isCreatable)
         .accessibilityElement(children: .combine)
         .accessibilityHint(algorithm.isCreatable
-                           ? "Selects \(algorithm.title)"
-                           : (algorithm.unavailableReason ?? "Unavailable"))
+                           ? String(format: String(localized: "Selects %@"), algorithm.title)
+                           : (algorithm.unavailableReason ?? String(localized: "Unavailable")))
     }
 
     private var actionBar: some View {
@@ -206,22 +211,22 @@ struct SSHKeyPickerView: View {
     private func detailMessage(for algorithm: SSHKeyAlgorithm) -> String {
         var lines: [String] = []
         lines.append(algorithm.isPostQuantum
-            ? "Signatures stay unforgeable even to a future quantum computer."
-            : "A quantum computer running Shor's algorithm could forge signatures made with this key.")
+            ? String(localized: "Signatures stay unforgeable even to a future quantum computer.")
+            : String(localized: "A quantum computer running Shor's algorithm could forge signatures made with this key."))
         lines.append(algorithm.storage.detail)
         if let requirement = algorithm.serverRequirement {
             lines.append(requirement)
         }
         if let reason = algorithm.unavailableReason {
-            lines.append("Not available in this build — \(reason)")
+            lines.append(String(format: String(localized: "Not available in this build — %@"), reason))
         }
         if !algorithm.isPostQuantum {
-            lines.append("Raemote asks before creating a classic key — the post-quantum option is preferred, and this screen defaults to it as soon as it can sign.")
+            lines.append(String(localized: "Raemote asks before creating a classic key — the post-quantum option is preferred, and this screen defaults to it as soon as it can sign."))
         }
         return lines.joined(separator: "\n\n")
     }
 
-    private func badge(text: String, color: Color) -> some View {
+    private func badge(text: LocalizedStringKey, color: Color) -> some View {
         Text(text)
             .font(.footnote.weight(.semibold))
             .padding(.horizontal, 6)
@@ -231,9 +236,9 @@ struct SSHKeyPickerView: View {
     }
 
     private func confirmationMessage(for algorithm: SSHKeyAlgorithm) -> String {
-        var message = "\(algorithm.title) is not quantum-resistant; a future quantum computer could forge it."
+        var message = String(format: String(localized: "%@ is not quantum-resistant; a future quantum computer could forge it."), algorithm.title)
         if currentKey != nil {
-            message += "\n\nThe current key is deleted, and servers trusting it will reject this device until you install the new public key."
+            message += "\n\n" + String(localized: "The current key is deleted, and servers trusting it will reject this device until you install the new public key.")
         }
         return message
     }

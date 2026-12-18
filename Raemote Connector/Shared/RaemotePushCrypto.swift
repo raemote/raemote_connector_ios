@@ -302,14 +302,14 @@ nonisolated enum RaemotePushCryptoError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .malformedEnvelope: return "The notification envelope is malformed."
-        case .unsupportedVersion(let version): return "Unsupported notification version \(version)."
-        case .expired: return "The notification has expired."
-        case .malformedBase64URL: return "The notification contains invalid base64url."
-        case .keyNotFound: return "No matching notification key is available."
-        case .decryptionFailed: return "The notification could not be authenticated."
-        case .malformedPlaintext: return "The notification plaintext is malformed."
-        case .invalidTarget: return "The notification target is invalid."
+        case .malformedEnvelope: return String(localized: "The notification envelope is malformed.")
+        case .unsupportedVersion(let version): return String(format: String(localized: "Unsupported notification version %lld."), Int64(version))
+        case .expired: return String(localized: "The notification has expired.")
+        case .malformedBase64URL: return String(localized: "The notification contains invalid base64url.")
+        case .keyNotFound: return String(localized: "No matching notification key is available.")
+        case .decryptionFailed: return String(localized: "The notification could not be authenticated.")
+        case .malformedPlaintext: return String(localized: "The notification plaintext is malformed.")
+        case .invalidTarget: return String(localized: "The notification target is invalid.")
         }
     }
 }

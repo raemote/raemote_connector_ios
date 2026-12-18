@@ -103,7 +103,7 @@ nonisolated final class LocalProxyServer: @unchecked Sendable {
                 case .failed(let error):
                     gate.resume(.failure(error))
                 case .cancelled:
-                    gate.resume(.failure(IrohError.connectionFailed("proxy cancelled")))
+                    gate.resume(.failure(IrohError.connectionFailed(String(localized: "proxy cancelled"))))
                 default:
                     break
                 }

@@ -72,8 +72,8 @@ struct PushSettingsView: View {
                 Section("Relay") {
                     LabeledContent("Server", value: server.displayName)
                     LabeledContent("State", value: serverStatusDescription)
-                    LabeledContent("Relay", value: RaemotePushConfiguration.relayURLString ?? "Not configured")
-                    LabeledContent("Account", value: RaemotePushConfiguration.entitlementURLString ?? "Not configured")
+                    LabeledContent("Relay", value: RaemotePushConfiguration.relayURLString ?? String(localized: "Not configured"))
+                    LabeledContent("Account", value: RaemotePushConfiguration.entitlementURLString ?? String(localized: "Not configured"))
                     if let deviceId = serverStatus?.deviceId {
                         LabeledContent("Device", value: String(deviceId.prefix(8)) + "…")
                     }
@@ -153,9 +153,9 @@ struct PushSettingsView: View {
     }
 
     private var serverStatusDescription: String {
-        guard let serverStatus else { return "Unknown" }
-        if !serverStatus.enabled { return "Relay not configured" }
-        return serverStatus.registered ? "Registered" : "Waiting for this iPhone"
+        guard let serverStatus else { return String(localized: "Unknown") }
+        if !serverStatus.enabled { return String(localized: "Relay not configured") }
+        return serverStatus.registered ? String(localized: "Registered") : String(localized: "Waiting for this iPhone")
     }
 
     @ViewBuilder
@@ -187,7 +187,7 @@ struct PushSettingsView: View {
             }
 
             if let entitlement = store.entitlement {
-                LabeledContent("Plan", value: entitlement.isPro ? "Pro" : "Free")
+                LabeledContent("Plan", value: entitlement.isPro ? String(localized: "Pro") : String(localized: "Free"))
                 if let limits = entitlement.limits {
                     LabeledContent("Daily notifications", value: "\(limits.pushPerDay)")
                     LabeledContent("Devices / servers", value: "\(limits.devices) / \(limits.servers)")
@@ -232,7 +232,7 @@ struct PushSettingsView: View {
             do {
                 try await manager.setPushEnabled(value, for: server)
                 enabled = value
-                statusMessage = value ? "Notifications on." : "Notifications off."
+                statusMessage = value ? String(localized: "Notifications on.") : String(localized: "Notifications off.")
                 await refreshServerStatus()
             } catch {
                 enabled = manager.isPushEnabled(nodeId: server.nodeId)
@@ -249,7 +249,7 @@ struct PushSettingsView: View {
             defer { busy = false }
             do {
                 try await manager.sendTest(to: server)
-                statusMessage = "Test notification sent."
+                statusMessage = String(localized: "Test notification sent.")
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -281,7 +281,7 @@ struct PushSettingsView: View {
                 errorMessage = error
             } else {
                 enabled = false
-                statusMessage = "Raemote account deleted."
+                statusMessage = String(localized: "Raemote account deleted.")
             }
         }
     }
