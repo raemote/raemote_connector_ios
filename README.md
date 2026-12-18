@@ -104,8 +104,8 @@ command.
 
 ## Docs and license
 
-[BUILDING.md](BUILDING.md) · [SECURITY.md](SECURITY.md) · [PRIVACY.md](PRIVACY.md)
-· AGPL-3.0-or-later — see [LICENSE](LICENSE). Third-party license texts are
+[BUILDING.md](BUILDING.md) · [APP_STORE.md](APP_STORE.md) · [SECURITY.md](SECURITY.md)
+· [PRIVACY.md](PRIVACY.md) · AGPL-3.0-or-later — see [LICENSE](LICENSE). Third-party license texts are
 listed in
 [ThirdPartyLicenses/THIRD_PARTY_LICENSES.md](Raemote%20Connector/ThirdPartyLicenses/THIRD_PARTY_LICENSES.md)
 and in the app under About → Third-party licenses.

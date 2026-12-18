@@ -83,7 +83,7 @@ struct AboutView: View {
                         color: .blue,
                         title: "Your Apps",
                         summary: "Open web apps on your computer from your phone.",
-                        detail: "It connects to a Raemote server on your computer and shows the web apps it finds there — Jellyfin, Home Assistant, a dev server — so you can open them anywhere."
+                        detail: "It connects to a Raemote server on your computer and shows the web UIs it finds there — dashboards, admin panels, dev servers — so you can open them anywhere. Apps with their own phone app, like Jellyfin or Home Assistant, work too."
                     )
                     infoRow(
                         icon: "lock.shield.fill",
@@ -103,15 +103,15 @@ struct AboutView: View {
                         icon: "questionmark.circle.fill",
                         color: .orange,
                         title: "Apps Missing?",
-                        summary: "Run `raemote discover` on the server.",
-                        detail: "Make sure they're running on the computer and answer an HTTP request. On the server, run `raemote discover`, or add one by hand with `raemote apps add myserver 8080`."
+                        summary: "Run `raemote discover` or `raemote expose` on the server.",
+                        detail: "Make sure they're running on the computer and answer an HTTP or HTTPS request. On the server, run `raemote discover`, add one by hand with `raemote apps add myserver 8080`, or expose a dev server or reverse-proxied vhost with `raemote expose 3000 --name dev` / `raemote expose https://app.example --name app`."
                     )
                     infoRow(
                         icon: "safari.fill",
                         color: .gray,
-                        title: "Not Secure Warning",
-                        summary: "A Safari setting for loopback HTTP, not a connection problem.",
-                        detail: "Apps open in Safari's own viewer over a plain HTTP connection to your phone's loopback — the actual network hop is end-to-end encrypted by iroh, so nothing is exposed. Safari can still show its \"Not Secure Connection Warning\" page, because that's a Safari setting, not a problem with the connection. To stop it: Settings → Apps → Safari → Privacy & Security → turn off \"Not Secure Connection Warning\"."
+                        title: "Trusted HTTPS Origins",
+                        summary: "Each app opens on its own trusted HTTPS address.",
+                        detail: "Every app opens in Safari on its own stable https://…r.pulsealkaid.com origin, backed by a publicly trusted certificate. Logins, Secure cookies, Passkeys and service workers behave as they do on the server, and Safari shows no \"Not Secure\" warning."
                     )
                 }
 
