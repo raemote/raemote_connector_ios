@@ -24,7 +24,9 @@ In the app's container and Keychain:
   and terminal font preference;
 - optional push settings and per-server notification encryption keys;
 - if you use push or a subscription, an anonymous account id and verifier in the
-  Keychain.
+  Keychain. This item is synchronizable through iCloud Keychain so devices
+  signed into the same Apple ID share the account and its plan; if iCloud
+  Keychain is unavailable it is stored device-only.
 
 Website data (cookies, local storage) for apps you open is kept by Safari/WebKit
 on the device for that app's loopback origin, so logins survive. You can clear
@@ -33,7 +35,8 @@ it in iOS Safari's website-data settings.
 ## Your servers
 
 When you pair and open apps, your server stores this device's identity and
-display name. If you enable push, the server stores its push credential and the
+display name. If you enable push, the server stores one push credential per
+Raemote account that enables it and the
 settings needed to send notifications.
 
 ## Optional push notifications

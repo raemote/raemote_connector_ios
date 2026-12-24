@@ -9,11 +9,12 @@ struct PushSettingsView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var manager = PushRegistrationManager.shared
     @State private var store = RaemoteStoreKitManager.shared
-    @State private var enabled = false
     @State private var busy = false
+    @State private var pendingEnableAfterSettings = false
     @State private var errorMessage: String?
     @State private var statusMessage: String?
     @State private var serverStatus: ServerPushStatus?
@@ -41,19 +42,19 @@ struct PushSettingsView: View {
             Form {
                 Section {
                     Toggle(isOn: Binding(
-                        get: { enabled },
+                        get: { manager.isPushEnabled(nodeId: server.nodeId) },
                         set: { value in toggle(value) }
                     )) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Notifications")
-                            Text(enabled ? "On for this server" : "Off")
+                            Text(manager.isPushEnabled(nodeId: server.nodeId) ? "On for this server" : "Off")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
                     }
                     .disabled(busy || manager.isBusy(nodeId: server.nodeId))
 
-                    if enabled {
+                    if manager.isPushEnabled(nodeId: server.nodeId) {
                         RaemotePrimaryButton("Send Test Notification", systemImage: "paperplane") {
                             sendTest()
                         }
@@ -135,11 +136,26 @@ struct PushSettingsView: View {
                 }
             }
             .task {
-                enabled = manager.isPushEnabled(nodeId: server.nodeId)
+                await manager.refreshAuthorizationStatus()
                 if RaemoteFeatures.proEnabled {
                     store.start()
                 }
                 await refreshServerStatus()
+            }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                Task {
+                    await manager.refreshAuthorizationStatus()
+                    let status = manager.authorizationStatus
+                    let allowed = status == .authorized || status == .provisional || status == .ephemeral
+                    if pendingEnableAfterSettings {
+                        pendingEnableAfterSettings = false
+                        if allowed && !manager.isPushEnabled(nodeId: server.nodeId) {
+                            toggle(true)
+                        }
+                    }
+                    await refreshServerStatus()
+                }
             }
             .alert("Delete Raemote account?", isPresented: $showDeleteAccount) {
                 Button("Delete", role: .destructive) { deleteAccount() }
@@ -231,11 +247,15 @@ struct PushSettingsView: View {
             defer { busy = false }
             do {
                 try await manager.setPushEnabled(value, for: server)
-                enabled = value
                 statusMessage = value ? String(localized: "Notifications on.") : String(localized: "Notifications off.")
                 await refreshServerStatus()
             } catch {
-                enabled = manager.isPushEnabled(nodeId: server.nodeId)
+                if value,
+                   let pushError = error as? RaemotePushRegistrationError,
+                   case .permissionDenied = pushError
+                {
+                    pendingEnableAfterSettings = true
+                }
                 errorMessage = error.localizedDescription
             }
         }
@@ -280,7 +300,6 @@ struct PushSettingsView: View {
             if let error = store.errorMessage {
                 errorMessage = error
             } else {
-                enabled = false
                 statusMessage = String(localized: "Raemote account deleted.")
             }
         }

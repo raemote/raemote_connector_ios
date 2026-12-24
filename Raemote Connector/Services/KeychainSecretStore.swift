@@ -20,23 +20,39 @@ enum KeychainSecretStore {
     nonisolated static let defaultService = Bundle.main.bundleIdentifier ?? "raemote"
     nonisolated static let defaultAccount = "iroh-secret-key"
 
-    private nonisolated static func baseQuery(service: String, account: String) -> [String: Any] {
-        [
+    private nonisolated static func baseQuery(
+        service: String,
+        account: String,
+        synchronizable: Bool = false
+    ) -> [String: Any] {
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
+        if synchronizable {
+            query[kSecAttrSynchronizable as String] = kCFBooleanTrue
+        }
+        return query
     }
 
     // `nonisolated`: `SecItemCopyMatching`/`SecItemUpdate`/`SecItemDelete` are
     // thread-safe, and the actor runs key loading on its own executor.
 
     /// Read the stored key, or `nil` if none is present.
+    ///
+    /// `synchronizable` selects an iCloud-Keychain item; the default reads the
+    /// device-only item used by the iroh and SSH identities.
     nonisolated static func load(
         service: String = defaultService,
-        account: String = defaultAccount
+        account: String = defaultAccount,
+        synchronizable: Bool = false
     ) -> Data? {
-        var query = baseQuery(service: service, account: account)
+        var query = baseQuery(
+            service: service,
+            account: account,
+            synchronizable: synchronizable
+        )
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
 
@@ -51,14 +67,21 @@ enum KeychainSecretStore {
     nonisolated static func save(
         _ data: Data,
         service: String = defaultService,
-        account: String = defaultAccount
+        account: String = defaultAccount,
+        synchronizable: Bool = false
     ) -> Bool {
         let attributes: [String: Any] = [
             kSecValueData as String: data,
-            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+            kSecAttrAccessible as String: synchronizable
+                ? kSecAttrAccessibleAfterFirstUnlock
+                : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
         ]
 
-        let query = baseQuery(service: service, account: account)
+        let query = baseQuery(
+            service: service,
+            account: account,
+            synchronizable: synchronizable
+        )
         let updateStatus = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
         if updateStatus == errSecSuccess { return true }
         guard updateStatus == errSecItemNotFound else { return false }
@@ -72,9 +95,16 @@ enum KeychainSecretStore {
     @discardableResult
     nonisolated static func delete(
         service: String = defaultService,
-        account: String = defaultAccount
+        account: String = defaultAccount,
+        synchronizable: Bool = false
     ) -> Bool {
-        let status = SecItemDelete(baseQuery(service: service, account: account) as CFDictionary)
+        let status = SecItemDelete(
+            baseQuery(
+                service: service,
+                account: account,
+                synchronizable: synchronizable
+            ) as CFDictionary
+        )
         return status == errSecSuccess || status == errSecItemNotFound
     }
 }

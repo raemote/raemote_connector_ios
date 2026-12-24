@@ -13,6 +13,7 @@ struct NotificationHistoryView: View {
 
     @State private var history = NotificationHistoryStore.shared
     @State private var store = RaemoteStoreKitManager.shared
+    @State private var pushManager = PushRegistrationManager.shared
     @State private var usage: PushUsage?
     @State private var usageError: String?
     @State private var isLoadingUsage = false
@@ -69,6 +70,9 @@ struct NotificationHistoryView: View {
         }
         .task(id: history.entries.first?.id) {
             await loadUsage()
+        }
+        .onChange(of: pushManager.enabledNodeIds) { _, _ in
+            Task { await loadUsage() }
         }
         .sheet(isPresented: $showPro) {
             if RaemoteFeatures.proEnabled {
@@ -138,7 +142,7 @@ struct NotificationHistoryView: View {
 
     private func loadUsage() async {
         guard !isLoadingUsage else { return }
-        guard let server = PushRegistrationManager.shared.firstPushEnabledServer() else {
+        guard let server = pushManager.firstPushEnabledServer() else {
             usage = nil
             usageError = String(localized: "Turn on notifications for a server to see quota.")
             return
@@ -146,7 +150,7 @@ struct NotificationHistoryView: View {
         isLoadingUsage = true
         defer { isLoadingUsage = false }
         do {
-            usage = try await PushRegistrationManager.shared.fetchUsage(for: server)
+            usage = try await pushManager.fetchUsage(for: server)
             usageError = nil
         } catch {
             if usage == nil {

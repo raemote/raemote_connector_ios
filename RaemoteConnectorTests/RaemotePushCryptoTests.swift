@@ -118,6 +118,24 @@ struct RaemotePushCryptoTests {
         #expect(ring.keys.map(\.keyId) == [third.keyId])
     }
 
+    @Test @MainActor func managerMirrorsEnabledNodesForObservation() throws {
+        let suite = "raemote-push-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let shared = RaemotePushSharedStore(defaults: defaults)
+        shared.setPushEnabled(true, nodeId: Self.node)
+
+        let manager = PushRegistrationManager(shared: shared)
+        #expect(manager.isPushEnabled(nodeId: Self.node))
+
+        manager.serversDidChange([])
+        #expect(!manager.isPushEnabled(nodeId: Self.node))
+
+        shared.setPushEnabled(true, nodeId: Self.node)
+        manager.syncEnabledNodesFromSharedStore()
+        #expect(manager.isPushEnabled(nodeId: Self.node))
+    }
+
     @Test func sharedStoreFailsClosedWhenAServerIsRemoved() throws {
         let suite = "raemote-push-tests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))

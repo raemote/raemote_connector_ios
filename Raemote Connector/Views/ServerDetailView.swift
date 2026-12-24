@@ -5,6 +5,7 @@ struct ServerDetailView: View {
     /// The shared once-a-day release check; observed so the update row appears
     /// as soon as the latest version is known.
     @State private var updateChecker = ServerUpdateChecker.shared
+    @State private var pushManager = PushRegistrationManager.shared
     let irohService: IrohService
     let monitor: IrohConnectionMonitor
     let onAppsUpdated: ([AppInfo]) -> Void
@@ -167,7 +168,7 @@ struct ServerDetailView: View {
                         icon: "bell.badge.fill",
                         color: .purple,
                         title: "Notifications",
-                        subtitle: PushRegistrationManager.shared.isPushEnabled(nodeId: server.nodeId)
+                        subtitle: pushManager.isPushEnabled(nodeId: server.nodeId)
                             ? "On"
                             : "Off"
                     )

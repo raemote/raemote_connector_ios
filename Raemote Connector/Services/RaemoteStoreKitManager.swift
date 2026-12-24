@@ -99,6 +99,7 @@ final class RaemoteStoreKitManager {
             shared.setPushEnabled(false, nodeId: nodeId)
             try? RaemotePushKeyStore.shared.remove(nodeId: nodeId)
         }
+        PushRegistrationManager.shared.syncEnabledNodesFromSharedStore()
     }
 
     private func refreshOwnedTransactions(quietly: Bool) async {

@@ -94,37 +94,83 @@ nonisolated enum RaemotePushAccountStoreError: LocalizedError {
 }
 
 /// The invisible account used only for purchases and server credentials. It is
-/// separate from the iroh/SSH identities and stays in this device's Keychain.
+/// separate from the iroh/SSH identities and is synced through iCloud Keychain
+/// so the same Apple ID's iPhone/iPad share one account (Pro purchase, device
+/// and server limits). Family members with their own Apple ID have their own
+/// account and can still enroll the same server. If iCloud Keychain is
+/// unavailable, the store falls back to a device-only item.
 nonisolated enum RaemotePushAccountStore {
     static let service = "raemote.push.account"
     static let account = "anonymous"
 
-    static func load() -> RaemotePushAccount? {
-        guard let data = KeychainSecretStore.load(service: service, account: account),
+    private static func decode(_ data: Data?) -> RaemotePushAccount? {
+        guard let data,
               let saved = try? JSONDecoder().decode(RaemotePushAccount.self, from: data),
               RaemotePushCrypto.decodeBase64URL(saved.verifier)?.count == 32
         else { return nil }
         return saved
     }
 
+    private static func loadSynchronizable() -> RaemotePushAccount? {
+        decode(KeychainSecretStore.load(service: service, account: Self.account, synchronizable: true))
+    }
+
+    private static func loadDeviceOnly() -> RaemotePushAccount? {
+        decode(KeychainSecretStore.load(service: service, account: Self.account))
+    }
+
+    static func load() -> RaemotePushAccount? {
+        loadSynchronizable() ?? loadDeviceOnly()
+    }
+
     static func loadOrCreate() throws -> RaemotePushAccount {
-        if let existing = load() { return existing }
-        let account = RaemotePushAccount(
+        if let synced = loadSynchronizable() {
+            // Drop an older device-only copy so there is a single source.
+            _ = KeychainSecretStore.delete(service: service, account: Self.account)
+            return synced
+        }
+        if let legacy = loadDeviceOnly() {
+            // Publish the existing account to iCloud Keychain so other devices
+            // signed into the same Apple ID join it instead of creating a
+            // separate account. Keep working locally if sync is unavailable.
+            if let data = try? JSONEncoder().encode(legacy),
+               KeychainSecretStore.save(
+                   data,
+                   service: service,
+                   account: Self.account,
+                   synchronizable: true
+               )
+            {
+                _ = KeychainSecretStore.delete(service: service, account: Self.account)
+            }
+            return legacy
+        }
+        let created = RaemotePushAccount(
             accountId: UUID(),
             verifier: RaemotePushCrypto.randomBase64URL(byteCount: 32)
         )
-        try save(account)
-        return account
+        try save(created)
+        return created
     }
 
     static func save(_ account: RaemotePushAccount) throws {
         let data = try JSONEncoder().encode(account)
+        if KeychainSecretStore.save(
+            data,
+            service: service,
+            account: Self.account,
+            synchronizable: true
+        ) {
+            _ = KeychainSecretStore.delete(service: service, account: Self.account)
+            return
+        }
         guard KeychainSecretStore.save(data, service: service, account: Self.account) else {
             throw RaemotePushAccountStoreError.keychain
         }
     }
 
     static func delete() {
-        _ = KeychainSecretStore.delete(service: service, account: account)
+        _ = KeychainSecretStore.delete(service: service, account: Self.account, synchronizable: true)
+        _ = KeychainSecretStore.delete(service: service, account: Self.account)
     }
 }

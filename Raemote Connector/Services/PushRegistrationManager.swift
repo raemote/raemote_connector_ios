@@ -73,6 +73,10 @@ final class PushRegistrationManager {
     private(set) var apnsTokenAvailable = false
     private(set) var busyNodes: Set<String> = []
     private(set) var lastError: String?
+    /// Observable mirror of the App Group's enabled-node set. Views read this
+    /// through `isPushEnabled` so a server's On/Off row updates as soon as the
+    /// toggle finishes (the App Group store itself is not observable).
+    private(set) var enabledNodeIds: Set<String> = []
 
     private var apnsToken: String?
     private var servers: [String: Server] = [:]
@@ -86,6 +90,7 @@ final class PushRegistrationManager {
     ) {
         self.keyStore = keyStore
         self.shared = shared
+        self.enabledNodeIds = shared.enabledNodes()
     }
 
     func configure(irohService: IrohService) {
@@ -93,10 +98,27 @@ final class PushRegistrationManager {
     }
 
     func bootstrap() async {
+        await refreshAuthorizationStatus()
+    }
+
+    /// Re-read permission and the App Group's enabled-node set. Called at
+    /// launch and whenever the app returns to the foreground, so granting
+    /// permission in iOS Settings and returning updates the UI immediately.
+    func refreshAuthorizationStatus() async {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
         authorizationStatus = settings.authorizationStatus
         if settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional {
             UIApplication.shared.registerForRemoteNotifications()
+        }
+        syncEnabledNodesFromSharedStore()
+    }
+
+    /// Keep the observable mirror in step after any mutation of the App Group
+    /// store that happened outside this manager (for example account deletion).
+    func syncEnabledNodesFromSharedStore() {
+        let latest = shared.enabledNodes()
+        if latest != enabledNodeIds {
+            enabledNodeIds = latest
         }
     }
 
@@ -105,6 +127,7 @@ final class PushRegistrationManager {
     func serversDidChange(_ servers: [Server]) {
         self.servers = Dictionary(uniqueKeysWithValues: servers.map { ($0.nodeId, $0) })
         shared.setPairedNodes(servers.map(\.nodeId))
+        syncEnabledNodesFromSharedStore()
         if authorizationStatus == .authorized || authorizationStatus == .provisional {
             UIApplication.shared.registerForRemoteNotifications()
         }
@@ -112,6 +135,7 @@ final class PushRegistrationManager {
 
     func serverRemoved(nodeId: String) {
         shared.setPushEnabled(false, nodeId: nodeId)
+        syncEnabledNodesFromSharedStore()
         servers[nodeId] = nil
         NotificationHistoryStore.shared.removeAll(nodeId: nodeId)
         try? keyStore.remove(nodeId: nodeId)
@@ -126,7 +150,7 @@ final class PushRegistrationManager {
     }
 
     func isPushEnabled(nodeId: String) -> Bool {
-        shared.isPushEnabled(nodeId: nodeId)
+        enabledNodeIds.contains(nodeId.lowercased())
     }
 
     func isBusy(nodeId: String) -> Bool {
@@ -171,7 +195,7 @@ final class PushRegistrationManager {
     /// Any paired server with notifications turned on; used to read the
     /// account-wide quota through the server.
     func firstPushEnabledServer() -> Server? {
-        shared.enabledNodes()
+        enabledNodeIds
             .compactMap { servers[$0] }
             .sorted { $0.displayName < $1.displayName }
             .first
@@ -219,12 +243,14 @@ final class PushRegistrationManager {
         let key = try keyStore.ensureKey(nodeId: server.nodeId)
         try await register(server, token: token, key: key)
         shared.setPushEnabled(true, nodeId: server.nodeId)
+        syncEnabledNodesFromSharedStore()
     }
 
     private func disable(_ server: Server) async {
         // The App Group fence comes first: even if the server is offline and
         // the DELETE cannot run, the NSE will stop exposing targets now.
         shared.setPushEnabled(false, nodeId: server.nodeId)
+        syncEnabledNodesFromSharedStore()
         guard let irohService else { return }
         if let (status, body) = try? await irohService.httpRequest(
             method: "DELETE",
@@ -377,7 +403,7 @@ final class PushRegistrationManager {
     /// or token callback retries.
     private func flushEnabledServers() async {
         guard let token = apnsToken else { return }
-        for nodeId in shared.enabledNodes() {
+        for nodeId in enabledNodeIds {
             guard let server = servers[nodeId] else { continue }
             guard let key = keyStore.currentKey(nodeId: nodeId) else { continue }
             do {

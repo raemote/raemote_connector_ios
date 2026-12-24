@@ -275,7 +275,10 @@ struct ContentView: View {
         NotificationHistoryStore.shared.reload()
         consumePendingServerUpdateNotification()
         consumePendingPushNotification()
-        Task { await refreshAfterActivation() }
+        Task {
+            await PushRegistrationManager.shared.refreshAuthorizationStatus()
+            await refreshAfterActivation()
+        }
     }
 
     /// The iOS 26 tab bar hides itself while the list scrolls — the behaviour
