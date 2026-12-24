@@ -144,14 +144,8 @@ final class TmuxSession {
     private var isAttached = false
     private var strayText: String = ""
 
-    private struct PendingCommand {
-        let handler: (([String], Bool) -> Void)?
-        let sentAt: Date
-    }
-    private var pendingCommands: [PendingCommand] = []
+    private var commandQueue = TmuxCommandQueue()
     private var commandWatchdog: Task<Void, Never>?
-    private static let commandTimeout: TimeInterval = 30
-    private static let maxPendingCommands = 4096
 
     private var captureRequested: Set<String> = []
     private var capturedPanes: Set<String> = []
@@ -330,7 +324,7 @@ final class TmuxSession {
     private func clearCommandQueue() {
         commandWatchdog?.cancel()
         commandWatchdog = nil
-        pendingCommands.removeAll()
+        commandQueue.removeAll()
     }
 
     func applyFontSettings(_ settings: TerminalFontSettings) {
@@ -346,18 +340,16 @@ final class TmuxSession {
     private func handle(_ events: [TmuxControlEvent]) {
         for event in events {
             switch event {
-            case .response(let cmdNum, let lines, let isError):
-                guard !pendingCommands.isEmpty else {
-                    // The startup block tmux emits before any command of ours.
-                    _ = cmdNum
-                    continue
-                }
-                let pending = pendingCommands.removeFirst()
-                if pendingCommands.isEmpty {
+            case .response(_, let lines, let isError):
+                // The startup block tmux emits before any command of ours
+                // has no matching pending entry and is ignored.
+                let completion = commandQueue.complete(lines: lines, isError: isError)
+                guard completion.matched else { continue }
+                if commandQueue.isEmpty {
                     commandWatchdog?.cancel()
                     commandWatchdog = nil
                 }
-                pending.handler?(lines, isError)
+                completion.handler?(lines, isError)
             case .output(let paneId, let data):
                 let pane = ensurePane(paneId)
                 requestCapture(paneId)
@@ -534,12 +526,11 @@ final class TmuxSession {
         onResult: (([String], Bool) -> Void)? = nil
     ) {
         guard let transport else { return }
-        guard pendingCommands.count < Self.maxPendingCommands else {
+        guard commandQueue.enqueue(handler: onResult) else {
             failControlLink("tmux command queue overflowed")
             return
         }
         let line = TmuxCommands.singleLine(command)
-        pendingCommands.append(PendingCommand(handler: onResult, sentAt: Date()))
         armCommandWatchdog()
         transport.send(Data((line + "\n").utf8))
     }
@@ -549,16 +540,16 @@ final class TmuxSession {
     /// which command, so a stalled oldest request ends the link with a clear
     /// failure instead of leaving input silently frozen.
     private func armCommandWatchdog() {
-        guard commandWatchdog == nil, !pendingCommands.isEmpty else { return }
+        guard commandWatchdog == nil, !commandQueue.isEmpty else { return }
         commandWatchdog = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 guard let self, !Task.isCancelled else { return }
-                guard let oldest = self.pendingCommands.first else {
+                guard !self.commandQueue.isEmpty else {
                     self.commandWatchdog = nil
                     return
                 }
-                if Date().timeIntervalSince(oldest.sentAt) >= Self.commandTimeout {
+                if self.commandQueue.isTimedOut(at: Date()) {
                     self.commandWatchdog = nil
                     self.failControlLink("tmux stopped responding")
                     return
@@ -570,9 +561,7 @@ final class TmuxSession {
     private func failControlLink(_ reason: String) {
         commandWatchdog?.cancel()
         commandWatchdog = nil
-        let pending = pendingCommands
-        pendingCommands.removeAll()
-        for command in pending { command.handler?([], true) }
+        for handler in commandQueue.drain() { handler?([], true) }
         guard failureReason == nil else { return }
         if case .closed = state { return }
         failureReason = reason
