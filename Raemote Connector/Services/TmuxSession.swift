@@ -55,15 +55,6 @@ private nonisolated final class TmuxPaneIO: @unchecked Sendable {
     }
 }
 
-/// One tmux window as the UI knows it.
-nonisolated struct TmuxWindow: Identifiable, Equatable, Sendable {
-    let id: String
-    var index: Int
-    var name: String
-    var layout: TmuxLayout?
-    var activePaneId: String?
-}
-
 /// Serialises the byte stream through the parser off the main actor and hands
 /// the resulting events back in arrival order.
 private nonisolated final class TmuxStreamDecoder: @unchecked Sendable {
@@ -122,11 +113,14 @@ final class TmuxSession {
         case .failed, .closed: return false
         }
     }
-    private(set) var sessionName: String = ""
-    private(set) var windows: [TmuxWindow] = []
-    private(set) var activeWindowId: String?
+    /// Pure control-mode state (windows, layouts, focus hand-off). Keeping it
+    /// as one stored observable value lets the computed views below track it.
+    private(set) var control = TmuxControlState()
+    var sessionName: String { control.sessionName }
+    var windows: [TmuxWindow] { control.windows }
+    var activeWindowId: String? { control.activeWindowId }
     /// The pane that owns the keyboard and the active highlight.
-    private(set) var focusedPaneId: String?
+    var focusedPaneId: String? { control.focusedPaneId }
     /// Per-pane terminal models keyed by tmux pane id (`%3`). Observable so
     /// the view re-renders when panes appear or disappear.
     private(set) var panes: [String: TmuxPane] = [:]
@@ -156,16 +150,6 @@ final class TmuxSession {
     private var displayScale: CGFloat = 0
     private var lastClientSize: (columns: Int, rows: Int)?
     private var resizeTask: Task<Void, Never>?
-    /// A window change arrived while an active pane owned the keyboard.
-    /// The new window's layout can lag behind `%session-window-changed`
-    /// (a newly created window only arrives via `list-windows`), so remember
-    /// to hand focus to the first pane it resolves instead of leaving the
-    /// keyboard on the old, now-hidden window.
-    private var pendingWindowFocus = false
-    /// A specific pane became tmux's active pane while an old pane owned the
-    /// keyboard. `%window-pane-changed` precedes the layout that creates the
-    /// new pane, so wait until that pane exists before moving first responder.
-    private var pendingFocusPaneId: String?
 
 #if DEBUG
     /// Test hooks for driving control-mode events and focus hand-off without
@@ -231,7 +215,6 @@ final class TmuxSession {
         self.tmuxSessionName = previewSessionName
         self.onFinished = { _ in }
         self.state = .connected
-        self.sessionName = previewSessionName
         self.isAttached = true
 
         let first = TmuxPane(id: "%0")
@@ -258,24 +241,27 @@ final class TmuxSession {
         right.terminal.receive(rightText)
 
         self.panes = ["%0": first, "%1": left, "%2": right]
-        self.windows = [
-            TmuxWindow(
-                id: "@0",
-                index: 0,
-                name: "one",
-                layout: TmuxLayout.parse("bb62,80x24,0,0,0"),
-                activePaneId: "%0"
-            ),
-            TmuxWindow(
-                id: "@1",
-                index: 1,
-                name: "two",
-                layout: TmuxLayout.parse("bb62,120x30,0,0{60x30,0,0,0,59x30,61,0,1}"),
-                activePaneId: "%1"
-            ),
-        ]
-        self.activeWindowId = "@0"
-        self.focusedPaneId = "%0"
+        self.control = TmuxControlState(
+            sessionName: previewSessionName,
+            windows: [
+                TmuxWindow(
+                    id: "@0",
+                    index: 0,
+                    name: "one",
+                    layout: TmuxLayout.parse("bb62,80x24,0,0,0"),
+                    activePaneId: "%0"
+                ),
+                TmuxWindow(
+                    id: "@1",
+                    index: 1,
+                    name: "two",
+                    layout: TmuxLayout.parse("bb62,120x30,0,0{60x30,0,0,0,59x30,61,0,1}"),
+                    activePaneId: "%1"
+                ),
+            ],
+            activeWindowId: "@0",
+            focusedPaneId: "%0"
+        )
     }
 #endif
 
@@ -354,41 +340,14 @@ final class TmuxSession {
                 let pane = ensurePane(paneId)
                 requestCapture(paneId)
                 pane.terminal.receive(data)
-            case .windowAdd(let windowId):
-                if !windows.contains(where: { $0.id == windowId }) {
-                    windows.append(TmuxWindow(
-                        id: windowId,
-                        index: windows.count,
-                        name: "",
-                        layout: nil,
-                        activePaneId: nil
-                    ))
-                }
+            case .windowAdd:
+                applyControlEvent(event)
                 refreshWindows()
-            case .windowClose(let windowId):
-                windows.removeAll { $0.id == windowId }
-                if activeWindowId == windowId
-                    || !windows.contains(where: { $0.id == activeWindowId }) {
-                    activateWindow(windows.first?.id)
-                } else {
-                    ensureFocusedPane()
-                }
-                prunePanes()
-            case .windowRenamed(let windowId, let name):
-                updateWindow(windowId) { $0.name = name }
-            case .windowPaneChanged(let windowId, let paneId):
-                updateWindow(windowId) { $0.activePaneId = paneId }
-                if windowId == activeWindowId, paneId != focusedPaneId {
-                    let hadFocus = paneHasFocus()
-                    focusedPaneId = paneId
-                    pendingFocusPaneId = hadFocus ? paneId : nil
-                    if hadFocus { pendingWindowFocus = false }
-                    applyPendingWindowFocus()
-                }
-            case .sessionWindowChanged(_, let windowId):
-                activateWindow(windowId)
+            case .windowClose, .windowRenamed, .windowPaneChanged,
+                 .sessionWindowChanged, .sessionRenamed, .layoutChange:
+                applyControlEvent(event)
             case .sessionChanged(_, let name):
-                sessionName = name
+                applyControlEvent(event)
                 if !isAttached {
                     isAttached = true
                     hasConnected = true
@@ -399,24 +358,6 @@ final class TmuxSession {
                     )
                     bootstrap()
                 }
-            case .sessionRenamed(let name):
-                sessionName = name
-            case .layoutChange(let windowId, let layout, _):
-                guard let parsed = TmuxLayout.parse(layout) else { return }
-                if let index = windows.firstIndex(where: { $0.id == windowId }) {
-                    windows[index].layout = parsed
-                } else {
-                    windows.append(TmuxWindow(
-                        id: windowId,
-                        index: windows.count,
-                        name: "",
-                        layout: parsed,
-                        activePaneId: nil
-                    ))
-                }
-                registerPanes(parsed)
-                prunePanes()
-                ensureFocusedPane()
             case .paneModeChanged:
                 break
             case .exit(let reason):
@@ -437,9 +378,57 @@ final class TmuxSession {
         refreshSurfaceVisibility()
     }
 
-    private func updateWindow(_ id: String, _ mutate: (inout TmuxWindow) -> Void) {
-        guard let index = windows.firstIndex(where: { $0.id == id }) else { return }
-        mutate(&windows[index])
+    /// Apply one state event through the pure control model, then materialise
+    /// the pane objects and execute the focus effects it produced.
+    private func applyControlEvent(_ event: TmuxControlEvent) {
+        let hadFocus = paneHasFocus()
+        let effects = control.apply(event, hadFocus: hadFocus)
+        syncPanes()
+        execute(effects)
+    }
+
+    /// Keeps the terminal pane dictionary in step with the pure window/layout
+    /// state: every layout pane gets an emulator and a one-time capture, and
+    /// panes no layout mentions anymore are dropped.
+    private func syncPanes() {
+        var live = Set<String>()
+        for window in control.windows {
+            guard let layout = window.layout else { continue }
+            for rect in layout.panes {
+                live.insert(rect.paneId)
+                ensurePane(rect.paneId)
+                requestCapture(rect.paneId)
+            }
+        }
+        for id in panes.keys where !live.contains(id) {
+            panes[id] = nil
+            captureRequested.remove(id)
+            capturedPanes.remove(id)
+        }
+    }
+
+    private func execute(_ effects: [TmuxControlEffect]) {
+        for effect in effects {
+            switch effect {
+            case .focusPane(let paneId):
+                guard let pane = panes[paneId] else { continue }
+                requestFocus(pane)
+                // The pane's `requestFocus()` carries its own pending state
+                // until a surface attaches; the guarded retry covers SwiftUI
+                // applying the new window's visibility a turn after the model
+                // change.
+                let active = activeWindowId
+                let focused = paneId
+                DispatchQueue.main.async { [weak self, weak pane] in
+                    DispatchQueue.main.async {
+                        guard let self, let pane,
+                              self.activeWindowId == active,
+                              self.focusedPaneId == focused else { return }
+                        self.requestFocus(pane)
+                    }
+                }
+            }
+        }
     }
 
     // MARK: - Bootstrap and commands
@@ -460,62 +449,18 @@ final class TmuxSession {
     }
 
     private func applyWindowList(_ lines: [String]) {
-        var parsed: [TmuxWindow] = []
-        var active: String?
-        for line in lines {
-            let parts = line.split(separator: "\t", maxSplits: 4, omittingEmptySubsequences: false)
-                .map(String.init)
-            guard parts.count >= 5, parts[0].hasPrefix("@") else { continue }
-            let id = parts[0]
-            let existing = windows.first { $0.id == id }
-            let layout = TmuxLayout.parse(parts[4]) ?? existing?.layout
-            var window = TmuxWindow(
-                id: id,
-                index: Int(parts[1]) ?? 0,
-                name: parts[2],
-                layout: layout,
-                activePaneId: existing?.activePaneId
-            )
-            if let layout { registerPanes(layout) }
-            if parts[3] == "1" { active = id }
-            window = withActivePane(window)
-            parsed.append(window)
-        }
-        guard !parsed.isEmpty else { return }
-        windows = parsed.sorted { lhs, rhs in
-            lhs.index != rhs.index ? lhs.index < rhs.index : lhs.id < rhs.id
-        }
-        if let active {
-            activateWindow(active)
-        } else if activeWindowId == nil || !windows.contains(where: { $0.id == activeWindowId }) {
-            activateWindow(windows.first?.id)
-        } else {
-            ensureFocusedPane()
-        }
-        prunePanes()
-    }
-
-    private func withActivePane(_ window: TmuxWindow) -> TmuxWindow {
-        var copy = window
-        if copy.activePaneId == nil,
-           let layout = copy.layout,
-           layout.panes.count == 1 {
-            copy.activePaneId = layout.panes.first?.paneId
-        }
-        return copy
+        let hadFocus = paneHasFocus()
+        let effects = control.applyWindowList(lines, hadFocus: hadFocus)
+        syncPanes()
+        execute(effects)
+        refreshSurfaceVisibility()
     }
 
     private func applyPaneList(_ lines: [String]) {
-        for line in lines {
-            let parts = line.split(separator: "\t", omittingEmptySubsequences: false)
-                .map(String.init)
-            guard parts.count >= 3, parts[1].hasPrefix("%") else { continue }
-            ensurePane(parts[1])
-            if parts[2] == "1" {
-                updateWindow(parts[0]) { $0.activePaneId = parts[1] }
-            }
-        }
-        ensureFocusedPane()
+        let hadFocus = paneHasFocus()
+        let effects = control.applyPaneList(lines, hadFocus: hadFocus)
+        syncPanes()
+        execute(effects)
         refreshSurfaceVisibility()
     }
 
@@ -585,82 +530,6 @@ final class TmuxSession {
         }
         panes[paneId] = pane
         return pane
-    }
-
-    private func registerPanes(_ layout: TmuxLayout) {
-        for rect in layout.panes {
-            ensurePane(rect.paneId)
-            requestCapture(rect.paneId)
-        }
-    }
-
-    private func prunePanes() {
-        var live = Set<String>()
-        for window in windows {
-            if let layout = window.layout {
-                for rect in layout.panes { live.insert(rect.paneId) }
-            }
-        }
-        for id in panes.keys where !live.contains(id) {
-            panes[id] = nil
-            captureRequested.remove(id)
-            capturedPanes.remove(id)
-        }
-        if let focused = focusedPaneId, panes[focused] == nil {
-            focusedPaneId = nil
-        }
-    }
-
-    private func ensureFocusedPane() {
-        guard let active = activeWindowId,
-              let window = windows.first(where: { $0.id == active }) else {
-            focusedPaneId = nil
-            return
-        }
-        let paneIds = window.layout?.panes.map(\.paneId) ?? []
-        if let focused = focusedPaneId, paneIds.contains(focused) {
-            applyPendingWindowFocus()
-            return
-        }
-        let previous = focusedPaneId
-        let hadFocus = paneHasFocus()
-        if let preferred = window.activePaneId, paneIds.contains(preferred) {
-            focusedPaneId = preferred
-        } else if let first = paneIds.first {
-            focusedPaneId = first
-        } else {
-            focusedPaneId = nil
-        }
-        if focusedPaneId != previous, let next = focusedPaneId {
-            pendingFocusPaneId = hadFocus ? next : nil
-            if hadFocus { pendingWindowFocus = false }
-        }
-        applyPendingWindowFocus()
-    }
-
-    /// Finish a focus hand-off once the target pane exists in the active
-    /// window. The pane's `requestFocus()` carries its own pending state
-    /// until a surface attaches, and the guarded retry covers SwiftUI
-    /// applying the new window's visibility a turn after the model change.
-    private func applyPendingWindowFocus() {
-        guard let active = activeWindowId,
-              let focused = focusedPaneId,
-              pendingWindowFocus || pendingFocusPaneId == focused,
-              let pane = panes[focused],
-              let window = windows.first(where: { $0.id == active }),
-              let layout = window.layout,
-              layout.panes.contains(where: { $0.paneId == focused }) else { return }
-        pendingWindowFocus = false
-        pendingFocusPaneId = nil
-        requestFocus(pane)
-        DispatchQueue.main.async { [weak self, weak pane] in
-            DispatchQueue.main.async {
-                guard let self, let pane,
-                      self.activeWindowId == active,
-                      self.focusedPaneId == focused else { return }
-                self.requestFocus(pane)
-            }
-        }
     }
 
     private func requestFocus(_ pane: TmuxPane) {
@@ -754,33 +623,19 @@ final class TmuxSession {
 
     func focusPane(_ paneId: String) {
         guard let pane = panes[paneId] else { return }
-        pendingWindowFocus = false
-        pendingFocusPaneId = nil
         requestFocus(pane)
-        guard focusedPaneId != paneId else { return }
-        focusedPaneId = paneId
-        send("select-pane -t \(paneId)")
+        if control.focusPane(paneId) {
+            send("select-pane -t \(paneId)")
+        }
     }
 
     func selectWindow(_ windowId: String) {
         guard windowId != activeWindowId else { return }
-        activateWindow(windowId)
-        send("select-window -t \(windowId)")
-    }
-
-    /// Changes the visible window, moves keyboard focus to its focused pane
-    /// (only if a pane already owned it, so switching tabs never opens the
-    /// keyboard on its own), and stops hidden windows from drawing.
-    private func activateWindow(_ windowId: String?) {
-        let previous = activeWindowId
-        let hadFocus = paneHasFocus()
-        if previous != windowId {
-            pendingWindowFocus = windowId != nil && hadFocus
-            pendingFocusPaneId = nil
-        }
-        activeWindowId = windowId
-        ensureFocusedPane()
+        let effects = control.activateWindow(windowId, hadFocus: paneHasFocus())
+        syncPanes()
+        execute(effects)
         refreshSurfaceVisibility()
+        send("select-window -t \(windowId)")
     }
 
     private func paneHasFocus() -> Bool {
