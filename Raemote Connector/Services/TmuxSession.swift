@@ -5,56 +5,6 @@ import NIOSSH
 import Observation
 import UIKit
 
-/// One live tmux pane: its own terminal emulator (fed by `%output` bytes) and
-/// the input box that turns typed bytes into tmux `send-keys` commands.
-@MainActor
-@Observable
-final class TmuxPane: Identifiable {
-    nonisolated let id: String
-    let state: TerminalViewState
-    let terminal: InMemoryTerminalSession
-    fileprivate let io = TmuxPaneIO()
-
-    init(id: String) {
-        self.id = id
-        let io = self.io
-        let terminal = InMemoryTerminalSession(
-            write: { data in io.write?(data) },
-            resize: { _ in },
-            suppressesPixelOnlyResizes: true
-        )
-        self.terminal = terminal
-        let state = TerminalViewState()
-        state.configuration = TerminalSurfaceOptions(backend: .inMemory(terminal))
-        // The floating shortcut bar (owned by the screen) replaces UIKit's
-        // keyboard accessory, exactly as in the single-shell SSH screen.
-        state.inputAccessoryItems = []
-        // The same view as the single SSH screen: no pinch-to-zoom (which
-        // would change one pane's font size and desync its grid from tmux).
-        state.makePlatformView = { SSHTerminalView(frame: .zero) }
-        state.setTerminalConfiguration(TerminalFontStore.settings.configuration())
-        state.performBindingAction("reset_font_size")
-        self.state = state
-    }
-}
-
-/// Thread-safe hand-off from the terminal view's input callback to the session.
-/// Mirrors `SSHIOHandlers` in SSHSession.swift.
-private nonisolated final class TmuxPaneIO: @unchecked Sendable {
-    private let lock = NSLock()
-    private var handler: ((Data) -> Void)?
-
-    var write: ((Data) -> Void)? {
-        lock.lock(); defer { lock.unlock() }
-        return handler
-    }
-
-    func set(_ handler: @escaping (Data) -> Void) {
-        lock.lock(); defer { lock.unlock() }
-        self.handler = handler
-    }
-}
-
 /// Serialises the byte stream through the parser off the main actor and hands
 /// the resulting events back in arrival order.
 private nonisolated final class TmuxStreamDecoder: @unchecked Sendable {
@@ -521,7 +471,7 @@ final class TmuxSession {
     private func ensurePane(_ paneId: String) -> TmuxPane {
         if let pane = panes[paneId] { return pane }
         let pane = TmuxPane(id: paneId)
-        pane.io.set { [weak self] data in
+        pane.setInputHandler { [weak self] data in
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     self?.sendInput(paneId: paneId, data: data)
