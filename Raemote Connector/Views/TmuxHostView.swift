@@ -474,6 +474,9 @@ struct TmuxCanvas: View {
         let placements: [Placement]
         let contentSize: CGSize
         let fit: CGFloat
+        let cellWidthPoints: CGFloat
+        let cellHeightPoints: CGFloat
+        let dividers: [TmuxDivider]
     }
 
     private var spec: Spec {
@@ -504,7 +507,14 @@ struct TmuxCanvas: View {
                     height: (CGFloat(rect.height * cellHeight) + 0.5) / scale
                 )
             }
-            return Spec(placements: placements, contentSize: contentSize, fit: fit)
+            return Spec(
+                placements: placements,
+                contentSize: contentSize,
+                fit: fit,
+                cellWidthPoints: cellPointsW,
+                cellHeightPoints: cellPointsH,
+                dividers: layout.dividers
+            )
         }
         // Before the first surface reports cell metrics, show one pane from
         // this window's own layout at the available size so it can measure
@@ -519,10 +529,20 @@ struct TmuxCanvas: View {
                     height: available.height
                 )],
                 contentSize: available,
-                fit: 1
+                fit: 1,
+                cellWidthPoints: 0,
+                cellHeightPoints: 0,
+                dividers: []
             )
         }
-        return Spec(placements: [], contentSize: .zero, fit: 1)
+        return Spec(
+            placements: [],
+            contentSize: .zero,
+            fit: 1,
+            cellWidthPoints: 0,
+            cellHeightPoints: 0,
+            dividers: []
+        )
     }
 
     var body: some View {
@@ -555,7 +575,102 @@ struct TmuxCanvas: View {
                 height: spec.contentSize.height * spec.fit,
                 alignment: .topLeading
             )
+            .overlay(alignment: .topLeading) {
+                ZStack(alignment: .topLeading) {
+                    ForEach(spec.dividers) { divider in
+                        TmuxDividerHandle(
+                            session: session,
+                            divider: divider,
+                            cellWidthPoints: spec.cellWidthPoints,
+                            cellHeightPoints: spec.cellHeightPoints,
+                            fit: spec.fit
+                        )
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
         }
+    }
+}
+
+/// A draggable border between two adjacent panes. tmux owns the layout, so
+/// dragging only sends `resize-pane` steps and waits for `%layout-change` to
+/// move the panes and this handle.
+private struct TmuxDividerHandle: View {
+    let session: TmuxSession
+    let divider: TmuxDivider
+    let cellWidthPoints: CGFloat
+    let cellHeightPoints: CGFloat
+    let fit: CGFloat
+
+    @State private var drag: TmuxDividerDrag?
+
+    private var isVertical: Bool { divider.orientation == .vertical }
+
+    private var cellPoints: CGFloat {
+        max((isVertical ? cellWidthPoints : cellHeightPoints) * fit, 1)
+    }
+
+    private var length: CGFloat {
+        max(CGFloat(divider.length) * (isVertical ? cellHeightPoints : cellWidthPoints) * fit, 1)
+    }
+
+    private var centerX: CGFloat {
+        if isVertical {
+            return CGFloat(divider.position) * cellWidthPoints * fit
+        }
+        return CGFloat(divider.start + divider.length / 2) * cellWidthPoints * fit
+    }
+
+    private var centerY: CGFloat {
+        if isVertical {
+            return CGFloat(divider.start + divider.length / 2) * cellHeightPoints * fit
+        }
+        return CGFloat(divider.position) * cellHeightPoints * fit
+    }
+
+    var body: some View {
+        let active = drag != nil
+        let hitThickness: CGFloat = 22
+        let lineThickness: CGFloat = 3
+        let lineLength = max(length - 2, 8)
+        ZStack {
+            Color.clear
+            Capsule()
+                .fill(Color.accentColor.opacity(active ? 0.9 : 0.35))
+                .frame(
+                    width: isVertical ? lineThickness : lineLength,
+                    height: isVertical ? lineLength : lineThickness
+                )
+        }
+        .frame(
+            width: isVertical ? hitThickness : max(length, hitThickness),
+            height: isVertical ? max(length, hitThickness) : hitThickness
+        )
+        .contentShape(Rectangle())
+        .gesture(dragGesture)
+        .position(x: centerX, y: centerY)
+        .accessibilityLabel(String(localized: "Resize panes"))
+        .accessibilityHint(String(localized: "Drag to resize adjacent panes"))
+    }
+
+    private var dragGesture: some Gesture {
+        DragGesture(minimumDistance: 2, coordinateSpace: .global)
+            .onChanged { value in
+                var tracker = drag ?? TmuxDividerDrag(cellPoints: cellPoints)
+                let translation = isVertical
+                    ? value.translation.width
+                    : value.translation.height
+                let cells = tracker.update(translation: translation)
+                drag = tracker
+                if cells != 0 {
+                    session.resizePane(divider, by: cells)
+                }
+            }
+            .onEnded { _ in
+                drag?.finish()
+                drag = nil
+            }
     }
 }
 

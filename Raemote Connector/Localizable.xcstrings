@@ -5086,6 +5086,26 @@
           }
         }
       }
+    },
+    "Resize panes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调整窗格大小"
+          }
+        }
+      }
+    },
+    "Drag to resize adjacent panes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖动以调整相邻窗格大小"
+          }
+        }
+      }
     }
   },
   "version" : "1.3"

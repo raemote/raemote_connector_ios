@@ -259,6 +259,22 @@ struct TmuxWindowFocusTests {
         #expect(session.debugFocusRequests.contains("%3"))
         #expect(!session.debugFocusRequests.contains("%0"))
     }
+
+    @Test func draggingDividerAndTogglingZoomSendCommands() {
+        let session = TmuxSession(previewSessionName: "raemote")
+        let layout = TmuxLayout.parse("bb62,80x24,0,0{40x24,0,0,0,39x24,41,0,1}")
+        let divider = layout?.dividers.first
+        #expect(divider != nil)
+        session.resizePane(divider!, by: 2)
+        session.resizePane(divider!, by: -1)
+        session.resizePane(divider!, by: 0)
+        session.toggleZoom()
+        #expect(session.debugSentCommands == [
+            "resize-pane -t %0 -R 2",
+            "resize-pane -t %0 -L 1",
+            "resize-pane -Z -t %0",
+        ])
+    }
 }
 
 @MainActor

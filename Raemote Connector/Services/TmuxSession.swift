@@ -106,6 +106,7 @@ final class TmuxSession {
     /// a live transport or UIKit responder chain.
     var debugAssumePaneHasFocus = false
     private(set) var debugFocusRequests: [String] = []
+    private(set) var debugSentCommands: [String] = []
 
     func debugHandle(_ events: [TmuxControlEvent]) {
         handle(events)
@@ -420,12 +421,15 @@ final class TmuxSession {
         _ command: String,
         onResult: (([String], Bool) -> Void)? = nil
     ) {
+        let line = TmuxCommands.singleLine(command)
+#if DEBUG
+        debugSentCommands.append(line)
+#endif
         guard let transport else { return }
         guard commandQueue.enqueue(handler: onResult) else {
             failControlLink("tmux command queue overflowed")
             return
         }
-        let line = TmuxCommands.singleLine(command)
         armCommandWatchdog()
         transport.send(Data((line + "\n").utf8))
     }
@@ -650,6 +654,13 @@ final class TmuxSession {
         } else {
             send("resize-pane -Z")
         }
+    }
+
+    /// Move one split border by `cells`. The command is relative to the
+    /// divider's current position, matching the incremental drag steps.
+    func resizePane(_ divider: TmuxDivider, by cells: Int) {
+        guard let command = divider.command(cells: cells) else { return }
+        send(command)
     }
 
     // MARK: - Adaptive sizing
