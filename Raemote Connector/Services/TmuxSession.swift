@@ -518,24 +518,28 @@ final class TmuxSession {
             self.captureRequested.remove(paneId)
             guard let pane = self.panes[paneId] else { return }
             self.capturedPanes.insert(paneId)
-            self.applySnapshot(to: pane, lines: lines)
-            self.restoreCursor(paneId: paneId, pane: pane)
+            self.restorePaneState(paneId: paneId, pane: pane, snapshotLines: lines)
         }
     }
 
-    /// `capture-pane` paints cells but does not report where the cursor is.
-    /// Query it separately after the snapshot so the cursor lands on the
-    /// pane's real cell instead of the end of the last captured line.
-    private func restoreCursor(paneId: String, pane: TmuxPane) {
-        send(TmuxCommands.paneCursorCommand(paneId: paneId)) { [weak self, weak pane] lines, isError in
-            guard !isError, let self, let pane,
-                  self.panes[paneId] === pane,
-                  let cursor = TmuxPaneCursor.parse(lines) else { return }
-            pane.terminal.receive(cursor.restoreSequence())
+    /// `capture-pane` paints cells but does not report the cursor or terminal
+    /// modes. Query both in one command so the snapshot, cursor and input
+    /// modes are applied together, with alternate screen selected first.
+    private func restorePaneState(paneId: String, pane: TmuxPane, snapshotLines: [String]) {
+        send(TmuxCommands.paneStateCommand(paneId: paneId)) { [weak self, weak pane] lines, isError in
+            guard let self, let pane,
+                  self.panes[paneId] === pane else { return }
+            if !isError, let state = TmuxPaneState.parse(lines) {
+                pane.terminal.receive(state.snapshotSequence(lines: snapshotLines))
+            } else {
+                // Keep the snapshot legible even if an older tmux rejects the
+                // mode query; a later capture can retry the full restoration.
+                self.applyPlainSnapshot(to: pane, lines: snapshotLines)
+            }
         }
     }
 
-    private func applySnapshot(to pane: TmuxPane, lines: [String]) {
+    private func applyPlainSnapshot(to pane: TmuxPane, lines: [String]) {
         var data = Data("\u{1B}[2J\u{1B}[H".utf8)
         for (index, line) in lines.enumerated() {
             if index > 0 { data.append(Data("\r\n".utf8)) }

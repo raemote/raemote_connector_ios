@@ -191,11 +191,7 @@ struct TmuxCommandsTests {
         #expect(TmuxCommands.singleLine("new-window\nkill-server") == "new-window kill-server")
     }
 
-    @Test func cursorQueryAndRestoreUseZeroBasedCells() {
-        #expect(
-            TmuxCommands.paneCursorCommand(paneId: "%3")
-                == "display-message -p -t %3 '#{cursor_x} #{cursor_y} #{cursor_flag}'"
-        )
+    @Test func cursorRestoresZeroBasedCellsAndVisibility() {
         let cursor = TmuxPaneCursor.parse(["2 6 1"])
         #expect(cursor == TmuxPaneCursor(x: 2, y: 6, visible: true))
         #expect(cursor?.restoreSequence() == Data("\u{1B}[7;3H\u{1B}[?25h".utf8))

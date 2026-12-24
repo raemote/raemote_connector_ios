@@ -68,12 +68,12 @@ nonisolated enum TmuxCommands {
         "capture-pane -p -e -N -t \(sanitizedTarget(paneId))"
     }
 
-    /// Where the pane's cursor is and whether it is visible. The snapshot
-    /// carries only cells, so without this the cursor stays at the end of the
-    /// last captured line — a whole pane-height below the real prompt when a
-    /// window is created.
-    static func paneCursorCommand(paneId: String) -> String {
-        "display-message -p -t \(sanitizedTarget(paneId)) '#{cursor_x} #{cursor_y} #{cursor_flag}'"
+    /// Where the pane's cursor is, whether it is visible, and the terminal
+    /// modes the running program has enabled. The snapshot carries only
+    /// cells, so without this the cursor stays at the end of the last
+    /// captured line and full-screen programs lose their input modes.
+    static func paneStateCommand(paneId: String) -> String {
+        "display-message -p -t \(sanitizedTarget(paneId)) '#{cursor_x} #{cursor_y} #{cursor_flag} #{alternate_on} #{bracket_paste_flag} #{mouse_standard_flag} #{mouse_button_flag} #{mouse_all_flag} #{mouse_utf8_flag} #{mouse_sgr_flag} #{keypad_cursor_flag} #{keypad_flag} #{insert_flag}'"
     }
 
     /// One tab-separated row per window. Fixed fields come first; the window
@@ -109,7 +109,11 @@ nonisolated struct TmuxPaneCursor: Equatable, Sendable {
 
     static func parse(_ lines: [String]) -> TmuxPaneCursor? {
         guard let line = lines.first else { return nil }
-        let parts = line.split(separator: " ", omittingEmptySubsequences: true)
+        let parts = line.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+        return parse(tokens: parts)
+    }
+
+    static func parse(tokens parts: [String]) -> TmuxPaneCursor? {
         guard parts.count >= 2,
               let x = Int(parts[0]), x >= 0,
               let y = Int(parts[1]), y >= 0 else { return nil }
@@ -123,5 +127,95 @@ nonisolated struct TmuxPaneCursor: Equatable, Sendable {
         let row = y + 1
         let column = x + 1
         return Data("\u{1B}[\(row);\(column)H\u{1B}[?25\(visible ? "h" : "l")".utf8)
+    }
+}
+
+/// Terminal modes the running program enabled in one tmux pane. Restoring
+/// these is what lets bracketed paste, mouse reporting and application cursor
+/// keys keep working after a pane is rebuilt from a snapshot.
+nonisolated struct TmuxPaneModes: Equatable, Sendable {
+    var alternateScreen = false
+    var bracketedPaste = false
+    var mouseStandard = false
+    var mouseButton = false
+    var mouseAll = false
+    var mouseUTF8 = false
+    var mouseSGR = false
+    var cursorKeysApplication = false
+    var keypadApplication = false
+    var insertMode = false
+
+    static func parse(tokens: [String]) -> TmuxPaneModes? {
+        guard tokens.count >= 10 else { return nil }
+        func enabled(_ index: Int) -> Bool { tokens[index] == "1" }
+        return TmuxPaneModes(
+            alternateScreen: enabled(0),
+            bracketedPaste: enabled(1),
+            mouseStandard: enabled(2),
+            mouseButton: enabled(3),
+            mouseAll: enabled(4),
+            mouseUTF8: enabled(5),
+            mouseSGR: enabled(6),
+            cursorKeysApplication: enabled(7),
+            keypadApplication: enabled(8),
+            insertMode: enabled(9)
+        )
+    }
+
+    /// Emit the mode flags explicitly in both directions so a stale mode from
+    /// an earlier program cannot leak into the rebuilt pane.
+    var restoreSequence: Data {
+        var sequence = Self.decMode(2004, bracketedPaste)
+        sequence += Self.decMode(1000, mouseStandard)
+        sequence += Self.decMode(1002, mouseButton)
+        sequence += Self.decMode(1003, mouseAll)
+        sequence += Self.decMode(1005, mouseUTF8)
+        sequence += Self.decMode(1006, mouseSGR)
+        sequence += Self.decMode(1, cursorKeysApplication)
+        sequence += keypadApplication ? "\u{1B}=" : "\u{1B}>"
+        sequence += Self.insertMode(insertMode)
+        return Data(sequence.utf8)
+    }
+
+    private static func decMode(_ number: Int, _ enabled: Bool) -> String {
+        "\u{1B}[?\(number)\(enabled ? "h" : "l")"
+    }
+
+    private static func insertMode(_ enabled: Bool) -> String {
+        "\u{1B}[4\(enabled ? "h" : "l")"
+    }
+}
+
+/// Everything needed to rebuild one pane from `capture-pane` output: cursor
+/// cell/visibility plus the program's active terminal modes.
+nonisolated struct TmuxPaneState: Equatable, Sendable {
+    let cursor: TmuxPaneCursor
+    let modes: TmuxPaneModes
+
+    static func parse(_ lines: [String]) -> TmuxPaneState? {
+        guard let line = lines.first else { return nil }
+        let parts = line.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+        guard parts.count >= 13,
+              let cursor = TmuxPaneCursor.parse(tokens: Array(parts.prefix(3))),
+              let modes = TmuxPaneModes.parse(tokens: Array(parts.dropFirst(3).prefix(10))) else {
+            return nil
+        }
+        return TmuxPaneState(cursor: cursor, modes: modes)
+    }
+
+    /// Build the byte stream that restores the pane. The screen buffer is
+    /// selected before painting — an alternate-screen snapshot painted on the
+    /// primary buffer would land on the wrong page, and entering alternate
+    /// screen afterwards would clear it. Independent input modes go last.
+    func snapshotSequence(lines: [String]) -> Data {
+        var text = "\u{1B}[?1049\(modes.alternateScreen ? "h" : "l")\u{1B}[2J\u{1B}[H"
+        for (index, line) in lines.enumerated() {
+            if index > 0 { text += "\r\n" }
+            text += line
+        }
+        var data = Data(text.utf8)
+        data.append(cursor.restoreSequence())
+        data.append(modes.restoreSequence)
+        return data
     }
 }
