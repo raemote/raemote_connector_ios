@@ -18,10 +18,66 @@ enum TerminalLift {
     ///     `.infinity` while it is down.
     ///   - caretBottom: the cursor cell's bottom edge in terminal-local points,
     ///     or `nil` when the surface has no cursor to measure.
-    static func amount(frame: CGRect, keyboardTop: CGFloat, caretBottom: CGFloat?) -> CGFloat {
-        let overlap = max(0, frame.maxY - keyboardTop)
-        guard overlap > 0, let caretBottom, caretBottom > 0 else { return overlap }
+    ///   - unknownLift: what an unknown caret means. The single SSH screen
+    ///     lifts by the whole overlap so a prompt can never be hidden while
+    ///     the surface is still measuring. A newly created tmux pane is
+    ///     mounted behind the active window, so assuming the full lift would
+    ///     snap the view down by the keyboard height once its top-row prompt
+    ///     is measured; tmux instead waits for a real caret.
+    static func amount(
+        frame: CGRect,
+        keyboardTop: CGFloat,
+        caretBottom: CGFloat?,
+        unknownLift: Bool = true
+    ) -> CGFloat {
+        let overlap = maximum(frame: frame, keyboardTop: keyboardTop)
+        guard overlap > 0 else { return 0 }
+        guard let caretBottom, caretBottom > 0 else { return unknownLift ? overlap : 0 }
         return min(overlap, max(0, frame.minY + caretBottom - keyboardTop))
+    }
+
+    /// The furthest the terminal can usefully slide up: bring its bottom row
+    /// to the keyboard's top edge. Past that the lifted view only opens a
+    /// blank gap; zero while the keyboard is down.
+    static func maximum(frame: CGRect, keyboardTop: CGFloat) -> CGFloat {
+        guard keyboardTop.isFinite else { return 0 }
+        return max(0, frame.maxY - keyboardTop)
+    }
+}
+
+/// The SSH view's lift while the keyboard is up.
+///
+/// Normally the lift follows the caret (``TerminalLift/amount``). A two-finger
+/// pan freezes that automatic lift and lets the user slide the view anywhere
+/// between its resting top and the keyboard edge; the frozen position stops
+/// changing with the caret until the keyboard hides, which resets it for the
+/// next keyboard presentation.
+struct TerminalPanState: Equatable {
+    private(set) var manualLift: CGFloat?
+
+    var isManual: Bool { manualLift != nil }
+
+    func lift(autoLift: CGFloat) -> CGFloat {
+        manualLift ?? autoLift
+    }
+
+    /// Freeze at the lift currently on screen. A no-op after a pan has already
+    /// frozen the position.
+    mutating func begin(autoLift: CGFloat) {
+        guard manualLift == nil else { return }
+        manualLift = autoLift
+    }
+
+    /// Move the view by a finger translation: dragging up (negative `delta`)
+    /// slides the view further up. Clamped between the resting top and the
+    /// keyboard edge so no blank gap opens.
+    mutating func pan(by delta: CGFloat, maxLift: CGFloat) {
+        guard let current = manualLift else { return }
+        manualLift = min(max(current - delta, 0), max(0, maxLift))
+    }
+
+    mutating func reset() {
+        manualLift = nil
     }
 }
 

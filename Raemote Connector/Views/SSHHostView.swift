@@ -1,5 +1,7 @@
 import GhosttyTerminal
+import Observation
 import SwiftUI
+import UIKit
 
 /// The full-screen SSH terminal.
 ///
@@ -14,6 +16,7 @@ struct SSHHostView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var showingFontSheet = false
+    @State private var showingShortcuts = true
 
     private var session: SSHSession? { store.sessions[key] }
 
@@ -22,7 +25,7 @@ struct SSHHostView: View {
             if let session {
                 switch session.state {
                 case .connected:
-                    ConnectedTerminal(session: session)
+                    ConnectedTerminal(surface: session.surface, showingShortcuts: showingShortcuts)
                 case .connecting:
                     VStack(spacing: RaemoteMetrics.spacing) {
                         ProgressView()
@@ -101,9 +104,17 @@ struct SSHHostView: View {
                 }
                 .accessibilityLabel("Terminal Font")
 
-                Button("Disconnect", systemImage: "power") {
-                    close()
+                Button {
+                    showingShortcuts.toggle()
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .foregroundStyle(showingShortcuts ? Color.accentColor : Color.primary)
                 }
+                .accessibilityLabel(
+                    showingShortcuts
+                        ? String(localized: "Hide shortcut bar")
+                        : String(localized: "Show shortcut bar")
+                )
             }
         }
         .sheet(isPresented: $showingFontSheet) {
@@ -148,8 +159,48 @@ struct SSHHostView: View {
 /// keyboard's own duration and curve so the two move together. The slid-up
 /// window is clipped to the safe area, so rows that would land behind the
 /// navigation bar simply disappear instead of drawing over it.
-private struct ConnectedTerminal: View {
-    let session: SSHSession
+/// The auto-lift inputs recomputed by the geometry reader, mirrored onto the
+/// pan controller so the gesture callback freezes from the current position.
+private struct TerminalPanMetrics: Equatable {
+    var autoLift: CGFloat
+    var maxLift: CGFloat
+}
+
+/// Owns the lift override for one mounted terminal. The state is observable so
+/// a two-finger pan immediately moves the view; resetting it on keyboard hide
+/// makes the next keyboard presentation follow the caret again.
+@MainActor
+@Observable
+private final class TerminalPanController {
+    private(set) var state = TerminalPanState()
+    @ObservationIgnored private var autoLift: CGFloat = 0
+    @ObservationIgnored private var maxLift: CGFloat = 0
+
+    func update(autoLift: CGFloat, maxLift: CGFloat) {
+        self.autoLift = autoLift
+        self.maxLift = maxLift
+    }
+
+    func handlePan(delta: CGFloat, phase: UIGestureRecognizer.State) {
+        guard maxLift > 0 || state.isManual else { return }
+        switch phase {
+        case .began:
+            state.begin(autoLift: autoLift)
+        case .changed:
+            state.pan(by: delta, maxLift: maxLift)
+        default:
+            break
+        }
+    }
+
+    func reset() {
+        state.reset()
+    }
+}
+
+struct ConnectedTerminal: View {
+    let surface: TerminalViewState
+    let showingShortcuts: Bool
 
     /// Top edge of the keyboard in screen coordinates. `.infinity` while the
     /// keyboard is down (no overlap, no lift).
@@ -159,25 +210,53 @@ private struct ConnectedTerminal: View {
     /// `nil` while the surface has no cursor to measure.
     @State private var caretBottom: CGFloat?
 
+    /// Two-finger pan position override; nil follows the caret.
+    @State private var pan = TerminalPanController()
+
     var body: some View {
         ZStack {
             // Paints the terminal's own background over the whole screen, so
             // the strips the grid cannot use (behind the status bar, around
             // the home indicator) still read as part of the terminal.
-            TerminalBackdrop(surface: session.surface)
+            TerminalBackdrop(surface: surface)
                 .ignoresSafeArea()
             GeometryReader { proxy in
-                let lift = TerminalLift.amount(
-                    frame: proxy.frame(in: .global),
+                let frame = proxy.frame(in: .global)
+                let autoLift = TerminalLift.amount(
+                    frame: frame,
                     keyboardTop: keyboardTop,
                     caretBottom: caretBottom
                 )
-                TerminalSurfaceView(context: session.surface)
+                let maxLift = TerminalLift.maximum(frame: frame, keyboardTop: keyboardTop)
+                let lift = pan.state.lift(autoLift: autoLift)
+                let metrics = TerminalPanMetrics(autoLift: autoLift, maxLift: maxLift)
+                TerminalSurfaceView(context: surface)
                     .frame(width: proxy.size.width, height: proxy.size.height)
                     .offset(y: -lift)
                     .clipped()
+                    .onAppear {
+                        pan.update(autoLift: metrics.autoLift, maxLift: metrics.maxLift)
+                        attachTwoFingerPan()
+                    }
+                    .onChange(of: metrics) { _, new in
+                        pan.update(autoLift: new.autoLift, maxLift: new.maxLift)
+                    }
             }
             .ignoresSafeArea(.keyboard, edges: .bottom)
+            if showingShortcuts {
+                TerminalShortcutBar(surface: surface)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 6)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.18), value: showingShortcuts)
+        .onChange(of: keyboardTop) { _, new in
+            // A manual pan position lasts only for this keyboard presentation:
+            // hiding the keyboard puts following-the-caret back in charge for
+            // the next time it opens.
+            if new == .infinity { pan.reset() }
         }
         .onReceive(
             NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)
@@ -185,9 +264,13 @@ private struct ConnectedTerminal: View {
             guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
             else { return }
             guard Self.isSoftwareKeyboard(frame) else {
-                caretBottom = nil
+                // Change both in one animation transaction. Clearing the caret
+                // while the old keyboardTop is still finite makes
+                // TerminalLift.amount treat the unknown caret as the full
+                // overlap, which flashes the view upward before it settles.
                 withAnimation(Self.animation(from: note.userInfo)) {
                     keyboardTop = .infinity
+                    caretBottom = nil
                 }
                 return
             }
@@ -199,9 +282,11 @@ private struct ConnectedTerminal: View {
         .onReceive(
             NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)
         ) { note in
-            caretBottom = nil
+            // Same one-transaction rule as the non-software frame above: never
+            // leave a nil caret paired with a finite keyboard top.
             withAnimation(Self.animation(from: note.userInfo)) {
                 keyboardTop = .infinity
+                caretBottom = nil
             }
         }
         // The cursor moves as the user types and as output scrolls by, so the
@@ -215,12 +300,20 @@ private struct ConnectedTerminal: View {
                 try? await Task.sleep(for: .milliseconds(120))
             }
         }
-        .onAppear { session.surface.isSurfaceVisible = true }
-        .onDisappear { session.surface.isSurfaceVisible = false }
+        .onAppear { surface.isSurfaceVisible = true }
+        .onDisappear { surface.isSurfaceVisible = false }
     }
 
     /// Whether the software keyboard covers part of the screen.
     private var keyboardIsUp: Bool { keyboardTop != .infinity }
+
+    private func attachTwoFingerPan() {
+        guard let terminal = surface.attachedPlatformView as? SSHTerminalView else { return }
+        let controller = pan
+        terminal.onTwoFingerPan = { delta, phase in
+            controller.handlePan(delta: delta, phase: phase)
+        }
+    }
 
     /// Bottom edge of the cursor cell in the terminal view's own coordinates.
     ///
@@ -228,7 +321,7 @@ private struct ConnectedTerminal: View {
     /// cell built from the surface's IME point, in view points — the same place
     /// the keyboard's own candidate bar points at.
     private func cursorBottom() -> CGFloat? {
-        guard let input = session.surface.attachedPlatformView else { return nil }
+        guard let input = surface.attachedPlatformView else { return nil }
         let rect = input.caretRect(for: input.endOfDocument)
         return rect.height > 0 ? rect.maxY : nil
     }

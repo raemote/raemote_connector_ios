@@ -116,18 +116,14 @@ final class SSHSession {
         // it builds the grid (a surface-level font size would instead be
         // re-applied on every reattach).
         applyFontSettings(TerminalFontStore.settings)
-        // The host's subclass exists only to add the keyboard-dismiss button
-        // to the input accessory bar. It must be registered before the surface
-        // first appears, i.e. here rather than in the view.
+        // The shortcut bar is a floating overlay owned by the SSH screen, not
+        // UIKit's keyboard accessory. Hiding the accessory bar keeps it from
+        // covering the terminal and from collapsing with the keyboard.
+        surface.inputAccessoryItems = []
+        // The host view only adds the two-finger pan that slides the view
+        // while the keyboard is up; keyboard avoidance still never resizes
+        // the terminal surface.
         surface.makePlatformView = { SSHTerminalView(frame: .zero) }
-        surface.inputAccessoryItems = [
-            .esc, .tab, .ctrl, .alt,
-            .divider,
-            .arrowLeft, .arrowUp, .arrowDown, .arrowRight,
-            .divider,
-            .symbol("|"), .symbol("/"), .symbol("~"),
-            .paste,
-        ]
 
         do {
             let transport = try await SSHTransport(

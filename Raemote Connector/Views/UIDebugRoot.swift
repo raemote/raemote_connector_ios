@@ -1,4 +1,5 @@
 #if DEBUG
+import GhosttyTerminal
 import SwiftUI
 
 /// Temporary simulator verification harness (launch with `-uiPreview <name>`).
@@ -84,7 +85,7 @@ struct UIDebugRoot: View {
             case "sshPicker":
                 SSHKeyPickerView(currentKey: nil) { _ in }
             case "sshLogin":
-                SSHLoginSheet(server: server, irohService: service) { _ in }
+                SSHLoginSheet(server: server, irohService: service) { _, _ in }
             case "invite":
                 InviteDeviceView(
                     serverName: "Studio Mac mini",
@@ -119,6 +120,10 @@ struct UIDebugRoot: View {
                 ConnectionLogView(nodeId: Self.nodeId, title: "Studio Mac mini", monitor: monitor)
             case "font":
                 TerminalFontSheet(settings: .default) { _ in }
+            case "sshTerminal":
+                SSHShortcutBarPreview()
+            case "tmux":
+                TmuxPreviewScreen()
             case "recent":
                 RecentAppsView(
                     entries: [
@@ -155,6 +160,58 @@ struct UIDebugRoot: View {
         }
         .onAppear {
             seedHistoryIfNeeded()
+        }
+    }
+}
+
+/// Standalone tmux screen for verifying tab switching, pane layout and the
+/// keyboard lift without a live server.
+private struct TmuxPreviewScreen: View {
+    @State private var session: TmuxSession
+
+    init() {
+        _session = State(initialValue: TmuxSession(previewSessionName: "raemote"))
+    }
+
+    var body: some View {
+        NavigationStack {
+            TmuxConnectedView(session: session, showingShortcuts: true)
+                .navigationTitle("tmux")
+                .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+/// Standalone SSH terminal screen for verifying the floating shortcut bar
+/// and keyboard dismissal without a live server.
+private struct SSHShortcutBarPreview: View {
+    @State private var surface = TerminalViewState()
+    @State private var showingShortcuts = true
+
+    var body: some View {
+        NavigationStack {
+            ConnectedTerminal(surface: surface, showingShortcuts: showingShortcuts)
+                .navigationTitle("SSH Terminal")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItemGroup(placement: .primaryAction) {
+                        Button {} label: {
+                            Image(systemName: "textformat.size")
+                        }
+                        Button {
+                            showingShortcuts.toggle()
+                        } label: {
+                            Image(systemName: "ellipsis")
+                                .foregroundStyle(showingShortcuts ? Color.accentColor : Color.primary)
+                        }
+                    }
+                }
+        }
+        .onAppear {
+            let terminal = InMemoryTerminalSession { _ in } resize: { _ in }
+            surface.makePlatformView = { SSHTerminalView(frame: .zero) }
+            surface.configuration = TerminalSurfaceOptions(backend: .inMemory(terminal))
+            surface.inputAccessoryItems = []
         }
     }
 }

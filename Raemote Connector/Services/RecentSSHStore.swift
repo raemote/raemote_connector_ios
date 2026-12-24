@@ -16,6 +16,12 @@ final class RecentSSHStore {
         let nodeId: String
         let username: String
         let lastUsed: Date
+        /// Last kind of session opened for this destination, so the login
+        /// sheet remembers a tmux preference. Older entries have no field and
+        /// read as a plain shell.
+        var kind: String? = nil
+        /// Last tmux session name used, restored by the login sheet.
+        var tmuxSession: String? = nil
 
         var id: String { "\(nodeId)/\(username)" }
     }
@@ -49,11 +55,27 @@ final class RecentSSHStore {
             .filter { seen.insert($0).inserted }
     }
 
-    func record(nodeId: String, username: String) {
-        let entry = Entry(nodeId: nodeId, username: username, lastUsed: .now)
+    func record(
+        nodeId: String,
+        username: String,
+        kind: SSHSessionKind = .shell,
+        tmuxSession: String? = nil
+    ) {
+        let entry = Entry(
+            nodeId: nodeId,
+            username: username,
+            lastUsed: .now,
+            kind: kind.rawValue,
+            tmuxSession: tmuxSession
+        )
         entries.removeAll { $0.id == entry.id }
         entries.insert(entry, at: 0)
         save()
+    }
+
+    /// The most recent destination for a (server, username) pair.
+    func entry(nodeId: String, username: String) -> Entry? {
+        entries.first { $0.nodeId == nodeId && $0.username == username }
     }
 
     func remove(_ entry: Entry) {

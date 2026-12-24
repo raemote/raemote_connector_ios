@@ -216,6 +216,10 @@ final class SSHTransport: @unchecked Sendable {
     private var lastReportedSize: (columns: Int, rows: Int)
     private let onData: (Data) -> Void
     private let reporter: SSHStatusReporter
+    /// A shell command typed into the fresh shell as soon as the channel opens.
+    /// tmux control mode uses this to replace the interactive shell with its
+    /// control client; plain shells leave it nil.
+    private let initialCommand: String?
 
     init(
         stream: IrohService.SSHStream,
@@ -224,11 +228,13 @@ final class SSHTransport: @unchecked Sendable {
         privateKey: NIOSSHPrivateKey?,
         columns: Int,
         rows: Int,
+        initialCommand: String? = nil,
         onData: @escaping (Data) -> Void,
         onStatus: @escaping (Status) -> Void
     ) async throws {
         self.stream = stream
         self.onData = onData
+        self.initialCommand = initialCommand
         let reporter = SSHStatusReporter(onStatus: onStatus)
         self.reporter = reporter
         lastReportedSize = (columns, rows)
@@ -336,6 +342,9 @@ final class SSHTransport: @unchecked Sendable {
             promise.futureResult.whenSuccess { [weak self] child in
                 self?.childChannel = child
                 reporter.markConnected()
+                if let command = self?.initialCommand, !command.isEmpty {
+                    self?.send(Data((command + "\n").utf8))
+                }
             }
             promise.futureResult.whenFailure { error in
                 reporter.failed(sshErrorDescription(error))

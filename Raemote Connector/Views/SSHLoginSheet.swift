@@ -13,7 +13,7 @@ import SwiftUI
 struct SSHLoginSheet: View {
     let server: Server
     let irohService: IrohService
-    let onOpen: (SSHSessionKey) -> Void
+    let onOpen: (SSHSessionKey, SSHSessionKind) -> Void
 
     private enum Authentication: String, CaseIterable, Identifiable, Hashable {
         case key = "SSH Key"
@@ -35,19 +35,25 @@ struct SSHLoginSheet: View {
     @State private var showPassword = false
     @State private var isConnecting = false
     @State private var errorMessage: String?
+    @State private var tmuxMode: Bool
+    @State private var tmuxSessionName: String
 
     init(
         server: Server,
         irohService: IrohService,
         initialUsername: String? = nil,
-        onOpen: @escaping (SSHSessionKey) -> Void
+        onOpen: @escaping (SSHSessionKey, SSHSessionKind) -> Void
     ) {
         self.server = server
         self.irohService = irohService
         self.onOpen = onOpen
         let known = RecentSSHStore.shared.usernames(for: server.nodeId)
-        _username = State(initialValue: initialUsername ?? known.first ?? "")
+        let initial = initialUsername ?? known.first ?? ""
+        let lastEntry = RecentSSHStore.shared.entry(nodeId: server.nodeId, username: initial)
+        _username = State(initialValue: initial)
         _knownUsernames = State(initialValue: known)
+        _tmuxMode = State(initialValue: lastEntry?.kind == SSHSessionKind.tmux.rawValue)
+        _tmuxSessionName = State(initialValue: lastEntry?.tmuxSession ?? "raemote")
     }
 
     var body: some View {
@@ -127,6 +133,27 @@ struct SSHLoginSheet: View {
                             .font(.footnote)
                             .foregroundStyle(.red)
                             .lineLimit(3)
+                    }
+                }
+
+                Section {
+                    Toggle("Open tmux Session", isOn: $tmuxMode)
+                    if tmuxMode {
+                        TextField("Session name", text: $tmuxSessionName)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                    }
+                } header: {
+                    Text("Terminal")
+                } footer: {
+                    if tmuxMode {
+                        RaemoteNote(
+                            "Windows become tabs and panes become native splits.",
+                            helpTitle: "tmux control mode",
+                            helpMessage: "Raemote starts `tmux -CC new-session -A -s <name>` in the SSH shell: it attaches to the named tmux session if it exists, otherwise creates it. The session keeps running on the server while you are away; reconnect to return to it. Splits, tabs and typing are native; tmux prefix key bindings are not forwarded — use the app's window and pane buttons instead."
+                        )
+                    } else {
+                        Text("A plain SSH shell.")
                     }
                 }
             }
@@ -257,18 +284,42 @@ struct SSHLoginSheet: View {
                     password = secret
                 }
 
-                let key = try await SSHSessionStore.shared.open(
-                    nodeId: server.nodeId,
-                    displayName: "\(name) · \(user)",
-                    username: user,
-                    password: password,
-                    privateKey: privateKey,
-                    irohService: irohService
-                )
-                RecentSSHStore.shared.record(nodeId: server.nodeId, username: user)
+                let key: SSHSessionKey
+                let kind: SSHSessionKind
+                if tmuxMode {
+                    let tmuxName = tmuxSessionName.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let resolvedName = TmuxCommands.sanitizedSessionName(tmuxName.isEmpty ? "raemote" : tmuxName)
+                    key = try await SSHSessionStore.shared.openTmux(
+                        nodeId: server.nodeId,
+                        displayName: "\(name) · \(user)",
+                        username: user,
+                        password: password,
+                        privateKey: privateKey,
+                        tmuxSessionName: resolvedName,
+                        irohService: irohService
+                    )
+                    RecentSSHStore.shared.record(
+                        nodeId: server.nodeId,
+                        username: user,
+                        kind: .tmux,
+                        tmuxSession: resolvedName
+                    )
+                    kind = .tmux
+                } else {
+                    key = try await SSHSessionStore.shared.open(
+                        nodeId: server.nodeId,
+                        displayName: "\(name) · \(user)",
+                        username: user,
+                        password: password,
+                        privateKey: privateKey,
+                        irohService: irohService
+                    )
+                    RecentSSHStore.shared.record(nodeId: server.nodeId, username: user)
+                    kind = .shell
+                }
                 await MainActor.run {
                     isConnecting = false
-                    onOpen(key)
+                    onOpen(key, kind)
                 }
                 dismiss()
             } catch {

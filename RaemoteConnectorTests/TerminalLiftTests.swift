@@ -31,6 +31,73 @@ struct TerminalLiftTests {
         #expect(TerminalLift.amount(frame: frame, keyboardTop: keyboardTop, caretBottom: nil) == 300)
         #expect(TerminalLift.amount(frame: frame, keyboardTop: keyboardTop, caretBottom: 0) == 300)
     }
+
+    @Test func tmuxWaitsForAKnownCaretInsteadOfLiftingBlindly() {
+        #expect(TerminalLift.amount(
+            frame: frame,
+            keyboardTop: keyboardTop,
+            caretBottom: nil,
+            unknownLift: false
+        ) == 0)
+        #expect(TerminalLift.amount(
+            frame: frame,
+            keyboardTop: keyboardTop,
+            caretBottom: 450,
+            unknownLift: false
+        ) == 50)
+    }
+
+    @Test func maximumLiftIsTheKeyboardOverlap() {
+        #expect(TerminalLift.maximum(frame: frame, keyboardTop: keyboardTop) == 300)
+        #expect(TerminalLift.maximum(frame: frame, keyboardTop: .infinity) == 0)
+    }
+}
+
+/// A two-finger pan freezes the automatic caret lift, moves the view within
+/// its useful range, and is cleared only by the keyboard going away.
+struct TerminalPanStateTests {
+    @Test func withoutPanTheCaretLiftIsUsed() {
+        let state = TerminalPanState()
+        #expect(!state.isManual)
+        #expect(state.lift(autoLift: 42) == 42)
+        #expect(state.lift(autoLift: 0) == 0)
+    }
+
+    @Test func panFreezesTheCurrentLiftAndStopsFollowingTheCaret() {
+        var state = TerminalPanState()
+        state.begin(autoLift: 100)
+        #expect(state.isManual)
+        #expect(state.lift(autoLift: 250) == 100)
+        state.begin(autoLift: 250) // already frozen; a later began cannot move it
+        #expect(state.lift(autoLift: 0) == 100)
+    }
+
+    @Test func draggingUpMovesTheViewUpAndDraggingDownMovesItDown() {
+        var state = TerminalPanState()
+        state.begin(autoLift: 100)
+        state.pan(by: -40, maxLift: 300)
+        #expect(state.lift(autoLift: 0) == 140)
+        state.pan(by: 60, maxLift: 300)
+        #expect(state.lift(autoLift: 0) == 80)
+    }
+
+    @Test func panStaysBetweenTheRestingTopAndTheKeyboardEdge() {
+        var state = TerminalPanState()
+        state.begin(autoLift: 100)
+        state.pan(by: -1000, maxLift: 300)
+        #expect(state.lift(autoLift: 0) == 300)
+        state.pan(by: 1000, maxLift: 300)
+        #expect(state.lift(autoLift: 0) == 0)
+    }
+
+    @Test func resetRestoresAutomaticCaretFollowing() {
+        var state = TerminalPanState()
+        state.begin(autoLift: 100)
+        state.pan(by: -40, maxLift: 300)
+        state.reset()
+        #expect(!state.isManual)
+        #expect(state.lift(autoLift: 60) == 60)
+    }
 }
 
 /// Telling a real software keyboard from iPadOS's accessory-only bar with a
