@@ -113,6 +113,14 @@ struct TmuxHostView: View {
                         Button("Close Pane", systemImage: "xmark.square", role: .destructive) {
                             session.closePane()
                         }
+                        Button(
+                            session.isZoomed ? "Unzoom Pane" : "Zoom Pane",
+                            systemImage: session.isZoomed
+                                ? "arrow.down.right.and.arrow.up.left"
+                                : "arrow.up.left.and.arrow.down.right"
+                        ) {
+                            session.toggleZoom()
+                        }
                         if let active = session.activeWindowId {
                             Button("Close Window", systemImage: "trash", role: .destructive) {
                                 confirmingCloseWindow = active
@@ -216,7 +224,7 @@ struct TmuxConnectedView: View {
                     // would leave the pane blank with its history gone.
                     ForEach(session.windows) { window in
                         let isActive = window.id == activeWindow?.id
-                        if let layout = window.layout {
+                        if let layout = window.displayLayout {
                             TmuxCanvas(
                                 session: session,
                                 layout: layout,
@@ -319,7 +327,7 @@ struct TmuxConnectedView: View {
         guard let focused = session.focusedPaneId,
               let pane = session.panes[focused],
               let window = activeWindow,
-              let layout = window.layout,
+              let layout = window.displayLayout,
               let rect = layout.panes.first(where: { $0.paneId == focused }),
               let view = pane.state.attachedPlatformView,
               let cellWidth = session.cellWidthPixels,

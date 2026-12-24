@@ -80,7 +80,8 @@ struct TmuxControlParserTests {
         #expect(events.contains(.layoutChange(
             windowId: "@0",
             layout: "a87d,100x30,0,0,0",
-            visibleLayout: "a87d,100x30,0,0,0"
+            visibleLayout: "a87d,100x30,0,0,0",
+            zoomed: false
         )))
         #expect(events.contains(.windowPaneChanged(windowId: "@0", paneId: "%1")))
         #expect(events.contains(.sessionWindowChanged(sessionId: "$0", windowId: "@1")))
@@ -89,6 +90,19 @@ struct TmuxControlParserTests {
         #expect(events.contains(.paneModeChanged(paneId: "%2")))
         #expect(events.contains(.exit(reason: "done")))
         #expect(events.contains(.sessionsChanged))
+    }
+
+    @Test func zoomedLayoutCarriesVisibleLayoutAndZFlag() {
+        var parser = TmuxControlParser()
+        let events = feed(&parser, [
+            "%layout-change @0 8205,80x24,0,0{40x24,0,0,0,39x24,41,0,1} b25d,80x24,0,0,0 *Z\n",
+        ])
+        #expect(events == [.layoutChange(
+            windowId: "@0",
+            layout: "8205,80x24,0,0{40x24,0,0,0,39x24,41,0,1}",
+            visibleLayout: "b25d,80x24,0,0,0",
+            zoomed: true
+        )])
     }
 
     @Test func plainLinesOutsideABlockBecomeStrayEvents() {
@@ -210,7 +224,7 @@ struct TmuxWindowFocusTests {
         return [
             .sessionWindowChanged(sessionId: "$0", windowId: "@2"),
             .windowAdd(windowId: "@2"),
-            .layoutChange(windowId: "@2", layout: layout, visibleLayout: layout),
+            .layoutChange(windowId: "@2", layout: layout, visibleLayout: layout, zoomed: false),
         ]
     }
 
@@ -238,7 +252,7 @@ struct TmuxWindowFocusTests {
         let layout = "bb62,80x24,0,0{40x24,0,0,0,39x24,41,0,3}"
         session.debugHandle([
             .windowPaneChanged(windowId: "@0", paneId: "%3"),
-            .layoutChange(windowId: "@0", layout: layout, visibleLayout: layout),
+            .layoutChange(windowId: "@0", layout: layout, visibleLayout: layout, zoomed: false),
         ])
         #expect(session.activeWindowId == "@0")
         #expect(session.focusedPaneId == "%3")

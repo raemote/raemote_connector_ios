@@ -5066,6 +5066,26 @@
           }
         }
       }
+    },
+    "Zoom Pane" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缩放窗格"
+          }
+        }
+      }
+    },
+    "Unzoom Pane" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还原窗格"
+          }
+        }
+      }
     }
   },
   "version" : "1.3"

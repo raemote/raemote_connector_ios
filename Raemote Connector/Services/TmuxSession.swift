@@ -489,6 +489,12 @@ final class TmuxSession {
         pane.state.requestFocus()
     }
 
+    /// Whether the active window is currently showing one zoomed pane.
+    var isZoomed: Bool {
+        guard let activeWindowId else { return false }
+        return windows.first { $0.id == activeWindowId }?.isZoomed ?? false
+    }
+
     /// Ask tmux for a pane's current screen once, so an attaching client sees
     /// what is already there. `%output` only carries future bytes.
     private func requestCapture(_ paneId: String) {
@@ -604,7 +610,7 @@ final class TmuxSession {
     func refreshSurfaceVisibility() {
         let activeId = activeWindowId ?? windows.first?.id
         let activePanes = Set(
-            windows.first(where: { $0.id == activeId })?.layout?.panes.map(\.paneId) ?? []
+            windows.first(where: { $0.id == activeId })?.displayLayout?.panes.map(\.paneId) ?? []
         )
         for (id, pane) in panes {
             let visible = activePanes.contains(id)
@@ -633,6 +639,17 @@ final class TmuxSession {
 
     func closeWindow(_ windowId: String) {
         send("kill-window -t \(windowId)")
+    }
+
+    /// Toggle tmux's zoom for the focused pane. tmux keeps the stored layout
+    /// and sends the single-pane visible layout; unzooming restores the split.
+    func toggleZoom() {
+        if let target = focusedPaneId
+            ?? windows.first(where: { $0.id == activeWindowId })?.activePaneId {
+            send("resize-pane -Z -t \(target)")
+        } else {
+            send("resize-pane -Z")
+        }
     }
 
     // MARK: - Adaptive sizing

@@ -15,7 +15,7 @@ nonisolated enum TmuxControlEvent: Equatable, Sendable {
     case sessionWindowChanged(sessionId: String, windowId: String)
     case sessionChanged(sessionId: String, name: String)
     case sessionRenamed(name: String)
-    case layoutChange(windowId: String, layout: String, visibleLayout: String)
+    case layoutChange(windowId: String, layout: String, visibleLayout: String, zoomed: Bool)
     case paneModeChanged(paneId: String)
     case exit(reason: String)
     case sessionsChanged
@@ -120,7 +120,13 @@ nonisolated struct TmuxControlParser: Sendable {
             let parts = args.split(separator: " ", maxSplits: 3).map { String($0) }
             guard parts.count >= 2 else { return nil }
             let visible = parts.count >= 3 ? parts[2] : parts[1]
-            return .layoutChange(windowId: parts[0], layout: parts[1], visibleLayout: visible)
+            let flags = parts.count >= 4 ? parts[3] : ""
+            return .layoutChange(
+                windowId: parts[0],
+                layout: parts[1],
+                visibleLayout: visible,
+                zoomed: flags.contains("Z")
+            )
         case "%window-add":
             return .windowAdd(windowId: String(args))
         case "%window-close":

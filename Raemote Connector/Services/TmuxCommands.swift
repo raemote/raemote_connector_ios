@@ -79,7 +79,7 @@ nonisolated enum TmuxCommands {
     /// One tab-separated row per window. Fixed fields come first; the window
     /// name is last so a name containing a tab cannot shift anything else.
     static let listWindowsCommand =
-        "list-windows -F '#{window_id}\t#{window_index}\t#{window_name}\t#{window_active}\t#{window_layout}'"
+        "list-windows -F '#{window_id}\t#{window_index}\t#{window_active}\t#{window_zoomed_flag}\t#{window_layout}\t#{window_visible_layout}\t#{window_name}'"
 
     static let listPanesCommand =
         "list-panes -a -F '#{window_id}\t#{pane_id}\t#{pane_active}'"

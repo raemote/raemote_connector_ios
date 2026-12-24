@@ -5,8 +5,15 @@ nonisolated struct TmuxWindow: Identifiable, Equatable, Sendable {
     let id: String
     var index: Int
     var name: String
+    /// The window's stored layout (all panes, even while zoomed).
     var layout: TmuxLayout?
     var activePaneId: String?
+    /// What this client should display; differs from `layout` while zoomed.
+    var visibleLayout: TmuxLayout? = nil
+    var isZoomed = false
+
+    /// The layout to draw and fit panes to.
+    var displayLayout: TmuxLayout? { visibleLayout ?? layout }
 }
 
 /// Something the session must do after applying a protocol event, expressed
@@ -77,34 +84,45 @@ nonisolated struct TmuxControlState: Equatable, Sendable {
         case .sessionRenamed(let name):
             sessionName = name
             return []
-        case .layoutChange(let windowId, let layout, _):
-            guard let parsed = TmuxLayout.parse(layout) else { return [] }
-            return applyLayout(parsed, windowId: windowId, hadFocus: hadFocus)
+        case .layoutChange(let windowId, let layout, let visibleLayout, let zoomed):
+            guard let stored = TmuxLayout.parse(layout) else { return [] }
+            let visible = TmuxLayout.parse(visibleLayout) ?? stored
+            return applyLayout(
+                stored,
+                visible: visible,
+                zoomed: zoomed,
+                windowId: windowId,
+                hadFocus: hadFocus
+            )
         default:
             return []
         }
     }
 
     /// Apply the result of `list-windows`. The format is fixed as
-    /// `id \t index \t name \t active \t layout`, with the name last.
+    /// `id \t index \t active \t zoomed \t layout \t visible-layout \t name`,
+    /// with the name last so a name containing tabs cannot shift fields.
     mutating func applyWindowList(_ lines: [String], hadFocus: Bool) -> [TmuxControlEffect] {
         var parsed: [TmuxWindow] = []
         var active: String?
         for line in lines {
-            let parts = line.split(separator: "\t", maxSplits: 4, omittingEmptySubsequences: false)
+            let parts = line.split(separator: "\t", maxSplits: 6, omittingEmptySubsequences: false)
                 .map(String.init)
-            guard parts.count >= 5, parts[0].hasPrefix("@") else { continue }
+            guard parts.count >= 7, parts[0].hasPrefix("@") else { continue }
             let id = parts[0]
             let existing = windows.first { $0.id == id }
             let layout = TmuxLayout.parse(parts[4]) ?? existing?.layout
+            let visible = TmuxLayout.parse(parts[5]) ?? layout
             var window = TmuxWindow(
                 id: id,
                 index: Int(parts[1]) ?? 0,
-                name: parts[2],
+                name: parts[6],
                 layout: layout,
-                activePaneId: existing?.activePaneId
+                activePaneId: existing?.activePaneId,
+                visibleLayout: visible,
+                isZoomed: parts[3] == "1"
             )
-            if parts[3] == "1" { active = id }
+            if parts[2] == "1" { active = id }
             window = withActivePane(window)
             parsed.append(window)
         }
@@ -166,18 +184,24 @@ nonisolated struct TmuxControlState: Equatable, Sendable {
 
     private mutating func applyLayout(
         _ layout: TmuxLayout,
+        visible: TmuxLayout,
+        zoomed: Bool,
         windowId: String,
         hadFocus: Bool
     ) -> [TmuxControlEffect] {
         if let index = windows.firstIndex(where: { $0.id == windowId }) {
             windows[index].layout = layout
+            windows[index].visibleLayout = visible
+            windows[index].isZoomed = zoomed
         } else {
             windows.append(TmuxWindow(
                 id: windowId,
                 index: windows.count,
                 name: "",
                 layout: layout,
-                activePaneId: nil
+                activePaneId: nil,
+                visibleLayout: visible,
+                isZoomed: zoomed
             ))
         }
         return ensureFocusedPane(hadFocus: hadFocus)
@@ -186,7 +210,7 @@ nonisolated struct TmuxControlState: Equatable, Sendable {
     private func withActivePane(_ window: TmuxWindow) -> TmuxWindow {
         var copy = window
         if copy.activePaneId == nil,
-           let layout = copy.layout,
+           let layout = copy.displayLayout,
            layout.panes.count == 1 {
             copy.activePaneId = layout.panes.first?.paneId
         }
@@ -212,7 +236,7 @@ nonisolated struct TmuxControlState: Equatable, Sendable {
             focusedPaneId = nil
             return []
         }
-        let paneIds = window.layout?.panes.map(\.paneId) ?? []
+        let paneIds = window.displayLayout?.panes.map(\.paneId) ?? []
         if let focused = focusedPaneId, paneIds.contains(focused) {
             return applyPendingWindowFocus()
         }
@@ -236,7 +260,7 @@ nonisolated struct TmuxControlState: Equatable, Sendable {
               let focused = focusedPaneId,
               pendingWindowFocus || pendingFocusPaneId == focused,
               let window = windows.first(where: { $0.id == active }),
-              let layout = window.layout,
+              let layout = window.displayLayout,
               layout.panes.contains(where: { $0.paneId == focused }) else {
             return []
         }

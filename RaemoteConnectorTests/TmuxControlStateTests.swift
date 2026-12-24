@@ -32,13 +32,13 @@ struct TmuxControlStateTests {
         #expect(state.apply(.windowAdd(windowId: "@1"), hadFocus: true).isEmpty)
         let layout = "bb62,80x24,0,0,1"
         let effects = state.apply(
-            .layoutChange(windowId: "@1", layout: layout, visibleLayout: layout),
+            .layoutChange(windowId: "@1", layout: layout, visibleLayout: layout, zoomed: false),
             hadFocus: true
         )
         #expect(effects == [.focusPane("%1")])
         #expect(state.focusedPaneId == "%1")
         #expect(state.apply(
-            .layoutChange(windowId: "@1", layout: layout, visibleLayout: layout),
+            .layoutChange(windowId: "@1", layout: layout, visibleLayout: layout, zoomed: false),
             hadFocus: true
         ).isEmpty)
     }
@@ -49,7 +49,7 @@ struct TmuxControlStateTests {
         _ = state.apply(.sessionWindowChanged(sessionId: "$0", windowId: "@1"), hadFocus: false)
         _ = state.apply(.windowAdd(windowId: "@1"), hadFocus: false)
         let effects = state.apply(
-            .layoutChange(windowId: "@1", layout: layout, visibleLayout: layout),
+            .layoutChange(windowId: "@1", layout: layout, visibleLayout: layout, zoomed: false),
             hadFocus: false
         )
         #expect(effects.isEmpty)
@@ -66,7 +66,7 @@ struct TmuxControlStateTests {
 
         let layout = "bb62,80x24,0,0{40x24,0,0,0,39x24,41,0,1}"
         let effects = state.apply(
-            .layoutChange(windowId: "@0", layout: layout, visibleLayout: layout),
+            .layoutChange(windowId: "@0", layout: layout, visibleLayout: layout, zoomed: false),
             hadFocus: true
         )
         #expect(effects == [.focusPane("%1")])
@@ -82,7 +82,7 @@ struct TmuxControlStateTests {
 
         let layout = "bb62,80x24,0,0{40x24,0,0,0,39x24,41,0,1}"
         let effects = state.apply(
-            .layoutChange(windowId: "@0", layout: layout, visibleLayout: layout),
+            .layoutChange(windowId: "@0", layout: layout, visibleLayout: layout, zoomed: false),
             hadFocus: true
         )
         #expect(effects.isEmpty)
@@ -92,8 +92,8 @@ struct TmuxControlStateTests {
     @Test func windowListRestoresWindowsAndFocusesTheActiveWindow() {
         var state = TmuxControlState()
         let lines = [
-            "@0\t0\tone\t0\tbb62,80x24,0,0,0",
-            "@1\t1\ttwo\t1\tbb62,80x24,0,0,2",
+            "@0\t0\t0\t0\tbb62,80x24,0,0,0\tbb62,80x24,0,0,0\tone",
+            "@1\t1\t1\t0\tbb62,80x24,0,0,2\tbb62,80x24,0,0,2\ttwo",
         ]
         let effects = state.applyWindowList(lines, hadFocus: true)
         #expect(effects == [.focusPane("%2")])
@@ -152,5 +152,52 @@ struct TmuxControlStateTests {
         #expect(effects == [.focusPane("%1")])
         #expect(state.windows.first?.activePaneId == "%1")
         #expect(state.focusedPaneId == "%1")
+    }
+
+    @Test func zoomKeepsTheStoredLayoutButDisplaysOnlyTheVisiblePane() {
+        var state = singleWindowState()
+        let stored = "8205,80x24,0,0{40x24,0,0,0,39x24,41,0,1}"
+        let zoomed = "b25d,80x24,0,0,1"
+        let effects = state.apply(
+            .layoutChange(
+                windowId: "@0",
+                layout: stored,
+                visibleLayout: zoomed,
+                zoomed: true
+            ),
+            hadFocus: true
+        )
+        #expect(effects == [.focusPane("%1")])
+        #expect(state.focusedPaneId == "%1")
+        #expect(state.windows.first?.isZoomed == true)
+        #expect(state.windows.first?.layout?.panes.count == 2)
+        #expect(state.windows.first?.displayLayout?.panes.map(\.paneId) == ["%1"])
+
+        let restored = state.apply(
+            .layoutChange(
+                windowId: "@0",
+                layout: stored,
+                visibleLayout: stored,
+                zoomed: false
+            ),
+            hadFocus: true
+        )
+        #expect(restored.isEmpty)
+        #expect(state.focusedPaneId == "%1")
+        #expect(state.windows.first?.isZoomed == false)
+        #expect(state.windows.first?.displayLayout?.panes.count == 2)
+    }
+
+    @Test func windowListRestoresZoomAndVisibleLayout() {
+        var state = TmuxControlState()
+        let stored = "8205,80x24,0,0{40x24,0,0,0,39x24,41,0,1}"
+        let visible = "b25d,80x24,0,0,1"
+        let lines = ["@0\t0\t1\t1\t\(stored)\t\(visible)\tzoomed"]
+        let effects = state.applyWindowList(lines, hadFocus: true)
+        #expect(effects == [.focusPane("%1")])
+        #expect(state.windows.first?.name == "zoomed")
+        #expect(state.windows.first?.isZoomed == true)
+        #expect(state.windows.first?.layout?.panes.count == 2)
+        #expect(state.windows.first?.displayLayout?.panes.map(\.paneId) == ["%1"])
     }
 }
