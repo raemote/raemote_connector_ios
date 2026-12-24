@@ -228,6 +228,7 @@ struct TmuxConnectedView: View {
                             TmuxCanvas(
                                 session: session,
                                 layout: layout,
+                                storedLayout: window.layout ?? layout,
                                 available: proxy.size,
                                 scale: displayScale
                             )
@@ -458,7 +459,11 @@ struct TmuxCanvasBackground: View {
 /// leave the pane blank until tmux sends fresh output.
 struct TmuxCanvas: View {
     let session: TmuxSession
+    /// What to display: while a window is zoomed this is the visible layout.
     let layout: TmuxLayout
+    /// The window's stored layout, including panes hidden by zoom. Their
+    /// surfaces stay mounted (invisible) so unzooming never rebuilds them.
+    let storedLayout: TmuxLayout
     let available: CGSize
     let scale: CGFloat
 
@@ -468,6 +473,7 @@ struct TmuxCanvas: View {
         let y: CGFloat
         let width: CGFloat
         let height: CGFloat
+        let hidden: Bool
     }
 
     private struct Spec {
@@ -497,16 +503,27 @@ struct TmuxCanvas: View {
                 available.width / max(contentSize.width, 1),
                 available.height / max(contentSize.height, 1)
             )
-            let placements = layout.panes.compactMap { rect -> Placement? in
-                guard session.panes[rect.paneId] != nil else { return nil }
-                return Placement(
+            let visible = layout.panes.map { rect in
+                Placement(
                     id: rect.paneId,
                     x: CGFloat(rect.x) * cellPointsW,
                     y: CGFloat(rect.y) * cellPointsH,
                     width: (CGFloat(rect.width * cellWidth) + 0.5) / scale,
-                    height: (CGFloat(rect.height * cellHeight) + 0.5) / scale
+                    height: (CGFloat(rect.height * cellHeight) + 0.5) / scale,
+                    hidden: false
                 )
             }
+            let hidden = layout.hiddenPaneRects(comparedTo: storedLayout).map { rect in
+                Placement(
+                    id: rect.paneId,
+                    x: CGFloat(rect.x) * cellPointsW,
+                    y: CGFloat(rect.y) * cellPointsH,
+                    width: (CGFloat(rect.width * cellWidth) + 0.5) / scale,
+                    height: (CGFloat(rect.height * cellHeight) + 0.5) / scale,
+                    hidden: true
+                )
+            }
+            let placements = (visible + hidden).filter { session.panes[$0.id] != nil }
             return Spec(
                 placements: placements,
                 contentSize: contentSize,
@@ -526,7 +543,8 @@ struct TmuxCanvas: View {
                     x: 0,
                     y: 0,
                     width: available.width,
-                    height: available.height
+                    height: available.height,
+                    hidden: false
                 )],
                 contentSize: available,
                 fit: 1,
@@ -561,6 +579,9 @@ struct TmuxCanvas: View {
                         )
                         .frame(width: placement.width, height: placement.height)
                         .offset(x: placement.x, y: placement.y)
+                        .opacity(placement.hidden ? 0 : 1)
+                        .allowsHitTesting(!placement.hidden)
+                        .accessibilityHidden(placement.hidden)
                     }
                 }
             }

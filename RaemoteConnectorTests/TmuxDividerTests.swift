@@ -46,6 +46,13 @@ struct TmuxDividerTests {
         ])
     }
 
+    @Test func zoomedDisplayLayoutReportsStoredSiblingsAsHidden() {
+        let stored = TmuxLayout.parse("8205,80x24,0,0{40x24,0,0,0,39x24,41,0,1}")!
+        let zoomed = TmuxLayout.parse("b25d,80x24,0,0,1")!
+        #expect(zoomed.hiddenPaneRects(comparedTo: stored).map(\.paneId) == ["%0"])
+        #expect(stored.hiddenPaneRects(comparedTo: stored).isEmpty)
+    }
+
     @Test func threeColumnsTargetTheLeadingPaneOfEachBoundary() {
         let layout = TmuxLayout.parse(
             "b25d,80x24,0,0{26x24,0,0,0,26x24,27,0,1,26x24,54,0,2}"

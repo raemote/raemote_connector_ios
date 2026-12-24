@@ -193,3 +193,12 @@ nonisolated struct TmuxLayout: Equatable, Sendable {
         }
     }
 }
+
+extension TmuxLayout {
+    /// Panes in `stored` that this (displayed) layout does not show, such as
+    /// the siblings hidden while a tmux window is zoomed.
+    func hiddenPaneRects(comparedTo stored: TmuxLayout) -> [TmuxPaneRect] {
+        let visible = Set(panes.map(\.paneId))
+        return stored.panes.filter { !visible.contains($0.paneId) }
+    }
+}
