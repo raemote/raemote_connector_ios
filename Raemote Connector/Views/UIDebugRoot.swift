@@ -185,8 +185,17 @@ private struct TmuxPreviewScreen: View {
 /// Standalone SSH terminal screen for verifying the floating shortcut bar
 /// and keyboard dismissal without a live server.
 private struct SSHShortcutBarPreview: View {
-    @State private var surface = TerminalViewState()
+    @State private var surface: TerminalViewState
     @State private var showingShortcuts = true
+
+    init() {
+        let terminal = InMemoryTerminalSession { _ in } resize: { _ in }
+        let state = TerminalViewState()
+        state.makePlatformView = { SSHTerminalView(frame: .zero) }
+        state.configuration = TerminalSurfaceOptions(backend: .inMemory(terminal))
+        state.inputAccessoryItems = []
+        _surface = State(initialValue: state)
+    }
 
     var body: some View {
         NavigationStack {
@@ -206,12 +215,6 @@ private struct SSHShortcutBarPreview: View {
                         }
                     }
                 }
-        }
-        .onAppear {
-            let terminal = InMemoryTerminalSession { _ in } resize: { _ in }
-            surface.makePlatformView = { SSHTerminalView(frame: .zero) }
-            surface.configuration = TerminalSurfaceOptions(backend: .inMemory(terminal))
-            surface.inputAccessoryItems = []
         }
     }
 }

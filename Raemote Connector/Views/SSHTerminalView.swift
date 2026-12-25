@@ -20,6 +20,10 @@ final class SSHTerminalView: UITerminalView {
         let pan = UIPanGestureRecognizer(target: self, action: #selector(handleTwoFingerPan(_:)))
         pan.minimumNumberOfTouches = 2
         pan.maximumNumberOfTouches = 2
+        pan.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+        pan.cancelsTouchesInView = false
+        pan.delaysTouchesBegan = false
+        pan.delaysTouchesEnded = false
         pan.delegate = panDelegate
         addGestureRecognizer(pan)
         twoFingerPan = pan

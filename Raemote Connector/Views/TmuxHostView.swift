@@ -195,6 +195,9 @@ struct TmuxConnectedView: View {
     @State private var caretBottom: CGFloat?
     @State private var workspaceFrame: CGRect = .zero
     @State private var workspaceSize: CGSize = .zero
+    /// Two-finger pan position override for the active window; nil follows
+    /// the focused pane's caret.
+    @State private var pan = TerminalPanController()
 
     private var activeWindow: TmuxWindow? {
         guard let id = session.activeWindowId else { return session.windows.first }
@@ -210,12 +213,15 @@ struct TmuxConnectedView: View {
                 .zIndex(1)
             GeometryReader { proxy in
                 let frame = proxy.frame(in: .global)
-                let lift = TerminalLift.amount(
+                let autoLift = TerminalLift.amount(
                     frame: frame,
                     keyboardTop: keyboardTop,
                     caretBottom: caretBottom,
                     unknownLift: false
                 )
+                let maxLift = TerminalLift.maximum(frame: frame, keyboardTop: keyboardTop)
+                let lift = pan.state.lift(autoLift: autoLift)
+                let metrics = TerminalPanMetrics(autoLift: autoLift, maxLift: maxLift)
                 ZStack(alignment: .topLeading) {
                     TmuxCanvasBackground(session: session)
                     // Every window stays mounted, including the hidden ones:
@@ -230,7 +236,9 @@ struct TmuxConnectedView: View {
                                 layout: layout,
                                 storedLayout: window.layout ?? layout,
                                 available: proxy.size,
-                                scale: displayScale
+                                scale: displayScale,
+                                pan: pan,
+                                keyboardIsUp: keyboardTop != .infinity
                             )
                             .offset(y: isActive ? -lift : 0)
                             .opacity(isActive ? 1 : 0)
@@ -259,6 +267,10 @@ struct TmuxConnectedView: View {
                     session.updateViewport(size: proxy.size, scale: displayScale)
                     session.refreshSurfaceVisibility()
                     updateCaretBinary()
+                    pan.update(autoLift: metrics.autoLift, maxLift: metrics.maxLift)
+                }
+                .onChange(of: metrics) { _, new in
+                    pan.update(autoLift: new.autoLift, maxLift: new.maxLift)
                 }
                 .onChange(of: proxy.size) { _, size in
                     workspaceFrame = frame
@@ -276,7 +288,11 @@ struct TmuxConnectedView: View {
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .animation(.easeInOut(duration: 0.18), value: showingShortcuts)
         .onChange(of: keyboardTop) { _, new in
-            if new == .infinity { caretBottom = nil }
+            if new == .infinity {
+                caretBottom = nil
+                // A manual pan lasts only for this keyboard presentation.
+                pan.reset()
+            }
         }
         .onReceive(
             NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)
@@ -466,6 +482,8 @@ struct TmuxCanvas: View {
     let storedLayout: TmuxLayout
     let available: CGSize
     let scale: CGFloat
+    let pan: TerminalPanController
+    let keyboardIsUp: Bool
 
     private struct Placement: Identifiable {
         let id: String
@@ -575,7 +593,9 @@ struct TmuxCanvas: View {
                         TmuxPaneView(
                             session: session,
                             pane: pane,
-                            focused: session.focusedPaneId == placement.id
+                            focused: session.focusedPaneId == placement.id,
+                            pan: pan,
+                            keyboardIsUp: keyboardIsUp
                         )
                         .frame(width: placement.width, height: placement.height)
                         .offset(x: placement.x, y: placement.y)
@@ -701,6 +721,8 @@ struct TmuxPaneView: View {
     let session: TmuxSession
     let pane: TmuxPane
     let focused: Bool
+    let pan: TerminalPanController
+    let keyboardIsUp: Bool
 
     /// Observed here, not only inside `TerminalSurfaceView`: the parent uses
     /// `surfaceSize` to learn the font's cell metrics, and a child's
@@ -708,10 +730,18 @@ struct TmuxPaneView: View {
     /// `onChange` while the initial size is still nil.
     @ObservedObject private var state: TerminalViewState
 
-    init(session: TmuxSession, pane: TmuxPane, focused: Bool) {
+    init(
+        session: TmuxSession,
+        pane: TmuxPane,
+        focused: Bool,
+        pan: TerminalPanController,
+        keyboardIsUp: Bool
+    ) {
         self.session = session
         self.pane = pane
         self.focused = focused
+        self.pan = pan
+        self.keyboardIsUp = keyboardIsUp
         _state = ObservedObject(wrappedValue: pane.state)
     }
 
@@ -729,10 +759,22 @@ struct TmuxPaneView: View {
                     session.focusPane(pane.id)
                 }
             )
-            .onAppear { report(state.surfaceSize) }
+            .onAppear {
+                report(state.surfaceSize)
+                attachTwoFingerPan()
+            }
             .onChange(of: state.surfaceSize) { _, size in
                 report(size)
+                attachTwoFingerPan()
             }
+            .onChange(of: keyboardIsUp) { _, up in
+                if up { attachTwoFingerPan() }
+            }
+    }
+
+    private func attachTwoFingerPan() {
+        guard let terminal = state.attachedPlatformView else { return }
+        pan.attach(to: terminal)
     }
 
     private func report(_ metrics: TerminalGridMetrics?) {
