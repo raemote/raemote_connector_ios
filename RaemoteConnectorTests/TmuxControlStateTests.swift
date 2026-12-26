@@ -20,6 +20,26 @@ struct TmuxControlStateTests {
         )
     }
 
+    @Test func anotherSessionsActiveWindowDoesNotDeselectOurWindow() {
+        var state = singleWindowState()
+        _ = state.apply(.sessionChanged(sessionId: "$0", name: "work"), hadFocus: false)
+
+        // A notification for a different session must not move our selection
+        // (an unmatched id hid every canvas and left the screen black).
+        #expect(state.apply(
+            .sessionWindowChanged(sessionId: "$1", windowId: "@9"),
+            hadFocus: false
+        ).isEmpty)
+        #expect(state.activeWindowId == "@0")
+        #expect(state.focusedPaneId == "%0")
+
+        _ = state.apply(
+            .sessionWindowChanged(sessionId: "$0", windowId: "@1"),
+            hadFocus: false
+        )
+        #expect(state.activeWindowId == "@1")
+    }
+
     @Test func newWindowTakesFocusOnceItsLayoutArrives() {
         var state = singleWindowState()
         #expect(state.apply(

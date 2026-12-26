@@ -1,4 +1,5 @@
 import Foundation
+import GhosttyTerminal
 import Testing
 @testable import Raemote_Connector
 
@@ -28,6 +29,23 @@ struct TmuxControlParserTests {
         #expect(events.contains(
             .response(cmdNum: 314, lines: ["line one", "line two"], isError: false)
         ))
+    }
+
+    @Test func percentLinesInsideACommandBlockStayPayload() {
+        var parser = TmuxControlParser()
+        let events = feed(&parser, [
+            "\u{1B}P1000p%begin 100 7 1\r\n",
+            "hello\r\n",
+            "%end 1 2 0\r\n",
+            "%output %0 fake\r\n",
+            "%percent line\r\n",
+            "%end 100 7 1\r\n",
+        ])
+        #expect(events == [.response(
+            cmdNum: 7,
+            lines: ["hello", "%end 1 2 0", "%output %0 fake", "%percent line"],
+            isError: false
+        )])
     }
 
     @Test func errorBlockIsFlaggedAndKeepsOutput() {
@@ -260,6 +278,22 @@ struct TmuxWindowFocusTests {
         #expect(!session.debugFocusRequests.contains("%0"))
     }
 
+    @Test func switchingKeepsTheOldWindowUntilTheTargetDraws() {
+        let session = TmuxSession(previewSessionName: "raemote")
+        session.refreshSurfaceVisibility()
+        #expect(session.displayedWindowId == "@0")
+        #expect(session.panes["%0"]!.state.isSurfaceVisible)
+        #expect(!session.panes["%1"]!.state.isSurfaceVisible)
+        #expect(!session.panes["%2"]!.state.isSurfaceVisible)
+
+        session.selectWindow("@1")
+        #expect(session.activeWindowId == "@1")
+        #expect(session.displayedWindowId == "@0")
+        #expect(session.panes["%0"]!.state.isSurfaceVisible)
+        #expect(session.panes["%1"]!.state.isSurfaceVisible)
+        #expect(session.panes["%2"]!.state.isSurfaceVisible)
+    }
+
     @Test func draggingDividerAndTogglingZoomSendCommands() {
         let session = TmuxSession(previewSessionName: "raemote")
         let layout = TmuxLayout.parse("bb62,80x24,0,0{40x24,0,0,0,39x24,41,0,1}")
@@ -293,5 +327,42 @@ struct RecentSSHTmuxTests {
 
         store.record(nodeId: "server-a", username: "alice")
         #expect(store.entry(nodeId: "server-a", username: "alice")?.kind == "shell")
+    }
+}
+
+/// Terminal query answers Ghostty writes back must never be typed into a tmux
+/// pane as user input.
+struct TmuxTerminalResponseTests {
+    private func strip(_ text: String) -> (kept: String, dropped: String) {
+        let result = TmuxTerminalResponses.stripping(from: Data(text.utf8))
+        return (
+            String(decoding: result.kept, as: UTF8.self),
+            String(decoding: result.dropped, as: UTF8.self)
+        )
+    }
+
+    @Test func dropsDeviceAttributeResponses() {
+        #expect(strip("\u{1B}[?62;22;52c").kept.isEmpty)
+        #expect(strip("\u{1B}[>0;10;1c").kept.isEmpty)
+        #expect(strip("abc\u{1B}[?62;22;52cdef").kept == "abcdef")
+    }
+
+    @Test func dropsModeCursorAndKeyboardReplies() {
+        #expect(strip("\u{1B}[?2004;2$y").kept.isEmpty)
+        #expect(strip("\u{1B}[12;40R").kept.isEmpty)
+        #expect(strip("\u{1B}[?12;40R").kept.isEmpty)
+        #expect(strip("\u{1B}[0n").kept.isEmpty)
+        #expect(strip("\u{1B}[?1u").kept.isEmpty)
+        #expect(strip("\u{1B}]11;rgb:0000/0000/0000\u{07}").kept.isEmpty)
+        #expect(strip("\u{1B}]4;1;rgb:ffff/ffff/ffff\u{1B}\\").kept.isEmpty)
+        #expect(strip("\u{1B}P>|ghostty 1.0\u{1B}\\").kept.isEmpty)
+        #expect(strip("\u{1B}P1$r0m\u{1B}\\").kept.isEmpty)
+    }
+
+    @Test func keepsTypedInputAndEscapeKeys() {
+        #expect(strip("man ls\r").kept == "man ls\r")
+        #expect(strip("\u{1B}[A").kept == "\u{1B}[A")
+        #expect(strip("\u{1B}").kept == "\u{1B}")
+        #expect(strip("\u{1B}[200~paste\u{1B}[201~").kept == "\u{1B}[200~paste\u{1B}[201~")
     }
 }

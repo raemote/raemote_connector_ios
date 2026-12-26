@@ -198,6 +198,139 @@ nonisolated struct TmuxPaneModes: Equatable, Sendable {
     }
 }
 
+/// Device queries whose answers Ghostty writes back through its input
+/// callback. In tmux control mode tmux already answers the pane's queries;
+/// the outer emulator's answer is not user input and must not be typed into
+/// the pane with `send-keys` (a DA1 reply starts with `?` and puts `less`
+/// into reverse-search mode).
+nonisolated enum TmuxTerminalResponses {
+    /// Remove complete terminal query responses from `data`, returning the
+    /// bytes that remain user input plus the dropped responses.
+    static func stripping(from data: Data) -> (kept: Data, dropped: Data) {
+        let bytes = [UInt8](data)
+        var kept: [UInt8] = []
+        var dropped: [UInt8] = []
+        var index = 0
+        while index < bytes.count {
+            if let end = responseEnd(bytes, at: index) {
+                dropped.append(contentsOf: bytes[index..<end])
+                index = end
+            } else {
+                kept.append(bytes[index])
+                index += 1
+            }
+        }
+        return (Data(kept), Data(dropped))
+    }
+
+    private static func responseEnd(_ bytes: [UInt8], at index: Int) -> Int? {
+        guard index + 1 < bytes.count, bytes[index] == 0x1B else { return nil }
+        switch bytes[index + 1] {
+        case 0x5B: // '[' CSI
+            return csiResponseEnd(bytes, start: index)
+        case 0x5D: // ']' OSC
+            return oscResponseEnd(bytes, start: index)
+        case 0x50: // 'P' DCS
+            return dcsResponseEnd(bytes, start: index)
+        default:
+            return nil
+        }
+    }
+
+    private static func csiResponseEnd(_ bytes: [UInt8], start: Int) -> Int? {
+        var index = start + 2
+        var params: [UInt8] = []
+        while index < bytes.count, (0x30...0x3F).contains(bytes[index]) {
+            params.append(bytes[index])
+            index += 1
+        }
+        var intermediates: [UInt8] = []
+        while index < bytes.count, (0x20...0x2F).contains(bytes[index]) {
+            intermediates.append(bytes[index])
+            index += 1
+        }
+        guard index < bytes.count, (0x40...0x7E).contains(bytes[index]) else { return nil }
+        let final = bytes[index]
+        let end = index + 1
+        let paramText = String(decoding: params, as: UTF8.self)
+        let intermediateText = String(decoding: intermediates, as: UTF8.self)
+        let digitsAndSemicolons = paramText.allSatisfy { ($0.isASCII && ($0.isNumber || $0 == ";")) }
+        switch final {
+        case UInt8(ascii: "c"):
+            // Primary/secondary device attributes: CSI ? … c, CSI > … c.
+            guard paramText.hasPrefix("?") || paramText.hasPrefix(">") else { return nil }
+            return end
+        case UInt8(ascii: "y"):
+            // DECRPM: CSI ? mode ; status $ y.
+            guard paramText.hasPrefix("?"), intermediateText == "$" else { return nil }
+            return end
+        case UInt8(ascii: "R"):
+            // Cursor position report: CSI row ; col R (or CSI ? row ; col R).
+            let bare = paramText.hasPrefix("?") ? String(paramText.dropFirst()) : paramText
+            guard bare.contains(";"), bare.allSatisfy({ $0.isASCII && ($0.isNumber || $0 == ";") }) else {
+                return nil
+            }
+            return end
+        case UInt8(ascii: "n"):
+            // Device status report: CSI 0 n, CSI ? … n.
+            guard digitsAndSemicolons || (paramText.hasPrefix("?") && paramText.dropFirst().allSatisfy { $0.isNumber || $0 == ";" }) else {
+                return nil
+            }
+            return end
+        case UInt8(ascii: "u"):
+            // Kitty keyboard protocol query reply: CSI ? flags u.
+            guard paramText.hasPrefix("?"), paramText.dropFirst().allSatisfy({ $0.isNumber || $0 == ";" }) else {
+                return nil
+            }
+            return end
+        default:
+            return nil
+        }
+    }
+
+    private static func oscResponseEnd(_ bytes: [UInt8], start: Int) -> Int? {
+        var index = start + 2
+        var content: [UInt8] = []
+        while index < bytes.count {
+            if bytes[index] == 0x07 { // BEL
+                return isColorResponse(content) ? index + 1 : nil
+            }
+            if bytes[index] == 0x1B, index + 1 < bytes.count, bytes[index + 1] == 0x5C { // ST
+                return isColorResponse(content) ? index + 2 : nil
+            }
+            content.append(bytes[index])
+            index += 1
+        }
+        return nil
+    }
+
+    private static func isColorResponse(_ content: [UInt8]) -> Bool {
+        let text = String(decoding: content, as: UTF8.self)
+        guard text.hasPrefix("10;") || text.hasPrefix("11;") || text.hasPrefix("12;") || text.hasPrefix("4;") else {
+            return false
+        }
+        return text.contains("rgb:")
+    }
+
+    private static func dcsResponseEnd(_ bytes: [UInt8], start: Int) -> Int? {
+        var index = start + 2
+        var content: [UInt8] = []
+        while index + 1 < bytes.count {
+            if bytes[index] == 0x1B, bytes[index + 1] == 0x5C { // ST
+                let text = String(decoding: content, as: UTF8.self)
+                let isResponse = text.hasPrefix(">|")
+                    || text.hasPrefix("!|")
+                    || text.hasPrefix("1+r")
+                    || text.hasPrefix("1$r")
+                return isResponse ? index + 2 : nil
+            }
+            content.append(bytes[index])
+            index += 1
+        }
+        return nil
+    }
+}
+
 /// Everything needed to rebuild one pane from `capture-pane` output: cursor
 /// cell/visibility plus the program's active terminal modes.
 nonisolated struct TmuxPaneState: Equatable, Sendable {
@@ -220,11 +353,17 @@ nonisolated struct TmuxPaneState: Equatable, Sendable {
     /// primary buffer would land on the wrong page, and entering alternate
     /// screen afterwards would clear it. Independent input modes go last.
     func snapshotSequence(lines: [String]) -> Data {
+        // Address each row explicitly instead of separating rows with CRLF:
+        // `capture-pane -N` pads lines to the pane width, and a full-width
+        // row followed by line-feed can trip autowrap and scroll the screen
+        // out from under the snapshot, leaving a blank pane. A cursor move
+        // clears pending wrap and cannot scroll.
         var text = "\u{1B}[?1049\(modes.alternateScreen ? "h" : "l")\u{1B}[2J\u{1B}[H"
         for (index, line) in lines.enumerated() {
-            if index > 0 { text += "\r\n" }
+            if index > 0 { text += "\u{1B}[\(index + 1);1H" }
             text += line
         }
+        text += "\u{1B}[0m"
         var data = Data(text.utf8)
         data.append(cursor.restoreSequence())
         data.append(modes.restoreSequence)

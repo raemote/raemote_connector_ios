@@ -50,7 +50,7 @@ final class SSHSession {
     /// The terminal's view state lives here, not in the SwiftUI view, so
     /// leaving the screen can hide the surface without destroying its grid,
     /// scrollback or in-memory session.
-    let surface = TerminalViewState()
+    let surface = TerminalViewState(theme: .raemote)
     let username: String
     let displayName: String
     private(set) var state: State = .connecting

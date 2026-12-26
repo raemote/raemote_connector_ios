@@ -80,12 +80,22 @@ nonisolated struct TmuxControlParser: Sendable {
     }
 
     private mutating func processLine(_ line: Data) -> TmuxControlEvent? {
+        // Inside a command block every line is command output until the
+        // block's own `%end`/`%error` arrives. Pane text can start with `%`
+        // (`capture-pane` happily returns lines beginning `%end 1 2 0` or
+        // `%output %0 ...`), so only a terminator carrying the open block's
+        // command number closes it; anything else stays in the response.
+        if let current = pending {
+            if let isError = responseTerminator(line, cmdNum: current.cmdNum) {
+                pending = nil
+                return .response(cmdNum: current.cmdNum, lines: current.lines, isError: isError)
+            }
+            pending?.lines.append(String(decoding: line, as: UTF8.self))
+            return nil
+        }
+
         guard line.first == 0x25 else { // '%'
             let text = String(decoding: line, as: UTF8.self)
-            if pending != nil {
-                pending?.lines.append(text)
-                return nil
-            }
             return text.trimmingCharacters(in: .whitespaces).isEmpty ? nil : .stray(line: text)
         }
 
@@ -107,15 +117,8 @@ nonisolated struct TmuxControlParser: Sendable {
             guard parts.count >= 2, let cmd = Int(parts[1]) else { return nil }
             pending = (cmd, [])
         case "%end", "%error":
-            let parts = args.split(separator: " ", maxSplits: 2)
-            guard let current = pending else { return nil }
-            pending = nil
-            let cmd = parts.count >= 2 ? Int(parts[1]) ?? current.cmdNum : current.cmdNum
-            return .response(
-                cmdNum: cmd,
-                lines: current.lines,
-                isError: name == "%error"
-            )
+            // Terminators are handled by the open block above.
+            return nil
         case "%layout-change":
             let parts = args.split(separator: " ", maxSplits: 3).map { String($0) }
             guard parts.count >= 2 else { return nil }
@@ -155,6 +158,28 @@ nonisolated struct TmuxControlParser: Sendable {
             return .unknown(line: text)
         }
         return nil
+    }
+
+    /// Whether `line` closes the open command block. tmux writes
+    /// `%end <time> <number> <flags>` (or `%error …`) with the number from
+    /// `%begin`; a captured pane line that merely looks like a terminator
+    /// carries a different number and stays payload.
+    private func responseTerminator(_ line: Data, cmdNum: Int) -> Bool? {
+        guard line.first == 0x25 else { return nil }
+        let text = String(decoding: line, as: UTF8.self)
+        let isError: Bool
+        if text == "%end" || text.hasPrefix("%end ") {
+            isError = false
+        } else if text == "%error" || text.hasPrefix("%error ") {
+            isError = true
+        } else {
+            return nil
+        }
+        let parts = text.split(separator: " ", omittingEmptySubsequences: true)
+        if parts.count >= 3, let number = Int(parts[2]) {
+            guard number == cmdNum else { return nil }
+        }
+        return isError
     }
 
     private func hasPrefix(_ line: Data, _ prefix: String) -> Bool {

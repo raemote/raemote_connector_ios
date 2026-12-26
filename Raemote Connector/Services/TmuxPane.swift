@@ -21,7 +21,7 @@ final class TmuxPane: Identifiable {
             suppressesPixelOnlyResizes: true
         )
         self.terminal = terminal
-        let state = TerminalViewState()
+        let state = TerminalViewState(theme: .raemote)
         state.configuration = TerminalSurfaceOptions(backend: .inMemory(terminal))
         // The floating shortcut bar (owned by the screen) replaces UIKit's
         // keyboard accessory, exactly as in the single-shell SSH screen.

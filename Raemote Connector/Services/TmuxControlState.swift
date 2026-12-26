@@ -31,6 +31,10 @@ nonisolated enum TmuxControlEffect: Equatable, Sendable {
 /// session, which is the only layer that can inspect the keyboard owner.
 nonisolated struct TmuxControlState: Equatable, Sendable {
     var sessionName: String
+    /// The tmux session this control client is attached to (`$0`). Window
+    /// notifications name their session; another session's active-window
+    /// change must not move ours.
+    private(set) var sessionId: String?
     private(set) var windows: [TmuxWindow]
     private(set) var activeWindowId: String?
     private(set) var focusedPaneId: String?
@@ -39,11 +43,13 @@ nonisolated struct TmuxControlState: Equatable, Sendable {
 
     init(
         sessionName: String = "",
+        sessionId: String? = nil,
         windows: [TmuxWindow] = [],
         activeWindowId: String? = nil,
         focusedPaneId: String? = nil
     ) {
         self.sessionName = sessionName
+        self.sessionId = sessionId
         self.windows = windows
         self.activeWindowId = activeWindowId
         self.focusedPaneId = focusedPaneId
@@ -76,9 +82,13 @@ nonisolated struct TmuxControlState: Equatable, Sendable {
             pendingFocusPaneId = hadFocus ? paneId : nil
             if hadFocus { pendingWindowFocus = false }
             return applyPendingWindowFocus()
-        case .sessionWindowChanged(_, let windowId):
+        case .sessionWindowChanged(let sessionId, let windowId):
+            if let attached = self.sessionId, attached != sessionId {
+                return []
+            }
             return activateWindow(windowId, hadFocus: hadFocus)
-        case .sessionChanged(_, let name):
+        case .sessionChanged(let sessionId, let name):
+            self.sessionId = sessionId
             sessionName = name
             return []
         case .sessionRenamed(let name):

@@ -94,6 +94,11 @@ struct TmuxHostView: View {
                 }
             }
         }
+        // Like the SSH screen, tmux shifts its canvas behind the keyboard
+        // instead of resizing the grid: keep the whole destination at its
+        // resting height so the navigation stack cannot shrink the tmux
+        // viewport and rescale/resize every pane when the keyboard appears.
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .navigationTitle(session?.displayName ?? "tmux")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -199,9 +204,15 @@ struct TmuxConnectedView: View {
     /// the focused pane's caret.
     @State private var pan = TerminalPanController()
 
-    private var activeWindow: TmuxWindow? {
-        guard let id = session.activeWindowId else { return session.windows.first }
-        return session.windows.first { $0.id == id }
+    private var displayedWindow: TmuxWindow? {
+        if let id = session.displayedWindowId ?? session.activeWindowId,
+           let window = session.windows.first(where: { $0.id == id }) {
+            return window
+        }
+        // A stale id (a window that vanished before its event arrived) still
+        // has to show something: an unmatched id used to hide every canvas
+        // and leave the screen black.
+        return session.windows.first
     }
 
     var body: some View {
@@ -229,7 +240,8 @@ struct TmuxConnectedView: View {
                     // removing a window's view and rebuilding it on return
                     // would leave the pane blank with its history gone.
                     ForEach(session.windows) { window in
-                        let isActive = window.id == activeWindow?.id
+                        let isActive = window.id == session.activeWindowId
+                        let isDisplayed = window.id == displayedWindow?.id
                         if let layout = window.displayLayout {
                             TmuxCanvas(
                                 session: session,
@@ -240,10 +252,10 @@ struct TmuxConnectedView: View {
                                 pan: pan,
                                 keyboardIsUp: keyboardTop != .infinity
                             )
-                            .offset(y: isActive ? -lift : 0)
-                            .opacity(isActive ? 1 : 0)
-                            .allowsHitTesting(isActive)
-                            .accessibilityHidden(!isActive)
+                            .offset(y: isDisplayed ? -lift : 0)
+                            .opacity(isDisplayed ? 1 : 0)
+                            .allowsHitTesting(isDisplayed)
+                            .accessibilityHidden(!isDisplayed)
                         } else if isActive {
                             ProgressView()
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -332,6 +344,9 @@ struct TmuxConnectedView: View {
         .onChange(of: session.activeWindowId) { _, _ in
             updateCaretBinary()
         }
+        .onChange(of: session.displayedWindowId) { _, _ in
+            updateCaretBinary()
+        }
     }
 
     private func updateCaretBinary() {
@@ -343,7 +358,7 @@ struct TmuxConnectedView: View {
     private func focusedCaretBottom() -> CGFloat? {
         guard let focused = session.focusedPaneId,
               let pane = session.panes[focused],
-              let window = activeWindow,
+              let window = displayedWindow,
               let layout = window.displayLayout,
               let rect = layout.panes.first(where: { $0.paneId == focused }),
               let view = pane.state.attachedPlatformView,
@@ -397,10 +412,13 @@ struct TmuxWindowBar: View {
     let session: TmuxSession
 
     var body: some View {
+        let activeId = session.windows.contains { $0.id == session.activeWindowId }
+            ? session.activeWindowId
+            : session.windows.first?.id
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
                 ForEach(session.windows) { window in
-                    let active = session.activeWindowId == window.id
+                    let active = activeId == window.id
                     Button {
                         session.selectWindow(window.id)
                     } label: {
@@ -630,6 +648,30 @@ struct TmuxCanvas: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
+            .onAppear {
+                session.noteCanvasFit(
+                    windowId: session.activeWindowId,
+                    fit: spec.fit,
+                    content: spec.contentSize,
+                    available: available
+                )
+            }
+            .onChange(of: spec.fit) { _, fit in
+                session.noteCanvasFit(
+                    windowId: session.activeWindowId,
+                    fit: fit,
+                    content: spec.contentSize,
+                    available: available
+                )
+            }
+            .onChange(of: spec.contentSize) { _, size in
+                session.noteCanvasFit(
+                    windowId: session.activeWindowId,
+                    fit: spec.fit,
+                    content: size,
+                    available: available
+                )
+            }
         }
     }
 }
@@ -762,10 +804,12 @@ struct TmuxPaneView: View {
             .onAppear {
                 report(state.surfaceSize)
                 attachTwoFingerPan()
+                session.paneSurfaceDidMount(pane.id)
             }
             .onChange(of: state.surfaceSize) { _, size in
                 report(size)
                 attachTwoFingerPan()
+                session.paneSurfaceDidMount(pane.id)
             }
             .onChange(of: keyboardIsUp) { _, up in
                 if up { attachTwoFingerPan() }
@@ -782,6 +826,7 @@ struct TmuxPaneView: View {
             return
         }
         session.reportCellMetrics(
+            paneId: pane.id,
             widthPixels: Int(metrics.cellWidthPixels),
             heightPixels: Int(metrics.cellHeightPixels)
         )

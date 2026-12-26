@@ -190,7 +190,7 @@ private struct SSHShortcutBarPreview: View {
 
     init() {
         let terminal = InMemoryTerminalSession { _ in } resize: { _ in }
-        let state = TerminalViewState()
+        let state = TerminalViewState(theme: .raemote)
         state.makePlatformView = { SSHTerminalView(frame: .zero) }
         state.configuration = TerminalSurfaceOptions(backend: .inMemory(terminal))
         state.inputAccessoryItems = []
