@@ -25,7 +25,7 @@ struct SSHHostView: View {
             if let session {
                 switch session.state {
                 case .connected:
-                    ConnectedTerminal(surface: session.surface, showingShortcuts: showingShortcuts)
+                    ConnectedTerminal(surface: session.surface, showingShortcuts: $showingShortcuts)
                 case .connecting:
                     VStack(spacing: RaemoteMetrics.spacing) {
                         ProgressView()
@@ -176,7 +176,7 @@ struct SSHHostView: View {
 /// simply disappear instead of drawing over it.
 struct ConnectedTerminal: View {
     let surface: TerminalViewState
-    let showingShortcuts: Bool
+    @Binding var showingShortcuts: Bool
 
     /// Top edge of the keyboard in screen coordinates. `.infinity` while the
     /// keyboard is down (no overlap, no lift).
@@ -233,7 +233,9 @@ struct ConnectedTerminal: View {
                     }
             }
             if showingShortcuts {
-                TerminalShortcutBar(surface: surface)
+                TerminalShortcutBar(surface: surface) {
+                    showingShortcuts = false
+                }
                     .padding(.horizontal, 8)
                     .padding(.top, 6)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

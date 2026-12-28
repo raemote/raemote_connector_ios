@@ -189,10 +189,15 @@ struct ServerDetailView: View {
                     } description: {
                         Text("Tap Scan Again to look for apps on this server.")
                     } actions: {
-                        RaemotePrimaryButton("Scan Again", systemImage: "arrow.clockwise") {
+                        RaemotePrimaryButton(
+                            "Scan Again",
+                            systemImage: "arrow.clockwise",
+                            minHeight: 52
+                        ) {
                             Task { await refresh() }
                         }
                         .disabled(isRefreshing)
+                        .frame(minWidth: 220, maxWidth: 300)
                     }
                 } else {
                     ForEach(apps) { app in

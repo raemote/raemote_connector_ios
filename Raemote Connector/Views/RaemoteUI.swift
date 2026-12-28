@@ -138,6 +138,7 @@ struct RaemotePrimaryButton: View {
     let systemImage: String?
     let role: ButtonRole?
     let isLoading: Bool
+    let minHeight: CGFloat
     let action: () -> Void
 
     init(
@@ -145,12 +146,14 @@ struct RaemotePrimaryButton: View {
         systemImage: String? = nil,
         role: ButtonRole? = nil,
         isLoading: Bool = false,
+        minHeight: CGFloat = RaemoteMetrics.buttonHeight,
         action: @escaping () -> Void
     ) {
         self.title = title
         self.systemImage = systemImage
         self.role = role
         self.isLoading = isLoading
+        self.minHeight = minHeight
         self.action = action
     }
 
@@ -167,7 +170,8 @@ struct RaemotePrimaryButton: View {
                     .multilineTextAlignment(.center)
             }
             .font(.body.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: RaemoteMetrics.buttonHeight)
+            .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity, minHeight: minHeight)
             .multilineTextAlignment(.center)
             .contentShape(Rectangle())
         }
@@ -210,6 +214,7 @@ struct RaemoteSecondaryButton: View {
                     .multilineTextAlignment(.center)
             }
             .font(.body.weight(.medium))
+            .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, minHeight: RaemoteMetrics.buttonHeight)
             .multilineTextAlignment(.center)
             .contentShape(Rectangle())

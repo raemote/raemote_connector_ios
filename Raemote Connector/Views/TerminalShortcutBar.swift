@@ -97,7 +97,8 @@ final class TerminalShortcutModel {
 /// The floating shortcut bar: the terminal's function keys, sticky modifiers,
 /// common symbols, paste, and a keyboard-dismiss chevron. It overlays the
 /// terminal rather than resizing or sliding it, and its visibility is owned by
-/// the screen's top bar so it never collapses with the keyboard.
+/// the screen's top bar so it never collapses with the keyboard; dismissing
+/// the keyboard from this bar hides the bar too.
 struct TerminalShortcutBar: View {
     static let defaultItems: [TerminalInputAccessoryItem] = [
         .esc, .tab, .ctrl, .alt,
@@ -109,13 +110,16 @@ struct TerminalShortcutBar: View {
     ]
 
     let items: [TerminalInputAccessoryItem]
+    let onDismissKeyboard: (() -> Void)?
     @State private var model: TerminalShortcutModel
 
     init(
         surface: TerminalViewState,
-        items: [TerminalInputAccessoryItem] = TerminalShortcutBar.defaultItems
+        items: [TerminalInputAccessoryItem] = TerminalShortcutBar.defaultItems,
+        onDismissKeyboard: (() -> Void)? = nil
     ) {
         self.items = items
+        self.onDismissKeyboard = onDismissKeyboard
         _model = State(initialValue: TerminalShortcutModel(surface: surface))
     }
 
@@ -194,6 +198,7 @@ struct TerminalShortcutBar: View {
     private var chevronButton: some View {
         Button {
             model.dismissKeyboard()
+            onDismissKeyboard?()
         } label: {
             Image(systemName: "keyboard.chevron.compact.down")
                 .font(.system(size: 15, weight: .semibold))

@@ -189,7 +189,7 @@ private struct SSHShortcutBarPreview: View {
 
     var body: some View {
         NavigationStack {
-            ConnectedTerminal(surface: surface, showingShortcuts: showingShortcuts)
+            ConnectedTerminal(surface: surface, showingShortcuts: $showingShortcuts)
                 .navigationTitle("SSH Terminal")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
