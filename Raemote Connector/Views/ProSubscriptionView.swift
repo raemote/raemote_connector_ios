@@ -1,14 +1,14 @@
 import StoreKit
 import SwiftUI
 
-/// The Raemote Pro subscription offer.
+/// The subscription offer.
 struct ProSubscriptionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var store = RaemoteStoreKitManager.shared
     @State private var planPolicy: RaemotePlanPolicy?
 
-    private let legalText: LocalizedStringKey = "Payment is charged to your Apple ID at confirmation. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel it in your Apple ID settings. Refunds immediately return the account to the free plan.\n\nTerms: https://raemote.github.io\nPrivacy: https://raemote.github.io"
+    private let legalText: LocalizedStringKey = "Payment is charged to your Apple ID at confirmation. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel it in your Apple ID settings. Refunds immediately end the subscription benefits.\n\nTerms: https://raemote.github.io\nPrivacy: https://raemote.github.io"
 
     var body: some View {
         if RaemoteFeatures.proEnabled {
@@ -24,7 +24,7 @@ struct ProSubscriptionView: View {
                 Section {
                     VStack(spacing: 8) {
                         RaemoteIcon(systemName: "sparkles", color: .accentColor, size: RaemoteMetrics.iconSizeLarge)
-                        Text("Raemote Pro")
+                        Text("Subscription")
                             .font(.title2.weight(.semibold))
                         Text("More notifications, devices and servers for your homelab.")
                             .font(.subheadline)
@@ -48,7 +48,7 @@ struct ProSubscriptionView: View {
                         color: .blue
                     )
                 } footer: {
-                    Text("Core tunnelling, SSH and encryption stay free. Pro only raises push, device and server limits.")
+                    Text("Core tunnelling, SSH and encryption stay free. The subscription only raises push, device and server limits.")
                 }
 
                 Section {
@@ -88,7 +88,6 @@ struct ProSubscriptionView: View {
 
                 if let entitlement = store.entitlement {
                     Section("Current Plan") {
-                        LabeledContent("Plan", value: entitlement.isPro ? String(localized: "Pro") : String(localized: "Free"))
                         if let limits = entitlement.limits {
                             LabeledContent("Daily notifications", value: "\(limits.pushPerDay)")
                             LabeledContent("Devices / servers", value: "\(limits.devices) / \(limits.servers)")
@@ -119,7 +118,7 @@ struct ProSubscriptionView: View {
                 }
             }
             .raemoteListStyle()
-            .navigationTitle("Raemote Pro")
+            .navigationTitle("Subscription")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -140,8 +139,7 @@ struct ProSubscriptionView: View {
     }
 
     private var notificationDetail: LocalizedStringKey {
-        guard let limits = planPolicy?.freeLimits else { return "More room for notifications from your paired servers." }
-        return "Free plan: \(limits.pushPerDay.formatted()) per day."
+        "More room for notifications from your paired servers."
     }
 
     private var devicesTitle: LocalizedStringKey {
@@ -150,11 +148,7 @@ struct ProSubscriptionView: View {
     }
 
     private var devicesDetail: LocalizedStringKey {
-        guard let limits = planPolicy?.freeLimits else { return "Connect more devices and servers." }
-        if limits.servers == 1 {
-            return "Free plan: \(limits.devices.formatted()) devices and 1 server."
-        }
-        return "Free plan: \(limits.devices.formatted()) devices and \(limits.servers.formatted()) servers."
+        "Connect more devices and servers."
     }
 
     private func loadPlanPolicy() async {

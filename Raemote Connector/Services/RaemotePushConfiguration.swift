@@ -95,8 +95,8 @@ nonisolated enum RaemotePushAccountStoreError: LocalizedError {
 
 /// The invisible account used only for purchases and server credentials. It is
 /// separate from the iroh/SSH identities and is synced through iCloud Keychain
-/// so the same Apple ID's iPhone/iPad share one account (Pro purchase, device
-/// and server limits). Family members with their own Apple ID have their own
+/// so the same Apple ID's iPhone/iPad share one account (subscription purchase,
+/// device and server limits). Family members with their own Apple ID have their own
 /// account and can still enroll the same server. If iCloud Keychain is
 /// unavailable, the store falls back to a device-only item.
 nonisolated enum RaemotePushAccountStore {

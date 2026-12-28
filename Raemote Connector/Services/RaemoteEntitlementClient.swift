@@ -42,7 +42,6 @@ nonisolated struct RaemotePlanPolicy: Decodable, Equatable, Sendable {
     let version: Int
     let plans: [String: RaemotePlanLimits]
 
-    var freeLimits: RaemotePlanLimits? { plans["free"] }
     var proLimits: RaemotePlanLimits? { plans["pro"] ?? plans["premium"] }
 }
 

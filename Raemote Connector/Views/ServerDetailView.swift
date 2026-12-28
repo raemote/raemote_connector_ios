@@ -60,7 +60,7 @@ struct ServerDetailView: View {
     @State private var showServerInfo = false
     /// This device's SSH public key / export screen.
     @State private var showSSHKey = false
-    /// Push notification settings, key registration, and the Pro plan.
+    /// Push notification settings, key registration, and the subscription section.
     @State private var showPushSettings = false
     /// Instructions for applying a server update.
     @State private var showUpdateSheet = false

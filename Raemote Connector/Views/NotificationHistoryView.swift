@@ -12,7 +12,6 @@ struct NotificationHistoryView: View {
     let onOpen: (RaemoteNotificationTarget) -> Void
 
     @State private var history = NotificationHistoryStore.shared
-    @State private var store = RaemoteStoreKitManager.shared
     @State private var pushManager = PushRegistrationManager.shared
     @State private var usage: PushUsage?
     @State private var usageError: String?
@@ -28,14 +27,8 @@ struct NotificationHistoryView: View {
 
             if RaemoteFeatures.proEnabled {
                 Section("Subscription") {
-                    VStack(spacing: 8) {
-                        RaemotePrimaryButton(
-                            planLabel == "Pro" ? "Manage Raemote Pro" : "Upgrade to Raemote Pro",
-                            systemImage: "sparkles"
-                        ) {
-                            showPro = true
-                        }
-                        RaemoteNote("Current plan: \(planLabel)")
+                    RaemotePrimaryButton("Subscription", systemImage: "sparkles") {
+                        showPro = true
                     }
                 }
             }
@@ -131,13 +124,6 @@ struct NotificationHistoryView: View {
                 }
             }
         }
-    }
-
-    private var planLabel: String {
-        if store.entitlement?.isPro == true || usage?.plan == "pro" {
-            return String(localized: "Pro")
-        }
-        return String(localized: "Free")
     }
 
     private func loadUsage() async {

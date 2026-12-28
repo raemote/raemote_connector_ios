@@ -1,7 +1,7 @@
 import Testing
 @testable import Raemote_Connector
 
-/// The build-time switch that hides the Raemote Pro surface before launch.
+/// The build-time switch that hides the subscription surface before launch.
 struct RaemoteFeaturesTests {
     @Test func proFlagFailsClosedWhenMissingOrUnexpanded() {
         #expect(!RaemoteFeatures.boolValue(nil))

@@ -181,16 +181,6 @@
         }
       }
     },
-    "5,000 notifications/day · 10 devices · 10 servers" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每天 5,000 条通知 · 10 台设备 · 10 台服务器"
-          }
-        }
-      }
-    },
     "A" : {
       "localizations" : {
         "zh-Hans" : {
@@ -824,12 +814,12 @@
         }
       }
     },
-    "Core tunnelling, SSH and encryption stay free. Pro only raises push, device and server limits." : {
+    "Core tunnelling, SSH and encryption stay free. The subscription only raises push, device and server limits." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "核心隧道、SSH 和加密始终免费；Pro 只提高推送、设备和服务器额度。"
+            "value" : "核心隧道、SSH 和加密始终免费；订阅只提高推送、设备和服务器额度。"
           }
         }
       }
@@ -1020,16 +1010,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前套餐"
-          }
-        }
-      }
-    },
-    "Current plan: %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当前套餐：%@"
           }
         }
       }
@@ -1365,46 +1345,6 @@
         }
       }
     },
-    "Free" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "免费"
-          }
-        }
-      }
-    },
-    "Free plan: %@ devices and %@ servers." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "免费档：%@ 台设备、%@ 台服务器。"
-          }
-        }
-      }
-    },
-    "Free plan: %@ devices and 1 server." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "免费档：%@ 台设备、1 台服务器。"
-          }
-        }
-      }
-    },
-    "Free plan: %@ per day." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "免费档：每天 %@ 条。"
-          }
-        }
-      }
-    },
     "Gearing up…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1724,16 +1664,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在确认它真的醒着…"
-          }
-        }
-      }
-    },
-    "Manage Raemote Pro" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "管理 Raemote Pro"
           }
         }
       }
@@ -2438,12 +2368,12 @@
         }
       }
     },
-    "Payment is charged to your Apple ID at confirmation. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel it in your Apple ID settings. Refunds immediately return the account to the free plan.\n\nTerms: https://raemote.github.io\nPrivacy: https://raemote.github.io" : {
+    "Payment is charged to your Apple ID at confirmation. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel it in your Apple ID settings. Refunds immediately end the subscription benefits.\n\nTerms: https://raemote.github.io\nPrivacy: https://raemote.github.io" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "确认购买时会从你的 Apple ID 扣款。订阅会自动续订，除非在当前周期结束前至少 24 小时取消。你可以在 Apple ID 设置中管理或取消订阅。退款后账号会立即回到免费档。\n\n条款：https://raemote.github.io\n隐私：https://raemote.github.io"
+            "value" : "确认购买时会从你的 Apple ID 扣款。订阅会自动续订，除非在当前周期结束前至少 24 小时取消。你可以在 Apple ID 设置中管理或取消订阅。退款后订阅权益立即终止。\n\n条款：https://raemote.github.io\n隐私：https://raemote.github.io"
           }
         }
       }
@@ -2484,16 +2414,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "pipe() 失败"
-          }
-        }
-      }
-    },
-    "Plan" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "套餐"
           }
         }
       }
@@ -2594,16 +2514,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "私有通知"
-          }
-        }
-      }
-    },
-    "Pro" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro"
           }
         }
       }
@@ -2737,16 +2647,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "针对 %@ 的 Raemote 邀请"
-          }
-        }
-      }
-    },
-    "Raemote Pro" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raemote Pro"
           }
         }
       }
@@ -4064,12 +3964,12 @@
         }
       }
     },
-    "The purchase is pending approval. Raemote will unlock Pro after Apple confirms it." : {
+    "The purchase is pending approval. Raemote will unlock the subscription after Apple confirms it." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "购买正在等待批准。Apple 确认后 Raemote 将解锁 Pro。"
+            "value" : "购买正在等待批准。Apple 确认后 Raemote 将解锁订阅。"
           }
         }
       }
@@ -4673,16 +4573,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "有可用更新"
-          }
-        }
-      }
-    },
-    "Upgrade to Raemote Pro" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "升级到 Raemote Pro"
           }
         }
       }

@@ -59,7 +59,7 @@ final class RaemoteStoreKitManager {
             case .success(let verification):
                 try await apply(verification, account: account, service: service)
             case .pending:
-                errorMessage = String(localized: "The purchase is pending approval. Raemote will unlock Pro after Apple confirms it.")
+                errorMessage = String(localized: "The purchase is pending approval. Raemote will unlock the subscription after Apple confirms it.")
             case .userCancelled:
                 break
             @unknown default:

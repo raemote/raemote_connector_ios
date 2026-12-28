@@ -1,7 +1,7 @@
 import StoreKit
 import SwiftUI
 
-/// Per-server notification controls, with the invisible-account Pro plan
+/// Per-server notification controls, with the invisible-account subscription
 /// section only when `RaemoteFeatures.proEnabled` is on.
 struct PushSettingsView: View {
     let server: Server
@@ -203,7 +203,6 @@ struct PushSettingsView: View {
             }
 
             if let entitlement = store.entitlement {
-                LabeledContent("Plan", value: entitlement.isPro ? String(localized: "Pro") : String(localized: "Free"))
                 if let limits = entitlement.limits {
                     LabeledContent("Daily notifications", value: "\(limits.pushPerDay)")
                     LabeledContent("Devices / servers", value: "\(limits.devices) / \(limits.servers)")
@@ -228,12 +227,12 @@ struct PushSettingsView: View {
                     .lineLimit(2)
             }
         } header: {
-            Text("Raemote Pro")
+            Text("Subscription")
         } footer: {
             RaemoteNote(
                 "Auto-renews until cancelled. Manage in your Apple ID.",
                 helpTitle: "Subscription terms",
-                helpMessage: "Payment is charged to your Apple ID at confirmation. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel it in your Apple ID settings. Refunds immediately return the account to the free plan.\n\nTerms: https://raemote.github.io\nPrivacy: https://raemote.github.io"
+                helpMessage: "Payment is charged to your Apple ID at confirmation. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel it in your Apple ID settings. Refunds immediately end the subscription benefits.\n\nTerms: https://raemote.github.io\nPrivacy: https://raemote.github.io"
             )
         }
     }

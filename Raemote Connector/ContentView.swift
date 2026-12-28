@@ -167,7 +167,7 @@ struct ContentView: View {
                         }
                         Divider()
                         if RaemoteFeatures.proEnabled {
-                            Button("Raemote Pro", systemImage: "sparkles") {
+                            Button("Subscription", systemImage: "sparkles") {
                                 showPro = true
                             }
                         }
