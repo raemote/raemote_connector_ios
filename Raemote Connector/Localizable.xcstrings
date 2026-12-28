@@ -1,16 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Window" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "窗口"
-          }
-        }
-      }
-    },
     "" : {
       "localizations" : {
         "zh-Hans" : {
@@ -211,16 +201,6 @@
         }
       }
     },
-    "A plain SSH shell." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "普通 SSH 终端。"
-          }
-        }
-      }
-    },
     "A quantum computer running Shor's algorithm could forge signatures made with this key." : {
       "localizations" : {
         "zh-Hans" : {
@@ -310,6 +290,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "允许 SSH 终端"
+          }
+        }
+      }
+    },
+    "Appearance" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外观"
           }
         }
       }
@@ -660,36 +650,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭"
-          }
-        }
-      }
-    },
-    "Close Pane" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭窗格"
-          }
-        }
-      }
-    },
-    "Close this window?" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭此窗口？"
-          }
-        }
-      }
-    },
-    "Close Window" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭窗口"
           }
         }
       }
@@ -1090,6 +1050,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每日通知"
+          }
+        }
+      }
+    },
+    "Dark" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "深色"
           }
         }
       }
@@ -1678,6 +1648,16 @@
     "License texts" : {
 
     },
+    "Light" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "浅色"
+          }
+        }
+      }
+    },
     "Loading plans…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1864,16 +1844,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新的 Raemote 通知"
-          }
-        }
-      }
-    },
-    "New Window" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新建窗口"
           }
         }
       }
@@ -2348,16 +2318,6 @@
         }
       }
     },
-    "Open tmux Session" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开 tmux 会话"
-          }
-        }
-      }
-    },
     "Open web apps on your computer from your phone." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2648,16 +2608,6 @@
         }
       }
     },
-    "Programs running in this tmux window will be terminated." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此 tmux 窗口中运行的程序将被终止。"
-          }
-        }
-      }
-    },
     "proxy cancelled" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2797,16 +2747,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Raemote Pro"
-          }
-        }
-      }
-    },
-    "Raemote starts `tmux -CC new-session -A -s <name>` in the SSH shell: it attaches to the named tmux session if it exists, otherwise creates it. The session keeps running on the server while you are away; reconnect to return to it. Splits, tabs and typing are native; tmux prefix key bindings are not forwarded — use the app's window and pane buttons instead." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raemote 在 SSH 终端中运行 `tmux -CC new-session -A -s <名称>`：如果指定名称的 tmux 会话已存在则附加，否则新建。离开应用时该会话仍在服务器上运行，重新连接即可返回。分屏、标签页和输入均为原生体验；tmux 前缀键绑定不会转发——请使用应用内的窗口和窗格按钮。"
           }
         }
       }
@@ -3301,16 +3241,6 @@
         }
       }
     },
-    "Session name" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "会话名称"
-          }
-        }
-      }
-    },
     "Set Up SSH Key…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3437,26 +3367,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "有些网络需要一会儿才能在两台设备之间找到路径。这很正常。"
-          }
-        }
-      }
-    },
-    "Split Down" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "向下分屏"
-          }
-        }
-      }
-    },
-    "Split Right" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "向右分屏"
           }
         }
       }
@@ -3731,16 +3641,6 @@
         }
       }
     },
-    "Starting tmux session…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在启动 tmux 会话…"
-          }
-        }
-      }
-    },
     "State" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3821,32 +3721,32 @@
         }
       }
     },
+    "System" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟随系统"
+          }
+        }
+      }
+    },
+    "System follows the device. Light and Dark apply to the whole app and every terminal." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟随系统时随设备切换。浅色和深色会同时应用到整个 App 和所有终端。"
+          }
+        }
+      }
+    },
     "Tap Scan Again to look for apps on this server." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "点“重新扫描”来查找这台服务器上的应用。"
-          }
-        }
-      }
-    },
-    "Terminal" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "终端"
-          }
-        }
-      }
-    },
-    "Terminal Font" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "终端字体"
           }
         }
       }
@@ -3877,6 +3777,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在这台电脑上打开终端"
+          }
+        }
+      }
+    },
+    "Terminal Settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端设置"
           }
         }
       }
@@ -4414,26 +4324,6 @@
         }
       }
     },
-    "The tmux session closed." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tmux 会话已关闭。"
-          }
-        }
-      }
-    },
-    "The tmux session keeps running on the server. Reconnect to return to it." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tmux 会话仍在服务器上运行，重新连接即可返回。"
-          }
-        }
-      }
-    },
     "Third-party licenses" : {
 
     },
@@ -4653,86 +4543,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 %lld 秒后超时——请确认你的电脑醒着且在线"
-          }
-        }
-      }
-    },
-    "tmux Actions" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tmux 操作"
-          }
-        }
-      }
-    },
-    "tmux control mode" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tmux 控制模式"
-          }
-        }
-      }
-    },
-    "tmux did not start in control mode. Check that tmux is installed on the server and that the login shell can run it." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tmux 未能以控制模式启动。请检查服务器上是否安装了 tmux，以及登录 shell 能否运行它。"
-          }
-        }
-      }
-    },
-    "tmux did not start: %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tmux 未启动：%@"
-          }
-        }
-      }
-    },
-    "tmux login failed" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tmux 登录失败"
-          }
-        }
-      }
-    },
-    "tmux session closed" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tmux 会话已关闭"
-          }
-        }
-      }
-    },
-    "tmux session ended" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tmux 会话已结束"
-          }
-        }
-      }
-    },
-    "tmux session failed" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tmux 会话失败"
           }
         }
       }
@@ -4997,16 +4807,6 @@
         }
       }
     },
-    "Windows become tabs and panes become native splits." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "窗口将变为标签页，窗格将变为原生分屏。"
-          }
-        }
-      }
-    },
     "Working it out with the network…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5063,46 +4863,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的电脑应用，随处可用。"
-          }
-        }
-      }
-    },
-    "Zoom Pane" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "缩放窗格"
-          }
-        }
-      }
-    },
-    "Unzoom Pane" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还原窗格"
-          }
-        }
-      }
-    },
-    "Resize panes" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "调整窗格大小"
-          }
-        }
-      }
-    },
-    "Drag to resize adjacent panes" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拖动以调整相邻窗格大小"
           }
         }
       }

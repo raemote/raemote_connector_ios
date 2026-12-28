@@ -1,34 +1,47 @@
 import SwiftUI
 
-/// The terminal font picker: family, size, and a live preview.
+/// The terminal's settings sheet: appearance, font family, size, and a live
+/// preview of all three.
 ///
-/// Every change is reported immediately through `onChange`, which is what makes
-/// the preview honest — the sheet is a window onto the real terminal, not a
-/// form that only takes effect when it closes. The change is a *config* change,
-/// so the session survives it: same grid, same scrollback, same shell.
-struct TerminalFontSheet: View {
-    /// Called with each new choice, as it is made.
-    let onChange: (TerminalFontSettings) -> Void
+/// Every change is reported immediately, which is what makes the preview
+/// honest — the sheet is a window onto the real terminal, not a form that only
+/// takes effect when it closes. Both changes are configuration updates, so the
+/// session survives them: same grid, same scrollback, same shell.
+struct TerminalSettingsSheet: View {
+    /// Called with each new font choice, as it is made.
+    let onFontChange: (TerminalFontSettings) -> Void
+    /// Called with each new appearance choice, as it is made.
+    let onAppearanceChange: (TerminalAppearanceMode) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @State private var settings: TerminalFontSettings
+    @State private var appearanceMode: TerminalAppearanceMode
     @State private var families: [String] = []
 
-    init(settings: TerminalFontSettings, onChange: @escaping (TerminalFontSettings) -> Void) {
+    init(
+        settings: TerminalFontSettings,
+        appearanceMode: TerminalAppearanceMode,
+        onFontChange: @escaping (TerminalFontSettings) -> Void,
+        onAppearanceChange: @escaping (TerminalAppearanceMode) -> Void
+    ) {
         _settings = State(initialValue: settings)
-        self.onChange = onChange
+        _appearanceMode = State(initialValue: appearanceMode)
+        self.onFontChange = onFontChange
+        self.onAppearanceChange = onAppearanceChange
     }
 
     var body: some View {
         NavigationStack {
             Form {
                 previewSection
+                appearanceSection
                 sizeSection
                 familySection
                 resetSection
             }
             .raemoteListStyle()
-            .navigationTitle("Terminal Font")
+            .navigationTitle("Terminal Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -51,11 +64,19 @@ struct TerminalFontSheet: View {
         Section {
             VStack(alignment: .leading, spacing: 2) {
                 previewLine("user@server ~ % git status")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(previewPalette.green.color)
                 previewLine("On branch main, up to date.")
+                    .foregroundStyle(previewPalette.foreground.color)
                 previewLine("0123456789 iIlL|1 ~ {}[]() <>=+-*/")
+                    .foregroundStyle(previewPalette.foreground.color)
             }
+            .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .background(previewPalette.background.color, in: RoundedRectangle(cornerRadius: 8))
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(.separator)
+            }
         } header: {
             Text("Preview")
         } footer: {
@@ -64,6 +85,22 @@ struct TerminalFontSheet: View {
                 helpTitle: "Terminal font size",
                 helpMessage: "Pinching the terminal changes the size of that session for as long as it stays open; a size chosen here applies to every session and replaces it."
             )
+        }
+    }
+
+    private var appearanceSection: some View {
+        Section {
+            Picker("Appearance", selection: appearanceBinding) {
+                ForEach(TerminalAppearanceMode.allCases) { mode in
+                    Text(appearanceTitle(mode)).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+        } header: {
+            Text("Appearance")
+        } footer: {
+            Text("System follows the device. Light and Dark apply to the whole app and every terminal.")
         }
     }
 
@@ -127,6 +164,10 @@ struct TerminalFontSheet: View {
 
     // MARK: - Rows
 
+    private var previewPalette: TerminalPalette {
+        TerminalPalette.raemote(for: TerminalScheme(colorScheme))
+    }
+
     private func previewLine(_ text: String) -> some View {
         Text(verbatim: text)
             .font(.init(TerminalFontCatalog.font(family: settings.family, size: CGFloat(settings.effectiveSize))))
@@ -167,9 +208,28 @@ struct TerminalFontSheet: View {
         )
     }
 
+    private var appearanceBinding: Binding<TerminalAppearanceMode> {
+        Binding(
+            get: { appearanceMode },
+            set: { newValue in
+                guard newValue != appearanceMode else { return }
+                appearanceMode = newValue
+                onAppearanceChange(newValue)
+            }
+        )
+    }
+
+    private func appearanceTitle(_ mode: TerminalAppearanceMode) -> String {
+        switch mode {
+        case .system: String(localized: "System")
+        case .light: String(localized: "Light")
+        case .dark: String(localized: "Dark")
+        }
+    }
+
     private func update(_ newValue: TerminalFontSettings) {
         guard newValue != settings else { return }
         settings = newValue
-        onChange(newValue)
+        onFontChange(newValue)
     }
 }

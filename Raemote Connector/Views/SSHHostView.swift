@@ -15,7 +15,7 @@ struct SSHHostView: View {
 
     @Environment(\.dismiss) private var dismiss
 
-    @State private var showingFontSheet = false
+    @State private var showingSettings = false
     @State private var showingShortcuts = true
 
     private var session: SSHSession? { store.sessions[key] }
@@ -103,11 +103,11 @@ struct SSHHostView: View {
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
-                    showingFontSheet = true
+                    showingSettings = true
                 } label: {
                     Image(systemName: "textformat.size")
                 }
-                .accessibilityLabel("Terminal Font")
+                .accessibilityLabel("Terminal Settings")
 
                 Button {
                     showingShortcuts.toggle()
@@ -122,14 +122,21 @@ struct SSHHostView: View {
                 )
             }
         }
-        .sheet(isPresented: $showingFontSheet) {
-            TerminalFontSheet(settings: TerminalFontStore.settings) { settings in
-                // Persist first, then push it to the live sessions: a session
-                // created while the sheet is open (there is none, but the store
-                // outlives this screen) must not read a stale value.
-                TerminalFontStore.settings = settings
-                store.applyFontSettings(settings)
-            }
+        .sheet(isPresented: $showingSettings) {
+            TerminalSettingsSheet(
+                settings: TerminalFontStore.settings,
+                appearanceMode: TerminalAppearanceStore.shared.mode,
+                onFontChange: { settings in
+                    // Persist first, then push it to the live sessions: a session
+                    // created while the sheet is open (there is none, but the store
+                    // outlives this screen) must not read a stale value.
+                    TerminalFontStore.settings = settings
+                    store.applyFontSettings(settings)
+                },
+                onAppearanceChange: { mode in
+                    TerminalAppearanceStore.shared.mode = mode
+                }
+            )
         }
     }
 

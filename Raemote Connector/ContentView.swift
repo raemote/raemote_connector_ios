@@ -11,8 +11,6 @@ enum Route: Hashable {
     /// A live SSH shell. The session lives in `SSHSessionStore`, so pushing
     /// and popping this route hides/reveals a surface without killing the shell.
     case sshSession(SSHSessionKey)
-    /// A live tmux control-mode session, governed by the same store.
-    case tmuxSession(SSHSessionKey)
 }
 
 /// The SSH login sheet's target, including the username remembered in Recent.
@@ -29,6 +27,28 @@ enum RootTab: Hashable {
     case recent
     case paired
     case notifications
+}
+
+/// Keeps every live terminal in step with the resolved app appearance.
+/// Isolated from `ContentView`'s large body so the environment dependency does
+/// not complicate its type-checking.
+private struct TerminalAppearanceScope<Content: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        content
+            .onAppear {
+                SSHSessionStore.shared.applyAppearance(TerminalScheme(colorScheme))
+            }
+            .onChange(of: colorScheme) { _, newScheme in
+                SSHSessionStore.shared.applyAppearance(TerminalScheme(newScheme))
+            }
+    }
 }
 
 struct ContentView: View {
@@ -93,7 +113,8 @@ struct ContentView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
+        TerminalAppearanceScope {
+            NavigationStack(path: $path) {
             // Three tabs — Recent, Paired, and Notifications — with the
             // system's Liquid Glass tab bar at the bottom. It minimises itself
             // while a tab's list scrolls, which is the behaviour people now
@@ -225,8 +246,8 @@ struct ContentView: View {
                     server: target.server,
                     irohService: irohService,
                     initialUsername: target.username
-                ) { key, kind in
-                    path.append(kind == .tmux ? .tmuxSession(key) : .sshSession(key))
+                ) { key in
+                    path.append(.sshSession(key))
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .qrScannerScanned)) { note in
@@ -259,6 +280,7 @@ struct ContentView: View {
                 handleScenePhaseChange(phase)
             }
             .onOpenURL { handleDeepLink($0) }
+            }
         }
     }
 
@@ -349,8 +371,6 @@ struct ContentView: View {
             )
         case .sshSession(let key):
             SSHHostView(key: key, store: SSHSessionStore.shared)
-        case .tmuxSession(let key):
-            TmuxHostView(key: key, store: SSHSessionStore.shared)
         }
     }
 
@@ -768,11 +788,8 @@ struct ContentView: View {
         let store = SSHSessionStore.shared
         store.discardFinished(nodeId: nodeId)
         if let live = store.liveSessionRoute(nodeId: nodeId, username: username) {
-            store.markOpened(live.key)
-            switch live {
-            case .shell(let key): path.append(.sshSession(key))
-            case .tmux(let key): path.append(.tmuxSession(key))
-            }
+            store.markOpened(live)
+            path.append(.sshSession(live))
         } else {
             sshLoginTarget = SSHLoginTarget(server: server, username: username)
         }

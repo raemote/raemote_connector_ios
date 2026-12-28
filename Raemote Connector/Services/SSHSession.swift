@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import GhosttyTerminal
 import NIOSSH
+import SwiftUI
 
 /// Thread-safe hand-off between libghostty's input callbacks (which can fire on
 /// its own IO thread) and the transport. A small box avoids capturing `self`
@@ -180,6 +181,12 @@ final class SSHSession {
             state = .failed(error.localizedDescription)
             throw error
         }
+    }
+
+    /// Switches every piece of this session to the given half of the terminal
+    /// theme. Configuration only: the shell and scrollback stay untouched.
+    func applyAppearance(_ scheme: TerminalScheme) {
+        surface.adopt(colorScheme: scheme.colorScheme)
     }
 
     /// Applies a font choice to this session's terminal, without touching the

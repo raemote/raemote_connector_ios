@@ -1,11 +1,5 @@
 import Foundation
 
-/// What a session runs on the server: a plain shell or a tmux control client.
-nonisolated enum SSHSessionKind: String, Codable, Sendable {
-    case shell
-    case tmux
-}
-
 /// The identity of one SSH session: one server node plus a per-launch session
 /// id.
 ///

@@ -50,17 +50,7 @@ and command-line builds.
   confirmation, and **Change Key…** rotates it later. The terminal has a live
   font picker (monospaced families, 8–32 pt). Going back hides a shell without
   disconnecting it, and several servers can keep shells connected at once;
-  backgrounding the app or pressing Disconnect ends them. The login sheet can
-  also open **tmux control mode** (`tmux -u -CC new-session -A -s <name>`):
-  each tmux window is a native tab, each pane is a natively laid-out split
-  with its own Ghostty emulator (cursor and terminal modes are restored with
-  the snapshot when a pane’s surface is rebuilt), and the tmux window is
-  resized to the device’s grid so the layout adapts to phone and iPad screens.
-  Drag the divider between adjacent panes to resize them, and use the tmux
-  menu to zoom or unzoom the focused pane. Typing is forwarded with `send-keys`;
-  tmux prefix key bindings are not forwarded (use the in-app New Window /
-  Split / Close actions). The tmux session keeps
-  running on the server when the app disconnects or backgrounds.
+  backgrounding the app or pressing Disconnect ends them.
 - **Push notifications (opt-in)** — per-server toggle, test notification, and
   end-to-end encrypted content. The official build uses the hosted Raemote push
   relay and entitlement service: enabling a server creates an invisible account

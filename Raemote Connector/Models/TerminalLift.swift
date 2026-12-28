@@ -17,22 +17,17 @@ enum TerminalLift {
     ///   - keyboardTop: the keyboard's top edge in screen coordinates,
     ///     `.infinity` while it is down.
     ///   - caretBottom: the cursor cell's bottom edge in terminal-local points,
-    ///     or `nil` when the surface has no cursor to measure.
-    ///   - unknownLift: what an unknown caret means. The single SSH screen
-    ///     lifts by the whole overlap so a prompt can never be hidden while
-    ///     the surface is still measuring. A newly created tmux pane is
-    ///     mounted behind the active window, so assuming the full lift would
-    ///     snap the view down by the keyboard height once its top-row prompt
-    ///     is measured; tmux instead waits for a real caret.
+    ///     or `nil` when the surface has no cursor to measure. An unknown
+    ///     caret lifts by the whole overlap so a prompt can never be hidden
+    ///     while the surface is still measuring.
     static func amount(
         frame: CGRect,
         keyboardTop: CGFloat,
-        caretBottom: CGFloat?,
-        unknownLift: Bool = true
+        caretBottom: CGFloat?
     ) -> CGFloat {
         let overlap = maximum(frame: frame, keyboardTop: keyboardTop)
         guard overlap > 0 else { return 0 }
-        guard let caretBottom, caretBottom > 0 else { return unknownLift ? overlap : 0 }
+        guard let caretBottom, caretBottom > 0 else { return overlap }
         return min(overlap, max(0, frame.minY + caretBottom - keyboardTop))
     }
 

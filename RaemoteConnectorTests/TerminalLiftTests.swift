@@ -32,21 +32,6 @@ struct TerminalLiftTests {
         #expect(TerminalLift.amount(frame: frame, keyboardTop: keyboardTop, caretBottom: 0) == 300)
     }
 
-    @Test func tmuxWaitsForAKnownCaretInsteadOfLiftingBlindly() {
-        #expect(TerminalLift.amount(
-            frame: frame,
-            keyboardTop: keyboardTop,
-            caretBottom: nil,
-            unknownLift: false
-        ) == 0)
-        #expect(TerminalLift.amount(
-            frame: frame,
-            keyboardTop: keyboardTop,
-            caretBottom: 450,
-            unknownLift: false
-        ) == 50)
-    }
-
     @Test func maximumLiftIsTheKeyboardOverlap() {
         #expect(TerminalLift.maximum(frame: frame, keyboardTop: keyboardTop) == 300)
         #expect(TerminalLift.maximum(frame: frame, keyboardTop: .infinity) == 0)

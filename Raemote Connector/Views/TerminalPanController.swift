@@ -9,10 +9,9 @@ struct TerminalPanMetrics: Equatable {
     var maxLift: CGFloat
 }
 
-/// Owns the lift override for one mounted terminal (the single SSH screen) or
-/// one tmux workspace. The state is observable so a two-finger pan immediately
-/// moves the view; resetting it on keyboard hide makes the next keyboard
-/// presentation follow the caret again.
+/// Owns the lift override for one mounted SSH terminal. The state is
+/// observable so a two-finger pan immediately moves the view; resetting it on
+/// keyboard hide makes the next keyboard presentation follow the caret again.
 @MainActor
 @Observable
 final class TerminalPanController {

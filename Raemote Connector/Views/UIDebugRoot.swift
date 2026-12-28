@@ -85,7 +85,7 @@ struct UIDebugRoot: View {
             case "sshPicker":
                 SSHKeyPickerView(currentKey: nil) { _ in }
             case "sshLogin":
-                SSHLoginSheet(server: server, irohService: service) { _, _ in }
+                SSHLoginSheet(server: server, irohService: service) { _ in }
             case "invite":
                 InviteDeviceView(
                     serverName: "Studio Mac mini",
@@ -119,11 +119,19 @@ struct UIDebugRoot: View {
             case "logs":
                 ConnectionLogView(nodeId: Self.nodeId, title: "Studio Mac mini", monitor: monitor)
             case "font":
-                TerminalFontSheet(settings: .default) { _ in }
+                TerminalSettingsSheet(
+                    settings: TerminalFontStore.settings,
+                    appearanceMode: TerminalAppearanceStore.shared.mode,
+                    onFontChange: { settings in
+                        TerminalFontStore.settings = settings
+                        SSHSessionStore.shared.applyFontSettings(settings)
+                    },
+                    onAppearanceChange: { mode in
+                        TerminalAppearanceStore.shared.mode = mode
+                    }
+                )
             case "sshTerminal":
                 SSHShortcutBarPreview()
-            case "tmux":
-                TmuxPreviewScreen()
             case "recent":
                 RecentAppsView(
                     entries: [
@@ -160,24 +168,6 @@ struct UIDebugRoot: View {
         }
         .onAppear {
             seedHistoryIfNeeded()
-        }
-    }
-}
-
-/// Standalone tmux screen for verifying tab switching, pane layout and the
-/// keyboard lift without a live server.
-private struct TmuxPreviewScreen: View {
-    @State private var session: TmuxSession
-
-    init() {
-        _session = State(initialValue: TmuxSession(previewSessionName: "raemote"))
-    }
-
-    var body: some View {
-        NavigationStack {
-            TmuxConnectedView(session: session, showingShortcuts: true)
-                .navigationTitle("tmux")
-                .navigationBarTitleDisplayMode(.inline)
         }
     }
 }

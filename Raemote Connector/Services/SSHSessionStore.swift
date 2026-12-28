@@ -18,24 +18,13 @@ final class SSHSessionStore {
     static let shared = SSHSessionStore()
 
     private(set) var sessions: [SSHSessionKey: SSHSession] = [:]
-    /// Live tmux control-mode sessions, keyed the same way and governed by the
-    /// same lifecycle rules (foreground-only, per-server cleanup).
-    private(set) var tmuxSessions: [SSHSessionKey: TmuxSession] = [:]
     /// When each session was last brought to the screen, so a server with
     /// more than one live shell resumes the one the user was just using.
     private var lastOpened: [SSHSessionKey: Date] = [:]
-
-    /// A live session the UI can resume, whichever kind it is.
-    enum LiveSession: Equatable {
-        case shell(SSHSessionKey)
-        case tmux(SSHSessionKey)
-
-        var key: SSHSessionKey {
-            switch self {
-            case .shell(let key), .tmux(let key): return key
-            }
-        }
-    }
+    /// The resolved terminal scheme last announced by the view layer. New
+    /// sessions inherit it before their first paint; hidden sessions get every
+    /// change pushed so returning to one matches the rest of the app.
+    private var appearanceScheme: TerminalScheme = .dark
 
     /// One session's selection inputs, separated from the live objects so the
     /// resume rule is unit-testable without opening a real SSH transport.
@@ -83,59 +72,13 @@ final class SSHSessionStore {
                 session.end()
                 throw SSHClientError.closed(String(localized: "The app left the foreground before the SSH session started."))
             }
+            session.applyAppearance(appearanceScheme)
             sessions[key] = session
             lastOpened[key] = .now
             return key
         } catch {
             // A failed handshake must not leave its dedicated iroh connection
             // open (or the next attempt lands behind a dead stream).
-            stream.close()
-            throw error
-        }
-    }
-
-    /// Login a tmux control-mode session for this server. `tmuxSessionName`
-    /// selects the server-side tmux session to attach to (or create).
-    func openTmux(
-        nodeId: String,
-        displayName: String,
-        username: String,
-        password: String?,
-        privateKey: NIOSSHPrivateKey?,
-        tmuxSessionName: String,
-        irohService: IrohService
-    ) async throws -> SSHSessionKey {
-        let method = privateKey == nil ? "password" : "public key"
-        ConnectionLog.shared.append(
-            "SSH login: username=\(username), auth=\(method), tmux=\(tmuxSessionName)",
-            nodeId: nodeId
-        )
-        let key = SSHSessionKey(nodeId: nodeId)
-        let stream = try await irohService.openSSHStream(nodeId: nodeId)
-        do {
-            let session = try await TmuxSession(
-                key: key,
-                username: username,
-                password: password,
-                privateKey: privateKey,
-                displayName: displayName,
-                tmuxSessionName: tmuxSessionName,
-                stream: stream,
-                onFinished: { [weak self] key in
-                    Task { @MainActor in
-                        self?.tmuxSessions[key] = nil
-                        self?.lastOpened[key] = nil
-                    }
-                }
-            )
-            guard UIApplication.shared.applicationState != .background else {
-                session.end()
-                throw SSHClientError.closed(String(localized: "The app left the foreground before the SSH session started."))
-            }
-            tmuxSessions[key] = session
-            lastOpened[key] = .now
-            return key
-        } catch {
             stream.close()
             throw error
         }
@@ -162,31 +105,22 @@ final class SSHSessionStore {
     }
 
     /// The live hidden session to bring back for this server (optionally only
-    /// for a specific username), or `nil` when a new login is needed. Both
-    /// plain shells and tmux sessions are candidates; the most recently
-    /// opened one wins.
-    func liveSessionRoute(nodeId: String, username: String? = nil) -> LiveSession? {
-        var best: (key: SSHSessionKey, kind: LiveSession, date: Date)?
+    /// for a specific username), or `nil` when a new login is needed.
+    func liveSessionRoute(nodeId: String, username: String? = nil) -> SSHSessionKey? {
+        var best: (key: SSHSessionKey, date: Date)?
         for (key, session) in sessions
         where session.isLive && key.nodeId == nodeId && (username == nil || session.username == username) {
             let date = lastOpened[key] ?? .distantPast
             if best == nil || date > best!.date {
-                best = (key, .shell(key), date)
+                best = (key, date)
             }
         }
-        for (key, session) in tmuxSessions
-        where session.isLive && key.nodeId == nodeId && (username == nil || session.username == username) {
-            let date = lastOpened[key] ?? .distantPast
-            if best == nil || date > best!.date {
-                best = (key, .tmux(key), date)
-            }
-        }
-        return best?.kind
+        return best?.key
     }
 
     /// Mark `key` as the most recently brought-to-screen session.
     func markOpened(_ key: SSHSessionKey) {
-        guard sessions[key] != nil || tmuxSessions[key] != nil else { return }
+        guard sessions[key] != nil else { return }
         lastOpened[key] = .now
     }
 
@@ -198,17 +132,11 @@ final class SSHSessionStore {
             key.nodeId == nodeId && !session.isLive ? key : nil
         }
         for key in finishedShells { close(key) }
-        let finishedTmux = tmuxSessions.compactMap { (key, session) -> SSHSessionKey? in
-            key.nodeId == nodeId && !session.isLive ? key : nil
-        }
-        for key in finishedTmux { close(key) }
     }
 
     func close(_ key: SSHSessionKey) {
         sessions[key]?.end()
         sessions[key] = nil
-        tmuxSessions[key]?.end()
-        tmuxSessions[key] = nil
         lastOpened[key] = nil
     }
 
@@ -221,8 +149,13 @@ final class SSHSessionStore {
         for session in sessions.values {
             session.applyFontSettings(settings)
         }
-        for session in tmuxSessions.values {
-            session.applyFontSettings(settings)
+    }
+
+    /// Pushes the resolved terminal scheme to every live session.
+    func applyAppearance(_ scheme: TerminalScheme) {
+        appearanceScheme = scheme
+        for session in sessions.values {
+            session.applyAppearance(scheme)
         }
     }
 
@@ -232,22 +165,13 @@ final class SSHSessionStore {
             sessions[key] = nil
             lastOpened[key] = nil
         }
-        for key in tmuxSessions.keys.filter({ $0.nodeId == nodeId }) {
-            tmuxSessions[key]?.end()
-            tmuxSessions[key] = nil
-            lastOpened[key] = nil
-        }
     }
 
     func closeAll() {
         for key in Array(sessions.keys) {
             sessions[key]?.end()
         }
-        for key in Array(tmuxSessions.keys) {
-            tmuxSessions[key]?.end()
-        }
         sessions.removeAll()
-        tmuxSessions.removeAll()
         lastOpened.removeAll()
     }
 }
