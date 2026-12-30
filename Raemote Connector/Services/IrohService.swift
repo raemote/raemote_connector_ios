@@ -209,12 +209,22 @@ actor IrohService {
     /// focus does not select it. Explicit `nodeId` parameters always win.
     private var activeNodeId: String?
     /// In-flight connect tasks per node, so a burst of callers (app host +
-    /// revalidation) shares one dial instead of racing several.
-    private var connecting: [String: Task<Connection, Error>] = [:]
+    /// revalidation) shares one dial instead of racing several. Structured
+    /// (with an id) so clearing the table on background cannot let an old
+    /// dial's completion clobber a newer attempt.
+    private struct Dial {
+        let id = UUID()
+        let task: Task<Connection, Error>
+    }
+    private var connecting: [String: Dial] = [:]
     /// One foreground/liveness validation per node. The server detail, app
     /// host, and foreground catalog refresh can all ask at the same time; they
     /// should share one probe rather than race each other's state transitions.
-    private var validating: [String: Task<Void, Never>] = [:]
+    private struct Validation {
+        let id = UUID()
+        let task: Task<Void, Never>
+    }
+    private var validating: [String: Validation] = [:]
     /// One idle-connection probe per node. It is separate from `connecting`:
     /// the connection is still alive until the probe says otherwise, so the UI
     /// keeps showing `connected` while the probe is in flight.
@@ -443,13 +453,15 @@ actor IrohService {
         // once let one caller's failure retire a connection another caller had
         // just proved healthy, which looked like a spontaneous disconnect.
         if let inflight = validating[nodeId] {
-            await inflight.value
+            await inflight.task.value
             return
         }
-        let task = Task { await self.performValidation(nodeId: nodeId) }
-        validating[nodeId] = task
-        await task.value
-        validating[nodeId] = nil
+        let attempt = Validation(task: Task { await self.performValidation(nodeId: nodeId) })
+        validating[nodeId] = attempt
+        await attempt.task.value
+        if validating[nodeId]?.id == attempt.id {
+            validating[nodeId] = nil
+        }
     }
 
     private func performValidation(nodeId: String) async {
@@ -466,6 +478,11 @@ actor IrohService {
             // Leaving the state in `.connecting` is what lets the "saying
             // hello" stage be visible while a wedged server times out.
             try await ensureConnection(nodeId: nodeId, markConnected: false)
+        } catch is CancellationError {
+            // The app suspended the validation work on background; the next
+            // foreground validation starts fresh instead of writing a bogus
+            // "cancelled" reason into the UI state.
+            return
         } catch {
             log("revalidate: connect failed: \(error.localizedDescription)", nodeId: nodeId)
             await setState(.disconnected(error.localizedDescription), for: nodeId)
@@ -487,6 +504,8 @@ actor IrohService {
             let ms = Int(Date().timeIntervalSince(probeStart) * 1000)
             log("revalidate: probe ok in \(ms)ms", nodeId: nodeId)
             await setState(.connected, for: nodeId)
+        } catch is CancellationError {
+            return
         } catch {
             log("revalidate: probe failed: \(error.localizedDescription)", nodeId: nodeId)
             retire(nodeId, matching: connections[nodeId]?.conn, reason: "validation failed")
@@ -616,6 +635,31 @@ actor IrohService {
         retire(nodeId, matching: connections[nodeId]?.conn, reason: "invalidated")
     }
 
+    /// The app is leaving the foreground: iOS will suspend the process and
+    /// freeze its sockets and timers, so a connection that looks alive now is
+    /// not trustworthy when we return. Close and forget every cached serve
+    /// connection and abandon in-flight dials, probes, and validations, so the
+    /// next foreground use dials a fresh connection immediately instead of
+    /// waiting out 5-15 s timeouts on the frozen one. The endpoint is kept: its
+    /// address discovery stays warm and a fresh dial over it is cheap.
+    func suspendForBackground() async {
+        for nodeId in Array(connections.keys) {
+            retire(nodeId, matching: connections[nodeId]?.conn, reason: "backgrounded")
+        }
+        for probe in probing.values {
+            probe.task.cancel()
+        }
+        probing.removeAll()
+        for validation in validating.values {
+            validation.task.cancel()
+        }
+        validating.removeAll()
+        for dial in connecting.values {
+            dial.task.cancel()
+        }
+        connecting.removeAll()
+    }
+
     /// Connect (or wait for an in-flight connect) over the serve ALPN and
     /// register the connection for `nodeId`.
     private func connectAndAdopt(nodeId: String, timeout: Double?) async throws -> Connection {
@@ -623,8 +667,8 @@ actor IrohService {
             return existing.conn
         }
         retire(nodeId, matching: connections[nodeId]?.conn, reason: "reconnect")
-        if let inflight = connecting[nodeId], !inflight.isCancelled {
-            return try await inflight.value
+        if let inflight = connecting[nodeId], !inflight.task.isCancelled {
+            return try await inflight.task.value
         }
         // A dial is really starting now (not a cached reuse): say so, and name
         // the step it starts in. Binding the endpoint comes first when this
@@ -648,8 +692,13 @@ actor IrohService {
             )
             return try self.finishAdopt(conn, nodeId: nodeId)
         }
-        connecting[nodeId] = task
-        defer { connecting[nodeId] = nil }
+        let attempt = Dial(task: task)
+        connecting[nodeId] = attempt
+        defer {
+            if connecting[nodeId]?.id == attempt.id {
+                connecting[nodeId] = nil
+            }
+        }
         do {
             let conn = try await task.value
             connectFailures[nodeId] = nil
@@ -1232,7 +1281,7 @@ actor IrohService {
             watcher.cancel()
         }
         for validation in validating.values {
-            validation.cancel()
+            validation.task.cancel()
         }
         for probe in probing.values {
             probe.task.cancel()
@@ -1242,6 +1291,9 @@ actor IrohService {
         }
         connections.removeAll()
         watchers.removeAll()
+        for dial in connecting.values {
+            dial.task.cancel()
+        }
         connecting.removeAll()
         validating.removeAll()
         probing.removeAll()

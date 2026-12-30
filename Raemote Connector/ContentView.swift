@@ -291,6 +291,12 @@ struct ContentView: View {
             // and its connection. A brief .inactive (Control Center, a system
             // alert) does not.
             SSHSessionStore.shared.closeAll()
+            // The serve connection(s) will be frozen by suspension too. Drop
+            // them now so returning to the app dials a fresh connection
+            // instead of probing a stale one until its timeouts expire; a new
+            // connection also supersedes the old one on the server.
+            let service = irohService
+            Task { await service.suspendForBackground() }
             return
         }
         guard phase == .active else { return }
